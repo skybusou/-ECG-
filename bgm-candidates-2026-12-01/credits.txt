@@ -1,0 +1,93 @@
+『千響札』草原版 BGM候補（2026-12-01 調査）
+全曲 OpenGameArt.org 配布、ライセンス CC0（パブリックドメイン dedication）。
+CC0のため商用・非商用を問わず利用・改変・再配布が可能で、クレジット表記は法的に不要。
+（Pro Sensory と Joth は「クレジットに入れてくれると嬉しい」という任意のお願いのみ）
+
+1. opening-funked-up.mp3
+   用途: オープニング
+   曲名: Funked Up / 作曲: Joth
+   出典: https://opengameart.org/content/funked-up
+   66秒ループ、ファンク（Rhodes・ベース・ギター）。ペルソナ系のアシッドジャズに最も近い温度感。
+
+2. battle-1-heavy-battle.mp3
+   用途: 通常BGM
+   曲名: Heavy battle music / 作曲: davieplier
+   出典: https://opengameart.org/content/heavy-battle-music
+   19秒の短いバトルループ。
+
+3. battle-2-cynic-battle-loop.ogg
+   用途: 通常BGM
+   曲名: Cynic Battle Loop / 原曲: Alex Smith (cynicmusic)、ループ編集: Ferk
+   出典: https://opengameart.org/content/cynic-battle-loop
+   92秒、RPGバトル風ループ。
+
+4. battle-3-jrpg-epic-rock.mp3
+   用途: 通常BGM
+   曲名: JRPG Epic Rock Battle Theme #1（ループ部） / 作曲: HydroGene
+   出典: https://opengameart.org/content/jrpg-epic-rock-battle-theme-1
+   114秒、ロック系バトル。
+
+5. battle-4-intense-fight.mp3
+   用途: 通常BGM
+   曲名: Intense Fight / 作曲: Pro Sensory (Alex McCulloch)
+   出典: https://opengameart.org/content/intense-fight
+   106秒。
+
+6. tension-opponent-low-boss-battle.mp3
+   用途: 緊張（相手のHPが4以下＝攻めの局面）
+   曲名: Boss Battle (loop) / 作曲: Pro Sensory (Alex McCulloch)
+   出典: https://opengameart.org/content/boss-battle-loop
+   102秒、前のめりなボス戦ループ。
+
+7. tension-self-low-dark-forces.mp3
+   用途: 緊張（自分のHPが4以下＝優先される方）
+   曲名: Dark Forces (Loop) / 作曲: Pro Sensory (Alex McCulloch)
+   出典: https://opengameart.org/content/dark-forcesloop
+   123秒、暗く重いループ。6とは温度感が明確に違う。
+
+8. ending-treasure-hunter.mp3
+   用途: エンディング
+   曲名: Treasure Hunter / 作曲: Tad
+   出典: https://opengameart.org/content/treasure-hunter
+   65秒、オーケストラのループ。ストラテジーゲームの勝利テーマとしての使用実績あり。
+
+音量メモ: 平均音量は -10.8〜-16.8 dB の範囲（最大で約6dB差）。
+実装時は battle-3-jrpg-epic-rock を少し下げ、battle-4-intense-fight を少し上げると揃う。
+
+追加候補（2026-12-01、通常BGMの長尺化のために調査。いずれも OpenGameArt.org 配布、CC0）
+現行の通常BGM4種は 19秒・92秒・106秒・114秒。以下の3曲は全て現行最長（114秒）より長い。
+
+9. cand-1-qazijamjam.wav
+   用途候補: 通常BGM
+   曲名: QaziJamJam (orchestral battle theme) / 作曲: Emma_MA
+   出典: https://opengameart.org/content/qazijamjam-orchestral-battle-theme
+   234秒（3分54秒）、ループするオーケストラバトル。弦・金管・ギター・木管と大太鼓で、
+   メロディと編成に変化を付けながら回る。今回の候補で最長。平均音量 -15.8 dB。
+   WAVのまま41MBあるため、組み込み時は ogg/mp3 への変換が前提。
+
+10. cand-2-battle-rpg-theme.mp3
+    用途候補: 通常BGM
+    曲名: Battle RPG Theme / 作曲: Cleyton Kauffman (CleytonRX)
+    出典: https://opengameart.org/content/boss-battle-theme （配布ページ名は Boss Battle Theme で、
+    収録ファイル自体が Battle RPG Theme。他ゲームでは通常・最終戦のBGMとして採用例あり）
+    172秒（2分51秒）、RPGバトル向けのオーケストラ色の強いバトル曲。平均音量 -14.5 dB。
+    同ページの別バージョン（Var）は114秒で現行最長と同程度のため不採用。
+
+11. cand-3-medieval-battle.mp3
+    用途候補: 通常BGM
+    曲名: Medieval: Battle / 作曲: RandomMind
+    出典: https://opengameart.org/content/medieval-battle
+    123秒（2分03秒）、中世風オーケストラのバトルループ。現行最長より約10秒長い程度。
+    平均音量 -11.1 dB と候補の中では大きめで、組み込み時は少し下げると揃う。
+
+検討して外したもの（実測で現行最長114秒を超えなかったもの）:
+Determined Pursuit / Emma_MA（108秒、ループの質は良いが長さで届かず）、
+Battle Theme A / cynicmusic（96秒）、Battle Theme B for RPG / cynicmusic（66秒）、
+Knight Templar / iamoneabe（112秒）、A Legend Will Rise / CodeManu（70秒）。
+Battle of the Void（CC-BY 4.0）、Fight Them Until We Can't（CC-BY 3.0）、
+RPG Battle Theme "The Last Encounter"（CC-BY-SA 3.0）は、現行セットが全てCC0のため除外した。
+
+参考（今回は不採用）: OpenTracks（旧DOVA-SYNDROME）にはペルソナ5オマージュの
+アシッドジャズ（田中芳典『heart beat』『神出鬼没』等）があるが、ダウンロードに
+アカウント登録/メンバーシップが必要な上、ライセンスが素材自体の再配布を禁じて
+いるため、スペース内再生の条件に合わず除外した。
