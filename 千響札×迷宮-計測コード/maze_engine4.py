@@ -17,6 +17,33 @@
 #  ・先壁(腐蝕): 移動前1枚 + 移動後と合わせて計0〜2枚。
 #  ・相駒ずらしがパス扱いの場合も壁設置は通常通り
 #    (= その場待機+壁設置の行動と等価であり、行動生成上は待機行動がそれを担う)。
+# 2026-12-06 本人の定義による接敵処理の改訂 (実プレイで本人が発見):
+#  ・接敵とは、自駒が相駒に隣接している状態を指す。自駒は相駒のマスへ
+#    入らない。移動後に隣接した相駒をずらすかどうかは任意であり、
+#    ずらしても自駒が相駒のいた位置へ移動することはない。
+#  ・壁設置は常に自駒の場所 (移動先、合成時は移動元) の四方から判定する。
+#    (旧処理は「自駒が相駒のマスへ入り、自駒がそのマスへ移動し、壁も
+#     そのマス = 相駒のいた場所から判定する」モデルだった)
+#  ・ずらし先は相駒の位置から計算する。強打は自駒のマスを通り抜けて
+#    その後ろの空きマスへ置ける (止まることはできない)。八方の斜めは
+#    角の経路が駒のあるマス (自駒のマスを含む) を通る場合は開かない。
+#  ・action の disp は (ずらす相駒のマス * 49 + ずらし先) に符号化する。
+# 2026-12-06 本人の定義の確定による接敵判定の再改訂 (実プレイで本人が発見):
+#  ・接敵は、行動の開始時点で既に成立している状態である。移動によって
+#    新たに接敵は作れない (移動後に隣接しても、その手番ではずらしは
+#    発生しない。歩いて近づいた後に更に相駒まで動かせるのは間違い)。
+#  ・開始時点で、間に空きがなければ (隣接していれば) 全ての駒が接敵できる。
+#  ・横に1マス空いている相手には横走だけが、縦に1マス空いている相手には
+#    縦走だけが接敵できる (横走は横2・縦1、縦走は縦2・横1 の移動の届く
+#    範囲が、そのまま接敵の範囲になる)。他の駒は接敵できない。
+#  ・ずらしの処理そのもの (ずらし先は相駒の位置から計算、壁設置は
+#    自駒の場所から判定) は上の改訂のまま変えない。
+#  ・追加の確定 (本人のおさらい): ずらしは「移動の代わり」に行う。
+#    ずらしを選んだ時、自駒は動かない (disp >= 0 の手は dest = src)。
+#    相手の駒を動かした後も、自駒の四方に壁を作ることは従来どおり
+#    できる。合法手の構造は「移動して壁」か「ずらして壁」かになる。
+#  ・その例外 (本人の補足): 横走・縦走の能力を持つ駒は、必ずしも
+#    自駒が動かないわけではない。自駒の移動とずらしが両立する。
 #
 # 駒の表現: piece = (side, base, attrs_mask, gave, partners_mask)
 #   side: 0/1, base: 0..5 (攻撃/溜撃/防御/重鎧/対策/腐蝕), attrs_mask: 能力の集合 (bit)
@@ -152,6 +179,40 @@ def new_state(rng):
     pieces, walls = generate(rng)
     return (pieces, walls, VENT_MASK0, 0, 0, 0)
 
+# 区切り壁ありの初期配置 (2026-12-06 本人の案で追加):
+# 通常の初期配置に、上から3行目と4行目の間の横の境目の壁7本を
+# 最初から加えた形。盤は上3行x7列と下4行x7列の2領域に分かれる。
+# 駒の割り当ては通常と同じ (generate の結果に壁を足すだけ)。
+DIVIDE_WALLS = 0
+for _c in range(N):
+    DIVIDE_WALLS |= _edge_bit(2 * N + _c, 3 * N + _c)
+
+def _start_healthy(pieces, walls):
+    """初期配置の健全性: 全駒に開いた扉があり、呼吸点2つ以上を含む
+    領域にいること (settle で即座に取り除かれる駒が無いこと)。
+    通常の開始局面が実質満たしている条件を、区切りありでも保つ。"""
+    comp, _sizes, vc = components(walls, VENT_MASK0)
+    for cell in pieces:
+        has_open = False
+        for _nb, bit in NB[cell]:
+            if not (walls & bit):
+                has_open = True
+                break
+        if not has_open or vc[comp[cell]] < 2:
+            return False
+    return True
+
+def new_state_divided(rng, max_attempt=300):
+    pieces, walls = None, 0
+    for _attempt in range(max_attempt):
+        pieces, walls = generate(rng)
+        if pieces is None:
+            continue
+        w2 = walls | DIVIDE_WALLS
+        if _start_healthy(pieces, w2):
+            return (pieces, w2, VENT_MASK0, 0, 0, 0)
+    return (pieces, walls | DIVIDE_WALLS, VENT_MASK0, 0, 0, 0)
+
 def winner(pieces, t0, t1, just):
     taken = (t0, t1)
     counts = [0, 0]
@@ -181,11 +242,40 @@ def move_dests(walls, pieces, src, attrs):
         dests.append(d2)
     return dests
 
-def disp_targets(pieces, walls, src, dest, attrs):
+def contact_cells(walls, pieces, src, p):
+    """行動開始時点で自駒 (src の駒 p) が接敵している相駒のマス一覧。
+    接敵は開始時点で既に成立している状態であり、範囲は移動の届く範囲
+    そのもの (move_dests の到達可能マスにいる相駒):
+    ・四方の隣接 (壁なし) は全ての駒が接敵できる。
+    ・横に1マス空いた先の相駒には横走だけ、縦に1マス空いた先の相駒には
+      縦走だけが接敵できる (間のマスが空きで、壁がない場合のみ。
+      move_dests が間の駒・壁で2マス先を閉じるのと正確に対応する)。"""
+    side = p[0]
+    out = []
+    for c in move_dests(walls, pieces, src, p[2]):
+        if c == src:
+            continue
+        q = pieces.get(c)
+        if q is not None and q[0] != side:
+            out.append(c)
+    return out
+
+def disp_targets(pieces, walls, mover_cell, opp_cell, attrs):
+    """接敵時のずらし先候補 (2026-12-06 本人の定義で改訂)。
+    接敵とは、行動開始時点で自駒が相駒に届く範囲にいる状態を指す。
+    ずらしは相駒の位置 (opp_cell) から計算する。pieces は自駒が
+    mover_cell にいる配置として渡す (通常の駒のずらしでは開始時点の
+    配置そのまま、横走・縦走の駒が移動と両立させる場合は移動後の配置)。
+    ・強打: 四方へ最大2マス。自駒のマスは通り抜けられるが止まれない
+      (空・自・相 と並んだ時、相は自の後ろの空に置かれる)。
+      他の駒があるマスには止まれず、通り抜けもできない。
+    ・基本: 四方へ1マス。空きマスのみ。
+    ・八方: 斜め1マスも可。角の経路が駒のあるマス (自駒のマスを含む)
+      を通る場合は、その経路では斜めは開かない。"""
     out = []
     if (attrs >> ATK) & 1:
         for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            cur = dest
+            cur = opp_cell
             for _step in range(2):
                 cr, cc = divmod(cur, N)
                 nr, nc = cr + dr, cc + dc
@@ -194,22 +284,25 @@ def disp_targets(pieces, walls, src, dest, attrs):
                 t = nr * N + nc
                 if walls & _edge_bit(min(cur, t), max(cur, t)):
                     break
-                if t in pieces and t != src:
+                if t in pieces:
+                    if t == mover_cell:
+                        cur = t  # 自駒のマスは通り抜けるだけ (止まれない)
+                        continue
                     break
                 out.append(t)
                 cur = t
     else:
-        for nb, bit in NB[dest]:
+        for nb, bit in NB[opp_cell]:
             if walls & bit:
                 continue
-            if nb in pieces and nb != src:
+            if nb in pieces:
                 continue
             out.append(nb)
     if (attrs >> CHG) & 1:
-        for t, a1, a2, b1, b2, va, vb in DIAG2[dest]:
-            if t in pieces and t != src:
+        for t, a1, a2, b1, b2, va, vb in DIAG2[opp_cell]:
+            if t in pieces:
                 continue
-            # v1.3: 角のマスに他の駒がいる経路も塞がれる
+            # 角のマスに駒がいる経路は塞がれる (自駒のマスも含む)
             route_a = (not (walls & a1)) and (not (walls & a2)) and (va not in pieces)
             route_b = (not (walls & b1)) and (not (walls & b2)) and (vb not in pieces)
             if route_a or route_b:
@@ -273,15 +366,31 @@ def is_foul_walls(walls, vents_mask):
 
 def legal_actions(state, side, exclude_foul=False):
     """action = (src, dest, disp, pre_bit, wall_bits)
-       disp = -1: ずらし無し / -2: 合成 (dest は受け手のマス) / >=0: ずらし先"""
+       dest = 自駒の移動先 (相駒のマスには入らない)
+       disp = -1: ずらし無し / -2: 合成 (dest は受け手のマス)
+              >=0: ずらし (disp = ずらす相駒のマス * 49 + ずらし先)
+       壁設置は常に自駒の場所 (dest、合成時は src) の四方から選ぶ。
+       合法手の構造は「移動して壁」か「ずらして壁」かである:
+       ずらしは移動の代わりに行うもので、ずらしを選んだ手では
+       原則として自駒は動かない (disp >= 0 の手は dest = src)。
+       例外は横走・縦走の能力を持つ駒で、この駒は自駒の移動と
+       ずらしが両立する (disp >= 0 でも dest != src になり得る)。
+       ずらしの対象は、行動開始時点で接敵していた相駒だけである
+       (接敵の範囲は contact_cells を参照。移動後に隣接しても
+        その手番ではずらせるようにはならない)。
+       ずらしは任意であり、接敵していても「ずらさない」手が常に存在する。"""
     pieces, walls, _vents, _t0, _t1, _turn = state
     acts = []
     for src, p in pieces.items():
         if p[0] != side:
             continue
         attrs = p[2]
+        # 接敵は行動開始時点の状態で決まる (移動では新たに作れない)
+        contacts = contact_cells(walls, pieces, src, p)
         has_cor = (attrs >> COR) & 1
         has_cnt = (attrs >> CNT) & 1
+        # 横走・縦走の駒は、ずらしの「自駒は動かない」の例外
+        has_long = ((attrs >> DEF) & 1) or ((attrs >> ARM) & 1)
         maxpost = 2 if has_cnt else 1
         pre_opts = [0]
         if has_cor:
@@ -301,18 +410,35 @@ def legal_actions(state, side, exclude_foul=False):
                         for wb in _wall_subsets(open_bits, post_max):
                             acts.append((src, dest, -2, pre, wb))
                     continue
-                if occ is not None:  # 相手の駒: ずらし
-                    open_bits = [bit for _nb, bit in NB[dest] if not (w1 & bit)]
-                    wsubs = _wall_subsets(open_bits, post_max)
-                    for t in disp_targets(pieces, w1, src, dest, attrs):
+                if occ is not None:
+                    # 相駒のマスには入らない
+                    continue
+                # 壁設置は自駒の場所 (dest) の四方から選ぶ
+                open_bits = [bit for _nb, bit in NB[dest] if not (w1 & bit)]
+                wsubs = _wall_subsets(open_bits, post_max)
+                for wb in wsubs:
+                    acts.append((src, dest, -1, pre, wb))
+                # 例外: 横走・縦走の駒は移動とずらしが両立する。
+                # 開始時点で接敵していた相駒を、移動先からずらせる。
+                if contacts and has_long:
+                    moved = dict(pieces)
+                    del moved[src]
+                    moved[dest] = p
+                    for opp in contacts:
+                        for t in disp_targets(moved, w1, dest, opp, attrs):
+                            for wb in wsubs:
+                                acts.append((src, dest, opp * (N * N) + t, pre, wb))
+            # ずらし: 原則として移動の代わりに行う (自駒は動かない、
+            # dest = src)。対象は開始時点で接敵していた相駒だけ。
+            # ずらした後も、自駒の四方へ壁を作ることは従来どおりできる。
+            # (横走・縦走の駒は上の例外側で生成するため、ここでは扱わない)
+            if contacts and not has_long:
+                open_bits = [bit for _nb, bit in NB[src] if not (w1 & bit)]
+                wsubs = _wall_subsets(open_bits, post_max)
+                for opp in contacts:
+                    for t in disp_targets(pieces, w1, src, opp, attrs):
                         for wb in wsubs:
-                            acts.append((src, dest, t, pre, wb))
-                    # ずらせる先が無い場合はパス扱いとなり、その場待機+壁設置
-                    # (dest==src の行動) が等価に存在するので追加生成は不要
-                else:
-                    open_bits = [bit for _nb, bit in NB[dest] if not (w1 & bit)]
-                    for wb in _wall_subsets(open_bits, post_max):
-                        acts.append((src, dest, -1, pre, wb))
+                            acts.append((src, src, opp * (N * N) + t, pre, wb))
     if exclude_foul:
         filtered = [a for a in acts
                     if not is_foul_walls(walls | a[3] | a[4], state[2])]
@@ -348,10 +474,14 @@ def apply_action(state, side, action):
         r = pieces[dest]
         pieces[dest] = (r[0], r[1], r[2] | (1 << p[1]), r[3], r[4] | (1 << p[1]))
         pieces[src] = (p[0], p[1], p[2], 1, p[4] | (1 << r[1]))
-    elif disp >= 0:  # ずらし
-        e = pieces.pop(dest)
+    elif disp >= 0:  # ずらし: 原則として移動の代わりであり、自駒は
+        # 動かない (dest = src)。ただし横走・縦走の駒は例外で、移動と
+        # 両立する (dest != src になり得る)。開始時に接敵した相駒だけが
+        # opp から t へ動く
+        opp, t = divmod(disp, N * N)
+        e = pieces.pop(opp)
         del pieces[src]
-        pieces[disp] = e
+        pieces[t] = e
         pieces[dest] = p
     elif dest != src:
         del pieces[src]
