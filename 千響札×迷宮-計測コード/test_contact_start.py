@@ -120,6 +120,32 @@ check('(j) 溜撃はずらし手では動かない (dest=src のみ)',
       len(disps(acts, C(3, 2))) > 0
       and all(a[1] == a[0] for a in acts if a[0] == C(3, 2) and a[2] >= 0))
 
+# 先壁と接敵の順序 (2026-12-06 本人の裁定): 接敵の判定は先壁を
+# 置いた後の盤面で行う。先壁を自駒と相駒の間の辺に置けば、その
+# 相駒には接敵しない。置かない場合は開始時点の配置どおり。
+# 先壁 (腐蝕) が (3,2)、相駒が (3,3) で隣接している局面。
+st = state({C(3, 2): mk_piece(0, COR), C(3, 3): mk_piece(1, ATK)})
+acts = legal_actions(st, 0)
+bit_between = _edge_bit(C(3, 2), C(3, 3))
+bit_above = _edge_bit(C(2, 2), C(3, 2))
+check('(k) 先壁を置かなければ接敵できる (pre=0 のずらし手がある)',
+      any(a[0] == C(3, 2) and a[2] >= 0 and a[3] == 0 for a in acts))
+check('(k) 間の辺に先壁を置くと接敵できない (その pre のずらし手は無い)',
+      not any(a[0] == C(3, 2) and a[2] >= 0 and a[3] == bit_between for a in acts))
+check('(k) 別の辺の先壁では接敵したまま (その pre のずらし手がある)',
+      any(a[0] == C(3, 2) and a[2] >= 0 and a[3] == bit_above for a in acts))
+check('(k) 間の辺に先壁を置いても移動手は通常通りある',
+      any(a[0] == C(3, 2) and a[2] == -1 and a[3] == bit_between for a in acts))
+# 横走+先壁の合成駒: 横の空き越しの接敵も、間の辺の先壁で消える
+combo = (0, COR, (1 << COR) | (1 << ARM), 0, 0)
+st = state({C(3, 1): combo, C(3, 3): mk_piece(1, ATK)})
+acts = legal_actions(st, 0)
+bit_gap = _edge_bit(C(3, 1), C(3, 2))
+check('(l) 横走+先壁は先壁なしでは空き越しに接敵できる',
+      any(a[0] == C(3, 1) and a[2] >= 0 and a[3] == 0 for a in acts))
+check('(l) 間の辺に先壁を置くと空き越し接敵も消える',
+      not any(a[0] == C(3, 1) and a[2] >= 0 and a[3] == bit_gap for a in acts))
+
 print('---')
 print(f"{sum(1 for _, c in ok if c)}/{len(ok)} passed")
 sys.exit(0 if all(c for _, c in ok) else 1)

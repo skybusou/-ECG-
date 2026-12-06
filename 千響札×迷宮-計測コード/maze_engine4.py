@@ -44,6 +44,12 @@
 #    できる。合法手の構造は「移動して壁」か「ずらして壁」かになる。
 #  ・その例外 (本人の補足): 横走・縦走の能力を持つ駒は、必ずしも
 #    自駒が動かないわけではない。自駒の移動とずらしが両立する。
+#  ・先壁と接敵の順序 (2026-12-06 本人の裁定): 先壁で壁を作ったら、
+#    接敵出来ない。接敵の判定は先壁を置いた後の盤面で行う
+#    (自駒と相駒の間の辺に先壁を置けば、その手番ではその相駒に
+#    接敵しない)。先壁を置かない場合は開始時点の配置どおり。
+#    legal_actions では pre の選択ごとに contact_cells を w1
+#    (先壁適用後の壁) で計算する。
 #
 # 駒の表現: piece = (side, base, attrs_mask, gave, partners_mask)
 #   side: 0/1, base: 0..5 (攻撃/溜撃/防御/重鎧/対策/腐蝕), attrs_mask: 能力の集合 (bit)
@@ -249,7 +255,10 @@ def contact_cells(walls, pieces, src, p):
     ・四方の隣接 (壁なし) は全ての駒が接敵できる。
     ・横に1マス空いた先の相駒には横走だけ、縦に1マス空いた先の相駒には
       縦走だけが接敵できる (間のマスが空きで、壁がない場合のみ。
-      move_dests が間の駒・壁で2マス先を閉じるのと正確に対応する)。"""
+      move_dests が間の駒・壁で2マス先を閉じるのと正確に対応する)。
+    walls は判定する盤面の壁を渡す。先壁を持つ駒については、呼び出し側
+    (legal_actions) が先壁を置いた後の壁を渡す (本人の裁定:
+    先壁で壁を作ったら接敵出来ない)。"""
     side = p[0]
     out = []
     for c in move_dests(walls, pieces, src, p[2]):
@@ -385,8 +394,6 @@ def legal_actions(state, side, exclude_foul=False):
         if p[0] != side:
             continue
         attrs = p[2]
-        # 接敵は行動開始時点の状態で決まる (移動では新たに作れない)
-        contacts = contact_cells(walls, pieces, src, p)
         has_cor = (attrs >> COR) & 1
         has_cnt = (attrs >> CNT) & 1
         # 横走・縦走の駒は、ずらしの「自駒は動かない」の例外
@@ -399,6 +406,10 @@ def legal_actions(state, side, exclude_foul=False):
                     pre_opts.append(bit)
         for pre in pre_opts:
             w1 = walls | pre
+            # 接敵は行動開始時点の状態で決まる (移動では新たに作れない)。
+            # 判定は先壁を置いた後の盤面 (w1) で行う: 先壁を自駒と
+            # 相駒の間の辺に置けば、その相駒には接敵しない (本人の裁定)
+            contacts = contact_cells(w1, pieces, src, p)
             pre_n = 1 if pre else 0
             post_max = min(maxpost, 2 - pre_n) if has_cor else maxpost
             for dest in move_dests(w1, pieces, src, attrs):
