@@ -1,0 +1,294 @@
+{
+ "mirror6": {
+  "plain": {
+   "n": 10,
+   "unresolved": 6,
+   "captures": 34,
+   "avg_plies": 486.1,
+   "errors": 0
+  },
+  "tb": {
+   "n": 10,
+   "unresolved": 7,
+   "captures": 33,
+   "avg_plies": 568.3,
+   "errors": 0
+  },
+  "tb2": {
+   "n": 10,
+   "unresolved": 7,
+   "captures": 35,
+   "avg_plies": 568.3,
+   "errors": 0
+  },
+  "flag": {
+   "n": 10,
+   "unresolved": 6,
+   "captures": 37,
+   "avg_plies": 486.1,
+   "errors": 0
+  }
+ },
+ "mirror5": {
+  "plain": {
+   "n": 10,
+   "unresolved": 2,
+   "captures": 39,
+   "avg_plies": 174.0,
+   "errors": 0
+  },
+  "tb": {
+   "n": 10,
+   "unresolved": 3,
+   "captures": 39,
+   "avg_plies": 250.9,
+   "errors": 0
+  },
+  "tb2": {
+   "n": 10,
+   "unresolved": 1,
+   "captures": 42,
+   "avg_plies": 97.4,
+   "errors": 0
+  },
+  "flag": {
+   "n": 10,
+   "unresolved": 2,
+   "captures": 39,
+   "avg_plies": 174.0,
+   "errors": 0
+  }
+ },
+ "h2h6": {
+  "plain": {
+   "agg": {
+    "n": 20,
+    "unresolved": 5,
+    "captures": 110,
+    "avg_plies": 219.4,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 7,
+    "loss": 8,
+    "unresolved": 5
+   }
+  },
+  "tb": {
+   "agg": {
+    "n": 20,
+    "unresolved": 8,
+    "captures": 88,
+    "avg_plies": 343.2,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 6,
+    "loss": 6,
+    "unresolved": 8
+   }
+  },
+  "tb2": {
+   "agg": {
+    "n": 20,
+    "unresolved": 10,
+    "captures": 91,
+    "avg_plies": 419.8,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 5,
+    "loss": 5,
+    "unresolved": 10
+   }
+  },
+  "flag": {
+   "agg": {
+    "n": 20,
+    "unresolved": 5,
+    "captures": 112,
+    "avg_plies": 219.1,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 6,
+    "loss": 9,
+    "unresolved": 5
+   }
+  }
+ },
+ "h2h5": {
+  "plain": {
+   "agg": {
+    "n": 20,
+    "unresolved": 4,
+    "captures": 82,
+    "avg_plies": 170.4,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 10,
+    "loss": 6,
+    "unresolved": 4
+   }
+  },
+  "tb": {
+   "agg": {
+    "n": 20,
+    "unresolved": 6,
+    "captures": 66,
+    "avg_plies": 249.3,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 7,
+    "loss": 7,
+    "unresolved": 6
+   }
+  },
+  "tb2": {
+   "agg": {
+    "n": 20,
+    "unresolved": 8,
+    "captures": 58,
+    "avg_plies": 325.5,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 6,
+    "loss": 6,
+    "unresolved": 8
+   }
+  },
+  "flag": {
+   "agg": {
+    "n": 20,
+    "unresolved": 3,
+    "captures": 87,
+    "avg_plies": 131.9,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 10,
+    "loss": 7,
+    "unresolved": 3
+   }
+  }
+ },
+ "strength": {
+  "tb": {
+   "agg": {
+    "n": 16,
+    "unresolved": 11,
+    "captures": 58,
+    "avg_plies": 560.8,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 4,
+    "loss": 1,
+    "unresolved": 11
+   }
+  },
+  "tb2": {
+   "agg": {
+    "n": 16,
+    "unresolved": 11,
+    "captures": 59,
+    "avg_plies": 563.1,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 4,
+    "loss": 1,
+    "unresolved": 11
+   }
+  },
+  "flag_fb4": {
+   "agg": {
+    "n": 16,
+    "unresolved": 5,
+    "captures": 84,
+    "avg_plies": 268.5,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 4,
+    "loss": 7,
+    "unresolved": 5
+   }
+  },
+  "flag_fb3": {
+   "agg": {
+    "n": 16,
+    "unresolved": 5,
+    "captures": 84,
+    "avg_plies": 268.5,
+    "errors": 0
+   },
+   "a_wins": {
+    "win": 4,
+    "loss": 7,
+    "unresolved": 5
+   }
+  }
+ },
+ "flag_stats_total": {
+  "calls": 17913,
+  "flag": 4590,
+  "tier1": 2688,
+  "tier2": 573,
+  "tier3": 1329,
+  "kept": 0
+ },
+ "flag_stats_by_file": {
+  "out_mirror6_fb4f.json": {
+   "calls": 4861,
+   "flag": 770,
+   "tier1": 204,
+   "tier2": 2,
+   "tier3": 564,
+   "kept": 0
+  },
+  "out_mirror5_fb4f.json": {
+   "calls": 1740,
+   "flag": 383,
+   "tier1": 383,
+   "tier2": 0,
+   "tier3": 0,
+   "kept": 0
+  },
+  "out_h2h6_flag.json": {
+   "calls": 4382,
+   "flag": 1147,
+   "tier1": 763,
+   "tier2": 0,
+   "tier3": 384,
+   "kept": 0
+  },
+  "out_h2h5_flag.json": {
+   "calls": 2638,
+   "flag": 768,
+   "tier1": 576,
+   "tier2": 191,
+   "tier3": 1,
+   "kept": 0
+  },
+  "out_str_fb4f.json": {
+   "calls": 2146,
+   "flag": 761,
+   "tier1": 381,
+   "tier2": 190,
+   "tier3": 190,
+   "kept": 0
+  },
+  "out_str_fb3f.json": {
+   "calls": 2146,
+   "flag": 761,
+   "tier1": 381,
+   "tier2": 190,
+   "tier3": 190,
+   "kept": 0
+  }
+ }
+}

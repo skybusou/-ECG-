@@ -1,0 +1,287 @@
+{
+ "conditions": {
+  "board": "4x7 (28 cells)",
+  "model": "ver.2.7 model (2026-12-08 本人自身の正本: 接敵は相駒をずらせる状態のこと。通常の駒は移動とずらしが両立せず、横走・縦走の接敵は相駒のマス自体に被さる事だけ。被さった後のずらしは四方対等、《強打》併せ持ちは四方2マスまで、《八方》併せ持ちは斜め4方向にも。全呼吸点消滅の時に除かれる駒は取得数に数えない。この3呼吸点盤では分断は構造的に起きない。条件とシード基準 (20261215) は ver.2.1 計測と同一",
+  "vents": "(0,3),(2,1),(2,5) 0-indexed (row,col) = divided-board lower region vents",
+  "pieces": "3v3, types = random 3 of 6 base types, mirrored",
+  "start_taken": "t0 = t1 = 3 (3p vs 3p); win at taken >= 4 per engine winner()",
+  "self_destruct_premise": "a piece death credits the opponent regardless of cause (engine settle), so losing an own piece with no capture = opponent reaches 4p = loss",
+  "cap_plies": 400,
+  "n_pair_positions": 1,
+  "n_mirror_each": 1,
+  "seed_base": 20261215
+ },
+ "h2h_fb4_vs_fb3": {
+  "games": 2,
+  "wins": {
+   "fb4": 0,
+   "fb3": 2,
+   "undecided": 0
+  },
+  "win_rate_a_decided": 0.0,
+  "plies_mean": 15.5,
+  "plies_min": 9,
+  "plies_max": 22,
+  "endings": {
+   "capture": 2
+  }
+ },
+ "mirror_results": {
+  "fb3": {
+   "games": 1,
+   "wins": {
+    "fb3": 1,
+    "undecided": 0
+   },
+   "win_rate_a_decided": 0.5,
+   "plies_mean": 3.0,
+   "plies_min": 3,
+   "plies_max": 3,
+   "endings": {
+    "capture": 1
+   }
+  },
+  "fb4": {
+   "games": 1,
+   "wins": {
+    "fb4": 1,
+    "undecided": 0
+   },
+   "win_rate_a_decided": 0.5,
+   "plies_mean": 3.0,
+   "plies_min": 3,
+   "plies_max": 3,
+   "endings": {
+    "capture": 1
+   }
+  },
+  "design": {
+   "games": 1,
+   "wins": {
+    "design": 1,
+    "undecided": 0
+   },
+   "win_rate_a_decided": 0.5,
+   "plies_mean": 3.0,
+   "plies_min": 3,
+   "plies_max": 3,
+   "endings": {
+    "capture": 1
+   }
+  }
+ },
+ "endings_by_loser_policy": {
+  "fb4": {
+   "capture": 3
+  },
+  "fb3": {
+   "capture": 1
+  },
+  "design": {
+   "capture": 1
+  }
+ },
+ "exposure_mirror": {
+  "fb3": {
+   "turns_sampled": 1,
+   "legal_total": 48,
+   "sd_any_n": 3,
+   "sd_avoidable_n": 3,
+   "sd_wall_n": 3,
+   "positions_with_sd": 1,
+   "positions_with_avoidable": 1,
+   "frac_positions_with_sd": 1.0,
+   "frac_positions_with_avoidable": 1.0,
+   "sd_share_of_legal": 0.0625,
+   "sd_avoidable_share_of_legal": 0.0625,
+   "sd_wall_share_of_legal": 0.0625
+  },
+  "fb4": {
+   "turns_sampled": 1,
+   "legal_total": 48,
+   "sd_any_n": 3,
+   "sd_avoidable_n": 3,
+   "sd_wall_n": 3,
+   "positions_with_sd": 1,
+   "positions_with_avoidable": 1,
+   "frac_positions_with_sd": 1.0,
+   "frac_positions_with_avoidable": 1.0,
+   "sd_share_of_legal": 0.0625,
+   "sd_avoidable_share_of_legal": 0.0625,
+   "sd_wall_share_of_legal": 0.0625
+  },
+  "design": {
+   "turns_sampled": 1,
+   "legal_total": 48,
+   "sd_any_n": 3,
+   "sd_avoidable_n": 3,
+   "sd_wall_n": 3,
+   "positions_with_sd": 1,
+   "positions_with_avoidable": 1,
+   "frac_positions_with_sd": 1.0,
+   "frac_positions_with_avoidable": 1.0,
+   "sd_share_of_legal": 0.0625,
+   "sd_avoidable_share_of_legal": 0.0625,
+   "sd_wall_share_of_legal": 0.0625
+  }
+ },
+ "policy_stats_all": {
+  "design": {
+   "moves": 3,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 2,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  },
+  "fb3": {
+   "moves": 19,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 4,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  },
+  "fb4": {
+   "moves": 18,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 4,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  }
+ },
+ "policy_stats_h2h": {
+  "fb3": {
+   "moves": 16,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 2,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  },
+  "fb4": {
+   "moves": 15,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 2,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  }
+ },
+ "policy_stats_mirror": {
+  "fb3": {
+   "moves": 3,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 2,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  },
+  "fb4": {
+   "moves": 3,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 2,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  },
+  "design": {
+   "moves": 3,
+   "sd_any": 0,
+   "sd_wall": 0,
+   "sd_wall2": 0,
+   "sd_avoidable": 0,
+   "sd_wall_avoidable": 0,
+   "sd_mover": 0,
+   "sd_bystander": 0,
+   "sd_multi": 0,
+   "sd_pieces": 0,
+   "vent_only": 0,
+   "vent_loss": 0,
+   "own_lost_total": 0,
+   "games_played": 2,
+   "sd_per_100moves": 0.0,
+   "sd_avoidable_per_100moves": 0.0,
+   "sd_wall_per_100moves": 0.0
+  }
+ },
+ "elapsed_sec": 1.1548209190368652
+}

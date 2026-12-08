@@ -1,0 +1,224 @@
+{
+ "conditions": {
+  "board": "7x7 (49 cells), standard vents",
+  "model": "ver.1.10 model (2026-12-08 ruling: pieces holding 縦走 or 横走 also make gap contact across the other axis (one empty cell between, no walls on either edge); gap-contact displacement remains restricted to moving onto the in-between cell first; movement ranges unchanged (縦走 cannot move 2 horizontally, 横走 cannot move 2 vertically); on top of the ver.1.9 model (displacement pass-through through the mover own cell is general, not ATK-only; on top of the ver.1.8 model (2026-12-07 rulings on top of the final model: (1) separation detection - when the two armies can no longer reach each other through open doors, the game ends immediately: more remaining pieces wins (separation_majority), on a tie the side that made the separating move loses (separation_closed); checked after foul and normal win. (2) gap-contact displacement for 縦走/横走 is restricted to moving onto the in-between cell first (no stay-in-place displacement across a 1-cell gap). Same seeds and counts as run_points_7x7_finalmodel.py (再計測2) for direct comparison",
+  "counting": "piece death credits the opponent regardless of cause (engine settle); win at taken >= 4 or opponent annihilation (engine winner())",
+  "formats": {
+   "4v4": {
+    "pieces_each": 4,
+    "start_taken_each": 2,
+    "captures_needed": 2
+   },
+   "5v5": {
+    "pieces_each": 5,
+    "start_taken_each": 1,
+    "captures_needed": 3
+   },
+   "6v6": {
+    "pieces_each": 6,
+    "start_taken_each": 0,
+    "captures_needed": 4
+   }
+  },
+  "start_positions": "6v6: new_state; 5v5/4v4: gen_position_counts (advanced position, pieces removed, all pieces in >=2-vent regions), taken counts overwritten to the format values",
+  "cap_plies": 800,
+  "n_pair_positions_per_format": 50,
+  "n_mirror_each_per_format": 30,
+  "seed_base": 20261215
+ },
+ "formats": {
+  "4v4": {
+   "h2h_fb4_vs_fb3": {
+    "games": 100,
+    "wins": {
+     "fb4": 33,
+     "fb3": 40,
+     "undecided": 27
+    },
+    "win_rate_a_decided": 0.4520547945205479,
+    "plies_mean": 225.31,
+    "plies_min": 2,
+    "plies_max": 800,
+    "endings": {
+     "capture": 69,
+     "cap": 27,
+     "separation_closed": 3,
+     "separation_majority": 1
+    },
+    "errors": 0
+   },
+   "mirror_results": {
+    "fb3": {
+     "games": 30,
+     "wins": {
+      "fb3": 24,
+      "undecided": 6
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 169.26666666666668,
+     "plies_min": 1,
+     "plies_max": 800,
+     "endings": {
+      "capture": 21,
+      "cap": 6,
+      "separation_closed": 2,
+      "self_destruct": 1
+     },
+     "errors": 0
+    },
+    "fb4": {
+     "games": 30,
+     "wins": {
+      "fb4": 24,
+      "undecided": 6
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 169.1,
+     "plies_min": 1,
+     "plies_max": 800,
+     "endings": {
+      "capture": 22,
+      "cap": 6,
+      "separation_closed": 2
+     },
+     "errors": 0
+    }
+   },
+   "endings_by_loser_policy": {
+    "fb4": {
+     "capture": 59,
+     "separation_closed": 4,
+     "separation_majority": 1
+    },
+    "fb3": {
+     "capture": 53,
+     "separation_closed": 3,
+     "self_destruct": 1
+    }
+   },
+   "policy_stats_all": {
+    "fb3": {
+     "moves": 16344,
+     "sd_any": 2,
+     "sd_wall": 2,
+     "sd_wall2": 0,
+     "sd_avoidable": 2,
+     "sd_wall_avoidable": 2,
+     "sd_mover": 2,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 2,
+     "vent_only": 5,
+     "vent_loss": 5,
+     "own_lost_total": 23,
+     "games_played": 160,
+     "sd_per_100moves": 0.012236906510034264,
+     "sd_avoidable_per_100moves": 0.012236906510034264,
+     "sd_wall_per_100moves": 0.012236906510034264
+    },
+    "fb4": {
+     "moves": 16338,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 3,
+     "vent_loss": 3,
+     "own_lost_total": 25,
+     "games_played": 160,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_h2h": {
+    "fb3": {
+     "moves": 11266,
+     "sd_any": 1,
+     "sd_wall": 1,
+     "sd_wall2": 0,
+     "sd_avoidable": 1,
+     "sd_wall_avoidable": 1,
+     "sd_mover": 1,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 1,
+     "vent_only": 4,
+     "vent_loss": 4,
+     "own_lost_total": 8,
+     "games_played": 100,
+     "sd_per_100moves": 0.008876264867743653,
+     "sd_avoidable_per_100moves": 0.008876264867743653,
+     "sd_wall_per_100moves": 0.008876264867743653
+    },
+    "fb4": {
+     "moves": 11265,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 3,
+     "vent_loss": 3,
+     "own_lost_total": 10,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_mirror": {
+    "fb3": {
+     "moves": 5078,
+     "sd_any": 1,
+     "sd_wall": 1,
+     "sd_wall2": 0,
+     "sd_avoidable": 1,
+     "sd_wall_avoidable": 1,
+     "sd_mover": 1,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 1,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 15,
+     "games_played": 60,
+     "sd_per_100moves": 0.019692792437967704,
+     "sd_avoidable_per_100moves": 0.019692792437967704,
+     "sd_wall_per_100moves": 0.019692792437967704
+    },
+    "fb4": {
+     "moves": 5073,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 15,
+     "games_played": 60,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "n_errors": 0,
+   "first_error": null
+  }
+ },
+ "elapsed_sec": 1402.7646191120148
+}
