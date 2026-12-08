@@ -1,0 +1,614 @@
+{
+ "conditions": {
+  "board": "7x7 (49 cells), standard vents",
+  "model": "ver.2.12 + antistall (2026-12-08 本人の指示: 膠着はCPUの問題。駒の除去も呼吸点の消滅もないまま40プライ (自分の手番20回分) が経過したら、自分の駒からランダムに1つを選び、その駒で相手の駒を取る事に集中させる。fb4as = design_policy_fb4 + AntiStall ラッパ。接敵・初期配置・同時到達の裁定は ver.2.12 計測と同じ。条件とシード基準 (20261215)、開始局面の標本も ver.2.12 計測と同一",
+  "counting": "piece death credits the opponent regardless of cause (engine settle); win at taken >= 4 or opponent annihilation (engine winner())",
+  "formats": {
+   "4v4": {
+    "pieces_each": 4,
+    "start_taken_each": 2,
+    "captures_needed": 2
+   },
+   "5v5": {
+    "pieces_each": 5,
+    "start_taken_each": 1,
+    "captures_needed": 3
+   },
+   "6v6": {
+    "pieces_each": 6,
+    "start_taken_each": 0,
+    "captures_needed": 4
+   }
+  },
+  "start_positions": "6v6: new_state; 5v5/4v4: gen_position_counts (advanced position, pieces removed, all pieces in >=2-vent regions), taken counts overwritten to the format values",
+  "cap_plies": 800,
+  "n_pair_positions_per_format": 50,
+  "n_mirror_each_per_format": 30,
+  "seed_base": 20261215
+ },
+ "formats": {
+  "4v4": {
+   "h2h_fb4as_vs_fb3": {
+    "games": 100,
+    "wins": {
+     "fb4": 38,
+     "fb3": 41,
+     "undecided": 21
+    },
+    "win_rate_a_decided": 0.4810126582278481,
+    "plies_mean": 181.01,
+    "plies_min": 3,
+    "plies_max": 800,
+    "endings": {
+     "capture": 75,
+     "cap": 21,
+     "separation_closed": 2,
+     "separation_majority": 2
+    },
+    "errors": 0
+   },
+   "mirror_results": {
+    "fb3": {
+     "games": 30,
+     "wins": {
+      "fb3": 25,
+      "undecided": 5
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 145.0,
+     "plies_min": 1,
+     "plies_max": 800,
+     "endings": {
+      "capture": 25,
+      "cap": 5
+     },
+     "errors": 0
+    },
+    "fb4": {
+     "games": 30,
+     "wins": {
+      "fb4": 26,
+      "undecided": 4
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 120.56666666666666,
+     "plies_min": 1,
+     "plies_max": 800,
+     "endings": {
+      "capture": 26,
+      "cap": 4
+     },
+     "errors": 0
+    }
+   },
+   "endings_by_loser_policy": {
+    "fb3": {
+     "capture": 62,
+     "separation_majority": 1
+    },
+    "fb4": {
+     "capture": 64,
+     "separation_closed": 2,
+     "separation_majority": 1
+    }
+   },
+   "policy_stats_all": {
+    "fb3": {
+     "moves": 13400,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 6,
+     "vent_loss": 6,
+     "own_lost_total": 12,
+     "games_played": 160,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    },
+    "fb4": {
+     "moves": 12668,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 9,
+     "vent_loss": 9,
+     "own_lost_total": 11,
+     "games_played": 160,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_h2h": {
+    "fb3": {
+     "moves": 9050,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 5,
+     "vent_loss": 5,
+     "own_lost_total": 8,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    },
+    "fb4": {
+     "moves": 9051,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 7,
+     "vent_loss": 7,
+     "own_lost_total": 7,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_mirror": {
+    "fb3": {
+     "moves": 4350,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 4,
+     "games_played": 60,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    },
+    "fb4": {
+     "moves": 3617,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 2,
+     "vent_loss": 2,
+     "own_lost_total": 4,
+     "games_played": 60,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "n_errors": 0,
+   "first_error": null
+  },
+  "5v5": {
+   "h2h_fb4as_vs_fb3": {
+    "games": 100,
+    "wins": {
+     "fb4": 39,
+     "fb3": 37,
+     "undecided": 24
+    },
+    "win_rate_a_decided": 0.5131578947368421,
+    "plies_mean": 208.06,
+    "plies_min": 5,
+    "plies_max": 800,
+    "endings": {
+     "capture": 72,
+     "other_loss": 3,
+     "cap": 24,
+     "separation_majority": 1
+    },
+    "errors": 0
+   },
+   "mirror_results": {
+    "fb3": {
+     "games": 30,
+     "wins": {
+      "fb3": 20,
+      "undecided": 10
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 282.3666666666667,
+     "plies_min": 10,
+     "plies_max": 800,
+     "endings": {
+      "capture": 18,
+      "cap": 10,
+      "separation_majority": 1,
+      "self_destruct": 1
+     },
+     "errors": 0
+    },
+    "fb4": {
+     "games": 30,
+     "wins": {
+      "fb4": 21,
+      "undecided": 9
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 256.93333333333334,
+     "plies_min": 10,
+     "plies_max": 800,
+     "endings": {
+      "capture": 19,
+      "cap": 9,
+      "separation_closed": 1,
+      "separation_majority": 1
+     },
+     "errors": 0
+    }
+   },
+   "endings_by_loser_policy": {
+    "fb4": {
+     "capture": 53,
+     "other_loss": 3,
+     "separation_closed": 1,
+     "separation_majority": 1
+    },
+    "fb3": {
+     "capture": 56,
+     "separation_majority": 2,
+     "self_destruct": 1
+    }
+   },
+   "policy_stats_all": {
+    "fb3": {
+     "moves": 18871,
+     "sd_any": 1,
+     "sd_wall": 1,
+     "sd_wall2": 0,
+     "sd_avoidable": 1,
+     "sd_wall_avoidable": 1,
+     "sd_mover": 1,
+     "sd_bystander": 0,
+     "sd_multi": 1,
+     "sd_pieces": 2,
+     "vent_only": 3,
+     "vent_loss": 3,
+     "own_lost_total": 26,
+     "games_played": 160,
+     "sd_per_100moves": 0.005299136240792751,
+     "sd_avoidable_per_100moves": 0.005299136240792751,
+     "sd_wall_per_100moves": 0.005299136240792751
+    },
+    "fb4": {
+     "moves": 18114,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 6,
+     "vent_loss": 6,
+     "own_lost_total": 26,
+     "games_played": 160,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_h2h": {
+    "fb3": {
+     "moves": 10400,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 16,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    },
+    "fb4": {
+     "moves": 10406,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 4,
+     "vent_loss": 4,
+     "own_lost_total": 18,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_mirror": {
+    "fb3": {
+     "moves": 8471,
+     "sd_any": 1,
+     "sd_wall": 1,
+     "sd_wall2": 0,
+     "sd_avoidable": 1,
+     "sd_wall_avoidable": 1,
+     "sd_mover": 1,
+     "sd_bystander": 0,
+     "sd_multi": 1,
+     "sd_pieces": 2,
+     "vent_only": 2,
+     "vent_loss": 2,
+     "own_lost_total": 10,
+     "games_played": 60,
+     "sd_per_100moves": 0.011804981702278361,
+     "sd_avoidable_per_100moves": 0.011804981702278361,
+     "sd_wall_per_100moves": 0.011804981702278361
+    },
+    "fb4": {
+     "moves": 7708,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 2,
+     "vent_loss": 2,
+     "own_lost_total": 8,
+     "games_played": 60,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "n_errors": 0,
+   "first_error": null
+  },
+  "6v6": {
+   "h2h_fb4as_vs_fb3": {
+    "games": 100,
+    "wins": {
+     "fb4": 37,
+     "fb3": 44,
+     "undecided": 19
+    },
+    "win_rate_a_decided": 0.4567901234567901,
+    "plies_mean": 177.88,
+    "plies_min": 16,
+    "plies_max": 800,
+    "endings": {
+     "capture": 73,
+     "separation_majority": 4,
+     "cap": 19,
+     "other_loss": 3,
+     "separation_closed": 1
+    },
+    "errors": 0
+   },
+   "mirror_results": {
+    "fb3": {
+     "games": 30,
+     "wins": {
+      "fb3": 23,
+      "undecided": 7
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 213.36666666666667,
+     "plies_min": 23,
+     "plies_max": 800,
+     "endings": {
+      "capture": 19,
+      "cap": 7,
+      "other_loss": 1,
+      "separation_majority": 1,
+      "self_destruct": 1,
+      "separation_closed": 1
+     },
+     "errors": 0
+    },
+    "fb4": {
+     "games": 30,
+     "wins": {
+      "fb4": 24,
+      "undecided": 6
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 190.53333333333333,
+     "plies_min": 23,
+     "plies_max": 800,
+     "endings": {
+      "capture": 21,
+      "cap": 6,
+      "other_loss": 1,
+      "separation_majority": 1,
+      "separation_closed": 1
+     },
+     "errors": 0
+    }
+   },
+   "endings_by_loser_policy": {
+    "fb3": {
+     "capture": 53,
+     "separation_majority": 3,
+     "separation_closed": 2,
+     "other_loss": 1,
+     "self_destruct": 1
+    },
+    "fb4": {
+     "capture": 60,
+     "separation_majority": 3,
+     "other_loss": 4,
+     "separation_closed": 1
+    }
+   },
+   "policy_stats_all": {
+    "fb3": {
+     "moves": 15297,
+     "sd_any": 2,
+     "sd_wall": 2,
+     "sd_wall2": 1,
+     "sd_avoidable": 2,
+     "sd_wall_avoidable": 2,
+     "sd_mover": 2,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 2,
+     "vent_only": 9,
+     "vent_loss": 10,
+     "own_lost_total": 37,
+     "games_played": 160,
+     "sd_per_100moves": 0.013074459044257044,
+     "sd_avoidable_per_100moves": 0.013074459044257044,
+     "sd_wall_per_100moves": 0.013074459044257044
+    },
+    "fb4": {
+     "moves": 14608,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 10,
+     "vent_loss": 10,
+     "own_lost_total": 38,
+     "games_played": 160,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_h2h": {
+    "fb3": {
+     "moves": 8896,
+     "sd_any": 1,
+     "sd_wall": 1,
+     "sd_wall2": 1,
+     "sd_avoidable": 1,
+     "sd_wall_avoidable": 1,
+     "sd_mover": 1,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 1,
+     "vent_only": 7,
+     "vent_loss": 8,
+     "own_lost_total": 25,
+     "games_played": 100,
+     "sd_per_100moves": 0.011241007194244604,
+     "sd_avoidable_per_100moves": 0.011241007194244604,
+     "sd_wall_per_100moves": 0.011241007194244604
+    },
+    "fb4": {
+     "moves": 8892,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 7,
+     "vent_loss": 7,
+     "own_lost_total": 26,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_mirror": {
+    "fb3": {
+     "moves": 6401,
+     "sd_any": 1,
+     "sd_wall": 1,
+     "sd_wall2": 0,
+     "sd_avoidable": 1,
+     "sd_wall_avoidable": 1,
+     "sd_mover": 1,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 1,
+     "vent_only": 2,
+     "vent_loss": 2,
+     "own_lost_total": 12,
+     "games_played": 60,
+     "sd_per_100moves": 0.015622558975160131,
+     "sd_avoidable_per_100moves": 0.015622558975160131,
+     "sd_wall_per_100moves": 0.015622558975160131
+    },
+    "fb4": {
+     "moves": 5716,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 3,
+     "vent_loss": 3,
+     "own_lost_total": 12,
+     "games_played": 60,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "n_errors": 0,
+   "first_error": null
+  }
+ },
+ "elapsed_sec": 2843.1470050811768
+}

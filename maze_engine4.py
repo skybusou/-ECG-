@@ -136,8 +136,9 @@ from maze_engine2 import NB, LONG2, MANH, VENT_CELLS, VENT_MASK0, VENT_SET, comp
 
 N = 7
 NAMES = ['攻撃', '溜撃', '防御', '重鎧', '対策', '腐蝕']
-NICK = ['強打', '八方', '縦走', '横走', '双壁', '先壁']
+NICK = ['強打', '八方', '縦走', '横走', '双壁', '先壁', '爆壁']
 ATK, CHG, DEF, ARM, CNT, COR = range(6)
+BAK = 6  # 《爆壁》 (駒の編集で入れ替える駒。壁を破壊して進む)
 CENTER = 24  # (3,3) 0-indexed = (列4,行4)
 
 # DIAG2[cell] = [(target, bitA1, bitA2, bitB1, bitB2, cornerA, cornerB)]
@@ -170,10 +171,10 @@ def mk_piece(side, base):
     return (side, base, 1 << base, 0, 0)
 
 def piece_name(p):
-    return '・'.join(NICK[i] for i in range(6) if (p[2] >> i) & 1)
+    return '・'.join(NICK[i] for i in range(7) if (p[2] >> i) & 1)
 
 def piece_attrs(p):
-    return [i for i in range(6) if (p[2] >> i) & 1]
+    return [i for i in range(7) if (p[2] >> i) & 1]
 
 # ---------------- 初期配置 (v2 と同じ基準) ----------------
 
@@ -712,6 +713,39 @@ def legal_actions(state, side, exclude_foul=False):
                 wsubs = _wall_subsets(open_bits, post_max)
                 for wb in wsubs:
                     acts.append((src, dest, -1, pre, wb))
+
+            if (attrs >> BAK) & 1:
+                # 《爆壁》: 元から壁のある辺を破壊して隣接マスへ進める
+                # (ver.2.14 変更点、本人の裁定)。進む先に駒がある場合も
+                # 移動でき、自軍の駒なら合成判定 (通常の合成と同じ)、
+                # 相手の駒なら接敵として扱い、そのマスへ入って相手の
+                # 駒を通常のずらしの規則でずらす。ずらし先が無ければ、
+                # その移動自体を選べない。壁の破壊は apply_action 側で
+                # 行う (合成の場合は、破壊して進む先への合成として
+                # 辺の壁を取り除く)。
+                for nb, bit in NB[src]:
+                    if not (walls & bit):
+                        continue
+                    occ = pieces.get(nb)
+                    if occ is not None and occ[0] == side:
+                        if can_synth(p, occ):
+                            open_bits = [b for _n, b in NB[src]
+                                         if not (w1 & b)]
+                            for wb in _wall_subsets(open_bits, post_max):
+                                acts.append((src, nb, -2, pre, wb))
+                        continue
+                    if occ is not None:
+                        after = dict(pieces)
+                        del after[src]
+                        del after[nb]
+                        after[nb] = p
+                        ts = entry_targets(after, w1, nb, attrs)
+                        if ts:
+                            disp_map.setdefault(nb, set()).update(ts)
+                        continue
+                    open_bits = [b for _n, b in NB[nb] if not (w1 & b)]
+                    for wb in _wall_subsets(open_bits, post_max):
+                        acts.append((src, nb, -1, pre, wb))
             if not has_long:
                 # 通常の駒: ずらしは移動の代わり。その場で隣接する
                 # 相駒だけが対象になる。
@@ -730,8 +764,17 @@ def legal_actions(state, side, exclude_foul=False):
                     for wb in wsubs:
                         acts.append((src, opp, opp * (N * N) + t, pre, wb))
     if exclude_foul:
+        def _eff_walls(a):
+            w = walls | a[3] | a[4]
+            pp = pieces.get(a[0])
+            if (pp is not None and (pp[2] >> BAK) & 1 and a[1] != a[0]
+                    and MANH[a[0]][a[1]] == 1):
+                _bit = _edge_bit(min(a[0], a[1]), max(a[0], a[1]))
+                if walls & _bit:
+                    w &= ~_bit
+            return w
         filtered = [a for a in acts
-                    if not is_foul_walls(walls | a[3] | a[4], state[2])]
+                    if not is_foul_walls(_eff_walls(a), state[2])]
         if filtered:
             acts = filtered
     return acts
@@ -779,6 +822,12 @@ def apply_action(state, side, action):
         del pieces[src]
         pieces[dest] = p
     walls2 = walls | pre | wb
+    if (p[2] >> BAK) & 1 and dest != src and MANH[src][dest] == 1:
+        # 《爆壁》が壁を破壊して進む (ver.2.14 変更点): 隣接マスへの
+        # 移動・進入・合成で、元から壁だった辺は取り除かれる
+        _bit = _edge_bit(min(src, dest), max(src, dest))
+        if walls & _bit:
+            walls2 &= ~_bit
     pieces, vents_mask, t0, t1, captured, gone = settle(pieces, walls2, vents_mask, t0, t1)
     nstate = (pieces, walls2, vents_mask, t0, t1, 1 - side)
     return nstate, captured, gone

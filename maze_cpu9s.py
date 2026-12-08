@@ -26,6 +26,33 @@ FORBID = frozenset({
 })
 
 
+def _beam_choose(state, side, rng, pool):
+    opp = 1 - side
+    scored = [(evaluate_design(st, side, use_reach=False), a, st) for a, st in pool]
+    scored.sort(key=lambda x: -x[0])
+    beam = []
+    for _s, a, st in scored[:BEAM_PRE]:
+        beam.append((evaluate_design(st, side), a, st))
+    beam.sort(key=lambda x: -x[0])
+    best = None
+    best_val = None
+    for _s, a, st in beam[:BEAM]:
+        opp_best_val = None
+        opp_best_st = None
+        for oa in legal_actions(st, opp):
+            st2, _c2, _g2 = apply_action(st, opp, oa)
+            v = evaluate_design(st2, opp, use_reach=False)
+            if opp_best_val is None or v > opp_best_val:
+                opp_best_val = v
+                opp_best_st = st2
+        val = evaluate_design(opp_best_st, side) if opp_best_st is not None else _s
+        val += rng.random() * 0.01
+        if best_val is None or val > best_val:
+            best_val = val
+            best = a
+    return best if best is not None else pool[0][0]
+
+
 def design_policy_fb4f(state, side, rng, forbid=FORBID, only_src=None):
     """maze_cpu8.design_policy_fb4 の小型版複製 (A_avoidable フィルタ追加)。"""
     acts = legal_actions(state, side, exclude_foul=True)
