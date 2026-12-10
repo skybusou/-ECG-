@@ -1,0 +1,2649 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>八角ボール試作</title>
+    <style>
+      button, [role="button"] { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      :root {
+        --bg: #eef0f4;
+        --ink: #1c2230;
+        --ink-dim: #6a7285;
+        --arena-edge: #39415a;
+        --arena-fill: #ffffff;
+        --arena-inner: #dfe4ee;
+        --accent: #e2483d;
+        --accent-soft: rgba(226, 72, 61, .16);
+        --ball: #1fa855;
+        --ball-soft: rgba(31, 168, 85, .16);
+        --meter-track: #d4d9e4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10131c;
+          --ink: #e8ebf2;
+          --ink-dim: #8b93a7;
+          --arena-edge: #7d87a3;
+          --arena-fill: #1a1f2e;
+          --arena-inner: #262d42;
+          --accent: #ff6a5e;
+          --accent-soft: rgba(255, 106, 94, .18);
+          --ball: #3ecf6e;
+          --ball-soft: rgba(62, 207, 110, .18);
+          --meter-track: #2b3247;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .stage {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: pointer;
+      }
+      .notice {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        max-width: 86%;
+        text-align: center;
+        background: rgba(18, 20, 32, .93);
+        color: #fff;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: .05em;
+        line-height: 1.5;
+        padding: 14px 22px;
+        border-radius: 12px;
+        opacity: 0;
+        transition: opacity .3s;
+        pointer-events: none;
+        z-index: 5;
+      }
+      .notice.show { opacity: 1; }
+      .hud {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 18px 16px;
+      }
+      .state {
+        font-size: 15px;
+        font-weight: 700;
+        min-width: 4.5em;
+        letter-spacing: .06em;
+      }
+      .state.stopped { color: var(--accent); }
+      .meter {
+        flex: 1 1 auto;
+        height: 8px;
+        border-radius: 99px;
+        background: var(--meter-track);
+        overflow: hidden;
+      }
+      .meter > div {
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: var(--accent);
+        transition: none;
+      }
+      .speed {
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
+        color: var(--ink-dim);
+        min-width: 7.5em;
+        text-align: right;
+      }
+      .confirm-btn {
+        position: absolute;
+        right: 96px;
+        bottom: 10px;
+        width: 80px;
+        height: 80px;
+        min-height: 80px;
+        padding: 0;
+        border: none;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #fff;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        cursor: pointer;
+      }
+      .confirm-btn:disabled { opacity: .35; cursor: default; }
+      .enhance-btn {
+        position: absolute;
+        right: 96px;
+        bottom: 98px;
+        width: 80px;
+        height: 40px;
+        min-height: 40px;
+        padding: 0;
+        border: 2px solid #e8b400;
+        border-radius: 10px;
+        background: rgba(232, 180, 0, .14);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .06em;
+        cursor: pointer;
+        z-index: 6;
+      }
+      .enhance-btn[hidden] { display: none; }
+      .def-choice {
+        position: absolute;
+        left: 50%;
+        top: 10px;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: calc(100% - 16px);
+        background: var(--arena-fill);
+        color: var(--ink);
+        border: 1.5px solid var(--arena-edge);
+        border-radius: 12px;
+        padding: 10px 12px 12px;
+        text-align: center;
+        z-index: 7;
+        box-shadow: 0 6px 18px rgba(10, 12, 24, .22);
+      }
+      .def-choice[hidden] { display: none; }
+      .def-choice-text {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: .04em;
+        margin-bottom: 9px;
+      }
+      .def-choice-btns { display: flex; gap: 8px; justify-content: center; }
+      .def-choice-btns button {
+        flex: 1 1 auto;
+        min-height: 40px;
+        padding: 6px 12px;
+        border: 1.5px solid var(--arena-edge);
+        border-radius: 9px;
+        background: transparent;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .04em;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .def-choice-btns button.selected {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .def-choice-btns button:disabled { opacity: .35; cursor: default; }
+      .def-choice-btns[hidden], .def-confirm-btn[hidden] { display: none; }
+      .def-confirm-btn {
+        display: block;
+        width: 100%;
+        margin-top: 8px;
+        min-height: 40px;
+        padding: 6px 12px;
+        border: none;
+        border-radius: 9px;
+        background: var(--accent);
+        color: #fff;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        cursor: pointer;
+      }
+      .def-confirm-btn:disabled { opacity: .35; cursor: default; }
+      .restart-btn {
+        position: absolute;
+        left: 8px;
+        bottom: 10px;
+        width: 80px;
+        height: 80px;
+        min-height: 80px;
+        padding: 0;
+        border: 1.5px solid var(--arena-edge);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .06em;
+        cursor: pointer;
+      }
+      .sound-btn, .gear-btn {
+        flex: 0 0 auto;
+        width: 40px; height: 40px;
+        min-height: 40px;
+        border: 1.5px solid var(--meter-track);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-dim);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .sound-btn svg, .gear-btn svg { width: 20px; height: 20px; display: block; }
+      .sound-btn .slash { display: none; }
+      .sound-btn.muted .slash { display: block; }
+      .sound-btn.muted .waves { display: none; }
+      .menu-panel {
+        position: fixed;
+        right: 10px;
+        bottom: calc(84px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        width: min(350px, calc(100vw - 20px));
+        max-height: calc(100dvh - 120px);
+        overflow-y: auto;
+        background: var(--arena-fill);
+        color: var(--ink);
+        border: 1.5px solid var(--arena-edge);
+        border-radius: 12px;
+        padding: 12px;
+        z-index: 20;
+        box-shadow: 0 10px 30px rgba(10, 12, 24, .28);
+      }
+      .menu-panel[hidden] { display: none; }
+      .menu-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .menu-title { font-size: 14px; font-weight: 700; letter-spacing: .08em; }
+      .menu-close {
+        border: 1.5px solid var(--meter-track);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      .menu-box {
+        border: 1px solid var(--meter-track);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+      .menu-box:last-child { margin-bottom: 0; }
+      .menu-box h3 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        letter-spacing: .1em;
+        color: var(--ink-dim);
+      }
+      .stat-line {
+        font-size: 13px;
+        line-height: 1.65;
+        font-variant-numeric: tabular-nums;
+      }
+      .sim-btn {
+        margin-top: 10px;
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .04em;
+        cursor: pointer;
+      }
+      .fold-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--ink-dim);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        cursor: pointer;
+      }
+      .fold-mark { font-size: 11px; }
+      .fold-body { margin-top: 8px; }
+      .fold-body[hidden] { display: none; }
+      .fold-close {
+        display: block;
+        width: 100%;
+        margin-top: 10px;
+        padding: 8px;
+        border: 1.5px solid var(--meter-track);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        cursor: pointer;
+      }
+      .rules p, .credits p {
+        font-size: 12.5px;
+        line-height: 1.75;
+        margin: 0 0 7px;
+      }
+      .rules p:last-child, .credits p:last-child { margin-bottom: 0; }
+      .vol-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .vol-row:last-child { margin-bottom: 0; }
+      .vol-row label { font-size: 13px; font-weight: 700; width: 2.6em; flex: 0 0 auto; }
+      .vol-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
+      .vol-row span {
+        font-size: 12px;
+        color: var(--ink-dim);
+        min-width: 3.2em;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 520px) {
+        .hud { gap: 8px; padding: 12px 10px 16px; }
+        .speed { min-width: 6.2em; }
+      }
+      .counter {
+        position: absolute;
+        right: 8px;
+        bottom: 10px;
+        width: 80px;
+        height: 80px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        --gold: #c29400;
+      }
+      @media (prefers-color-scheme: dark) {
+        .counter { --gold: #ffd94d; }
+      }
+      .counter-label {
+        font-size: 11px;
+        letter-spacing: .14em;
+        color: var(--gold);
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .counter-num {
+        font-size: 38px;
+        font-weight: 800;
+        line-height: 1.1;
+        color: var(--gold);
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <canvas id="cv"></canvas>
+      <div class="notice" id="notice"></div>
+      <button class="restart-btn" id="restartBtn">リスタート</button>
+      <button class="confirm-btn" id="confirmBtn">決定</button>
+      <button class="enhance-btn" id="enhanceBtn" hidden>強化を得る</button>
+      <div class="def-choice" id="defChoice" hidden>
+        <div class="def-choice-text" id="defChoiceText">防御で建てた壁が通過する</div>
+        <div class="def-choice-btns" id="defChoiceBtns">
+          <button id="defAllyBtn" disabled>味方だけ通過</button>
+          <button id="defEnemyBtn" disabled>相手だけ通過</button>
+        </div>
+        <button class="def-confirm-btn" id="defConfirmBtn" disabled>決定</button>
+      </div>
+      <div class="counter" aria-label="現在の側の壁の残り回数">
+        <div class="counter-label">壁残り</div>
+        <div class="counter-num" id="counterNum">3</div>
+      </div>
+    </div>
+    <div class="menu-panel" id="menuPanel" hidden>
+      <div class="menu-head">
+        <span class="menu-title">メニュー</span>
+        <button class="menu-close" id="menuCloseBtn">閉じる</button>
+      </div>
+      <div class="menu-box">
+        <h3>対戦状況</h3>
+        <div class="stat-line" id="statTurn"></div>
+        <div class="stat-line" id="statFallen"></div>
+        <div class="stat-line" id="statWallsG"></div>
+        <div class="stat-line" id="statWallsR"></div>
+        <button class="sim-btn" id="simBtn">シミュレーション開始（CPU対CPU）</button>
+        <div class="stat-line" id="simStats">CPU1（緑）とCPU2（赤）が自動で対戦します</div>
+      </div>
+      <div class="menu-box rules">
+        <button class="fold-head" id="rulesHead" aria-expanded="false"><span>ルール</span><span class="fold-mark" aria-hidden="true">▸</span></button>
+        <div class="fold-body" id="rulesBody" hidden>
+        <p>初戦は緑が先手。自分の球をタップで選び、盤を長押しして壁の向きを決め、「決定」で発射する。発射の方向はランダム（強化された強打を除く）。</p>
+        <p>壁は選んだ球の周りの3辺に建つ。どこかの向きで辺が近すぎる場合は全方向で真ん中の1辺だけになり、双璧の球では2辺建てられて、向きのガイドが45°ずれる。壁は各陣営3回まで。1辺も置けない時に限り、壁なしで決定できる。壁を建てると、その球のいた位置にバンパーが残る（触れると+1750/s、0.8秒のクールタイム）。</p>
+        <p>球同士が触れる度に、互いに物理演算に従って跳ね返る。クールタイムはない（バンパーの0.8秒とは別）。強打の球が相手の球に触れると、相手に+500/sを与え、自分は物理演算のまま。防御の球が相手の球から触れられると、その反動は物理演算の50%になる。強打の能力も受け付けず、常に50%。</p>
+        <p>中央の深淵：全ての球が止まった時に触れている球は、落ちて消える。縁から8px未満に止まった球は、8px離れるまで押し出される。止まった時にくっ付いている（重なっている）球同士は、深淵の判定と同じタイミングで、中心同士を結ぶ線の真逆の方向へ互いに離される。判定は、描かれた淵の外側同士の隙間（見た目の隙間）で行う（球の淵は太さ2pxで円の外側に1pxはみ出し、壁は太さ7pxで線の両側に3.5pxずつ広がるため、円や線そのものの間隔ではなく、淵同士の間隔を測る）。見た目の隙間が少なくとも2pxある場合は動かさず、2px未満の時だけ不足分を離すので、結果として見た目の隙間は最低2pxが保証される。淵同士が重なっている場合は、不足分は「重なり分＋2px」になる（例えば淵同士が3px重なっていれば不足分は5pxで、各球がその半分の2.5pxずつ動く。淵同士がくっ付いているだけなら各球1pxずつ）。3つ以上が絡む場合は、左上から右下の順に球をチェックして順に離す。壁やバンパーにくっ付いて（重なって）止まった球も、同じ判定で、見た目の隙間が2px未満の時だけ不足分（重なり分＋2px）を球だけが動いて離れる（壁とバンパーは動かない）。壁は深淵の縁から8px以内には置けず、近づいた壁は消える。</p>
+        <p>相手の球を2つ落とせば勝ち。同時決着は緑の負け。8ターン目からは深淵が毎ターン+20%ずつ大きくなり、広がった深淵に触れた球はその場で落ちる。3分間球が止まらない場合は、全ての球を強制停止する。</p>
+        <p>ゲームが終わると、「決定」ボタンが「再戦」になる。「再戦」を押すと、先攻と後攻が交代して次の対戦が始まる（前の対戦で後攻だった側が先攻になる）。スピーカーがオフでない時は、再戦と共に通常曲の次の曲が流れる。</p>
+        <p>6つの球それぞれの後ろにある自分の色の正方形（4px）の上に、自分の球が止まった時だけ、「強化を得る」を押せる。押すと、その球の中に金色の装飾が付く（強打は二重線、防御は波線、双璧は破線）。強化は各陣営1回だけ。どれかの球が強化を得ると、その陣営の正方形は全て消え、その陣営はもう強化を得られない。相手の色の正方形では得られない。強化された強打の球は、発射の時、相手の球の中でランダムに1つに向かって発射される。箱の上にある球を選択している時は、下の「強化を得る」とは別に、その球の強化の説明文が盤の上部に先に出る（強打は「強打は相手の球のうち1つに向かって発射される」、双璧は「双璧が建てた古い壁はリセットされる」）。双璧（と強打）は、「強化を得る」を押した時点で金の装飾だけが付く（選択は無い）。強化された双璧については、その双璧が建てた古い壁がリセットされる：強化済みの双璧を選んでいる間、その古い壁は半透明になって消える予告となり、「決定」で発射する時に、まず古い壁が消えてから新しい壁が建つ。双璧が3回とも壁を建てていた場合は、リセットは古い順に処理される。</p>
+        <p>防御の強化は2段階で決まる。箱の上にある防御の球を選択している時は、盤の上部に「防御で建てた壁が通過する」という説明文と、その下に「味方だけ通過」「相手だけ通過」のボックスと、その下に「決定」のボタンが先に出ている。ただし、この時点ではボックスはどちらも押せない。「強化を得る」を押すとボタンが「キャンセル」に変わり、どちらかのボックスを押せるようになる。ボックスを選んで「決定」を押すと決まり、その防御で建てた壁は、選んだ側の球だけが通り抜けられるようになる。「キャンセル」を押すと決めずに戻れ、ボックスはまたどちらも押せなくなる。</p>
+        <button class="fold-close" id="rulesCloseBtn">閉じる</button>
+        </div>
+      </div>
+      <div class="menu-box">
+        <h3>音量</h3>
+        <div class="vol-row">
+          <label for="bgmVol">BGM</label>
+          <input type="range" id="bgmVol" min="0" max="100" step="1" value="10" />
+          <span id="bgmVolVal">10%</span>
+        </div>
+        <div class="vol-row">
+          <label for="seVol">SE</label>
+          <input type="range" id="seVol" min="0" max="100" step="1" value="70" />
+          <span id="seVolVal">70%</span>
+        </div>
+      </div>
+      <div class="menu-box credits">
+        <button class="fold-head" id="creditsHead" aria-expanded="false"><span>クレジット</span><span class="fold-mark" aria-hidden="true">▸</span></button>
+        <div class="fold-body" id="creditsBody" hidden>
+        <p>制作：天乱武装 × Muse</p>
+        <p>BGM（OpenGameArt.org / CC0）<br />
+        通常：Rhythm Garden — congusbongus／Second Cruise — congusbongus／Glitch Stairs — Fupi／Neon sign Circuit — MintoDog／Hyper Ultra-Racing — cynicmusic<br />
+        有利：Black Diamond — Joth<br />
+        不利：Dark Forces — Pro Sensory<br />
+        終了：Second Cruise — congusbongus（通常と兼用）</p>
+        </div>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="state stopped" id="state">緑のターン</div>
+      <div class="meter"><div id="meterFill"></div></div>
+      <div class="speed" id="speed">0 px/s</div>
+      <button class="sound-btn muted" id="soundBtn" aria-label="音のオン・オフ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+          <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+          <path class="waves" d="M18.2 6a9 9 0 0 1 0 12"></path>
+          <line class="slash" x1="4" y1="4" x2="20" y2="20"></line>
+        </svg>
+      </button>
+      <button class="gear-btn" id="gearBtn" aria-label="メニュー">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"></circle>
+          <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"></path>
+        </svg>
+      </button>
+    </div>
+    <audio id="bgm" preload="none"></audio>
+
+    <script>
+      (function () {
+        var cv = document.getElementById('cv');
+        var ctx = cv.getContext('2d');
+        var stateEl = document.getElementById('state');
+        var speedEl = document.getElementById('speed');
+        var meterFill = document.getElementById('meterFill');
+        var counterNumEl = document.getElementById('counterNum');
+        var noticeEl = document.getElementById('notice');
+        var confirmBtn = document.getElementById('confirmBtn');
+        var enhanceBtn = document.getElementById('enhanceBtn');
+        var defChoiceEl = document.getElementById('defChoice');
+        var defChoiceTextEl = document.getElementById('defChoiceText');
+        var defChoiceBtnsEl = document.getElementById('defChoiceBtns');
+        var defAllyBtn = document.getElementById('defAllyBtn');
+        var defEnemyBtn = document.getElementById('defEnemyBtn');
+        var defConfirmBtn = document.getElementById('defConfirmBtn');
+        var restartBtn = document.getElementById('restartBtn');
+        var soundBtn = document.getElementById('soundBtn');
+        var gearBtn = document.getElementById('gearBtn');
+        var menuPanel = document.getElementById('menuPanel');
+        var simBtn = document.getElementById('simBtn');
+        var simStatsEl = document.getElementById('simStats');
+        var statTurnEl = document.getElementById('statTurn');
+        var statFallenEl = document.getElementById('statFallen');
+        var statWallsGEl = document.getElementById('statWallsG');
+        var statWallsREl = document.getElementById('statWallsR');
+        var bgmEl = document.getElementById('bgm');
+
+        // ---- Match structure ---------------------------------------------------
+        // A turn-based battle on one board. Green moves first (turn 1);
+        // in a player match the human plays green and the CPU plays red.
+        // The controllers are per-colour, so a CPU-vs-CPU simulation is
+        // the same code with both controllers set to 'cpu':
+        //   controllers.green = 'human' | 'cpu'   (CPU1 in a simulation)
+        //   controllers.red   = 'cpu'             (CPU2 in a simulation)
+        var controllers = { green: 'human', red: 'cpu' };
+        // CPU-vs-CPU simulation (started from the gear menu): both
+        // controllers become 'cpu' — CPU1 plays green, CPU2 plays red —
+        // games run back to back and the results are tallied here.
+        var simMode = false;
+        var simStats = { games: 0, green: 0, red: 0, turns: 0, forced: 0 };
+        var simToken = 0;   // invalidates a pending auto-restart
+        // 強化 (enhancement): behind EACH of the six balls there is
+        // one 4px square in that ball's own colour, in the gap
+        // between the ball's starting spot and the arena edge behind
+        // it. A ball that stops on its OWN colour's square may claim
+        // it — the ball gains a golden decoration inside it. A human
+        // claims via the 強化を得る button; a CPU claims on the
+        // spot. Enhancement is once per side: the moment any ball of
+        // a side claims it, ALL of that side's remaining squares
+        // vanish, and that side can never enhance again. Squares are
+        // keyed '<colour>-<type of the ball they sit behind>'.
+        var squareGone = {};
+        function squareKey(color, type) { return color + '-' + type; }
+        // a claim spends the side's one enhancement: every square of
+        // that colour goes, claimed or not
+        function consumeSideSquares(color) {
+          var types = ['defense', 'strong', 'souheki'];
+          for (var ti = 0; ti < types.length; ti++) {
+            squareGone[squareKey(color, types[ti])] = true;
+          }
+        }
+        function resetSquares() {
+          squareGone = {};
+          var cols = ['green', 'red'];
+          var types = ['defense', 'strong', 'souheki'];
+          for (var ci = 0; ci < cols.length; ci++) {
+            for (var ti = 0; ti < types.length; ti++) {
+              squareGone[squareKey(cols[ci], types[ti])] = false;
+            }
+          }
+        }
+        resetSquares();
+        var pendingEnhance = null;   // a human ball waiting to be claimed
+        var pendingSquare = null;    // the square key that ball rests on
+        // The enhancement explanation is shown FIRST: while the ball
+        // resting on its square is selected, its explanation is out at
+        // the top of the board (all three types; 強打・双璧 are text
+        // only). 防御's enhancement is then a two-step decision: its
+        // two pass-through boxes are in that same panel from the
+        // start, both unpressable, and pressing 強化を得る on a
+        // defense ball turns the button into キャンセル (the same
+        // word for every ball) and unlocks the boxes; キャンセル
+        // backs out and locks them again, and one of the two boxes
+        // plus the panel's 決定 settles it
+        var defChoosing = false;
+        var defPendingChoice = null;   // 'ally' | 'enemy' once one of the
+                                       // two boxes is picked, settled by
+                                       // the 決定 button under the text
+        var firstSide = 'green';            // who moves first in this game:
+                                            // green in the first game, and
+                                            // swapped on every rematch
+        var turn = 1;                       // turn 1 = firstSide, then alternating
+        var side = 'green';                 // whose turn it is
+        var wallLeft = { green: 3, red: 3 };// each side may build walls 3 times
+        var fallen = { green: 0, red: 0 };  // balls lost to the abyss, per side
+        var phase = 'aim';                  // 'aim' | 'play' | 'resolve' | 'over'
+        var winner = null;                  // 'green' | 'red' once phase is 'over'
+        var selected = null;                // the ball chosen to launch
+        var selectedDir = 4;                // 0..7 wall direction around it
+        var dirChosen = false;              // a wall direction must be chosen
+                                            // before 決定 — unless no wall can
+                                            // be placed at all (see canConfirm)
+        var selecting = false;
+        var selPtr = null;
+        var playStart = 0;                  // when the current launch began
+        var forceStopped = false;           // the 180s failsafe already fired
+        var resFall = null;                 // falls tallied in this resolution
+        var growthOnly = false;             // this resolution is the abyss
+                                            // growth check at a turn's start
+        var cpuToken = 0;                   // invalidates stale CPU timers
+
+        function sideName(c) { return c === 'green' ? '緑' : '赤'; }
+        function isCpuTurn() { return controllers[side] === 'cpu'; }
+
+        // ---- Notice banner -------------------------------------------------------
+        var noticeTimer = 0;
+        function showNotice(text, holdMs) {
+          noticeEl.textContent = text;
+          noticeEl.classList.add('show');
+          window.clearTimeout(noticeTimer);
+          if (holdMs > 0) {
+            noticeTimer = window.setTimeout(function () {
+              noticeEl.classList.remove('show');
+            }, holdMs);
+          }
+        }
+        function hideNotice() {
+          window.clearTimeout(noticeTimer);
+          noticeEl.classList.remove('show');
+        }
+
+        // ---- Arena geometry -------------------------------------------------
+        var W = 0, H = 0, DPR = 1;
+        var CX = 0, CY = 0, R = 0;
+        var verts = [];
+
+        function resize() {
+          var rect = cv.parentElement.getBoundingClientRect();
+          DPR = Math.min(window.devicePixelRatio || 1, 3);
+          W = rect.width; H = rect.height;
+          cv.width = Math.round(W * DPR);
+          cv.height = Math.round(H * DPR);
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          CX = W / 2; CY = H / 2;
+          // outer octagon only, 20% larger than before (0.44 -> 0.528):
+          // ball size (BALL_R) and the 4px home squares stay as they
+          // are; every other placement — the dashed inner circle the
+          // balls start on, and the squares behind them — is derived
+          // from this R, so it follows the enlargement on its own
+          R = Math.min(W, H) * 0.44 * 1.2;
+          verts = [];
+          for (var i = 0; i < 8; i++) {
+            var a = Math.PI / 8 + i * Math.PI / 4;
+            verts.push({ x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) });
+          }
+          for (var bi = 0; bi < balls.length; bi++) clampInside(balls[bi]);
+          for (var pi = 0; pi < bumpers.length; pi++) clampInside(bumpers[pi]);
+          for (var qi = 0; qi < pendingBumpers.length; qi++) clampInside(pendingBumpers[qi]);
+          for (var wi = 0; wi < walls.length; wi++) {
+            var w = walls[wi];
+            var e1 = { x: w.x1, y: w.y1, r: 6 }; clampInside(e1); w.x1 = e1.x; w.y1 = e1.y;
+            var e2 = { x: w.x2, y: w.y2, r: 6 }; clampInside(e2); w.x2 = e2.x; w.y2 = e2.y;
+          }
+        }
+
+        function clampInside(b) {
+          for (var i = 0; i < 8; i++) {
+            var a = verts[i], c = verts[(i + 1) % 8];
+            var ex = c.x - a.x, ey = c.y - a.y;
+            var len = Math.hypot(ex, ey);
+            var nx = -ey / len, ny = ex / len;
+            var mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2;
+            if ((CX - mx) * nx + (CY - my) * ny < 0) { nx = -nx; ny = -ny; }
+            var d = (b.x - a.x) * nx + (b.y - a.y) * ny;
+            if (d < b.r) { b.x += nx * (b.r - d); b.y += ny * (b.r - d); }
+          }
+        }
+
+        // ---- The six balls -----------------------------------------------------
+        // Six balls ON the dashed inner circle, at the 6 equal divisions
+        // of its circumference (60 degrees apart), green on the left and
+        // red on the right, mirror-symmetric about the central vertical
+        // line. The position decides the type:
+        //   upper pair: 防御 (defense)   left/right pair: 強打 (strong)
+        //   lower pair: 双璧 (souheki)
+        var BALL_R = 17;
+        var balls = [];
+        function innerR() {
+          // radius of the dashed inner circle: half the octagon's mean
+          // radius (circumradius and inradius), scaled up by 20%
+          return (R + R * Math.cos(Math.PI / 8)) / 4 * 1.2;
+        }
+        function makeBall(x, y, color, type, label, homeAng) {
+          return {
+            x: x, y: y, vx: 0, vy: 0, r: BALL_R,
+            color: color, type: type, label: label,
+            homeAng: homeAng,   // starting angle on the inner circle:
+                                // its 4px square sits behind it, radially
+                                // outward along this same angle
+            builds: 0,   // how many times this ball has built walls
+            enhanced: false,   // wears the golden decoration (強化)
+            defPass: null,     // defense only: 'ally' | 'enemy' — who may
+                               // pass through the walls this ball built
+            squash: 0, squashDir: 0,
+            stopped: true, falling: false, fallT: 0, fallFrom: null,
+            pushAnim: null, dead: false
+          };
+        }
+        function placeBalls() {
+          balls.length = 0;
+          var ir = innerR();
+          // centers exactly on the inner circle, 60 degrees apart:
+          // strong pair at the leftmost / rightmost points, defense
+          // pair 60 degrees above them, souheki pair 60 degrees below
+          var positions = [
+            { ang: -2 * Math.PI / 3, color: 'green', type: 'defense', label: '防' },
+            { ang: -Math.PI / 3,     color: 'red',   type: 'defense', label: '防' },
+            { ang: Math.PI,          color: 'green', type: 'strong',  label: '強' },
+            { ang: 0,                color: 'red',   type: 'strong',  label: '強' },
+            { ang: 2 * Math.PI / 3,  color: 'green', type: 'souheki', label: '双' },
+            { ang: Math.PI / 3,      color: 'red',   type: 'souheki', label: '双' }
+          ];
+          for (var i = 0; i < positions.length; i++) {
+            var p = positions[i];
+            balls.push(makeBall(
+              CX + ir * Math.cos(p.ang), CY + ir * Math.sin(p.ang),
+              p.color, p.type, p.label, p.ang
+            ));
+          }
+        }
+        function ballSpeed(b) { return Math.hypot(b.vx, b.vy); }
+        function aliveBalls(color) {
+          var out = [];
+          for (var i = 0; i < balls.length; i++) {
+            if (!balls[i].dead && balls[i].color === color) out.push(balls[i]);
+          }
+          return out;
+        }
+        function buildsOf(color, type) {
+          for (var i = 0; i < balls.length; i++) {
+            if (balls[i].color === color && balls[i].type === type) return balls[i].builds;
+          }
+          return 0;
+        }
+
+        // ---- The abyss (深淵) ----------------------------------------------------
+        // A hole at the very center, exactly a ball's size at first. From
+        // turn 8 on — the second player's turn once neither side can
+        // build walls any more — it grows by +20% at the start of every
+        // turn. Falls and push-outs are judged together only once every
+        // ball has stopped (see beginResolution), never mid-flight.
+        var ABYSS_BASE = BALL_R;
+        var ABYSS_GAP = 8;  // px: the clearance a stopped ball is pushed
+                            // out to, and the distance within which the
+                            // abyss forbids / erases walls
+        function abyssR() {
+          return ABYSS_BASE * Math.pow(1.2, Math.max(0, turn - 7));
+        }
+        // what the abyss does to a stopped ball: 'fall' (touching),
+        // 'push' (edge-to-edge gap under 8px), or null
+        function abyssOnStop(b) {
+          var dist = Math.hypot(b.x - CX, b.y - CY);
+          var gap = dist - b.r - abyssR();
+          if (gap <= 0) return 'fall';
+          if (gap < ABYSS_GAP) return 'push';
+          return null;
+        }
+        function startFall(b) {
+          b.falling = true;
+          b.fallT = 0;
+          b.fallFrom = { x: b.x, y: b.y };
+          b.vx = 0; b.vy = 0;
+          b.stopped = true;
+          blip(140, 0.25, 0.09);
+        }
+        function startPush(b) {
+          var dx = b.x - CX, dy = b.y - CY;
+          var dist = Math.hypot(dx, dy) || 1;
+          var target = abyssR() + b.r + ABYSS_GAP;
+          var tgt = { x: CX + dx / dist * target, y: CY + dy / dist * target, r: b.r };
+          clampInside(tgt);
+          b.pushAnim = { fx: b.x, fy: b.y, tx: tgt.x, ty: tgt.y, t: 0 };
+          b.vx = 0; b.vy = 0;
+          b.stopped = true;
+        }
+
+        // ---- Separation of stopped balls --------------------------------
+        // Judged at the same moment as the abyss (see beginResolution,
+        // which runs this first). "2px" here means AT LEAST 2px of
+        // VISIBLE gap, measured between the outlines as they are
+        // actually drawn — not between the bare circles of radius r.
+        // A ball's rim is a 2px stroke centered on its circle, so the
+        // drawn outline reaches 1px beyond r (a bumper's rim is the
+        // same), and a wall is a 7px stroke centered on its segment,
+        // reaching 3.5px out on each side. Judging the bare circles
+        // instead left a nominal 2px gap whose visible remainder was
+        // 2 − 1 − 1 = 0px between two balls — the rims touched. So
+        // every target below adds the outlines' overhang (OUTLINE
+        // for a ball / bumper rim, WALL_OUT for a wall's half
+        // thickness), and only then the 2px: a pair is separated
+        // ONLY when the visible gap is under 2px — and then only by
+        // the shortage, so the result guarantees a visible gap of
+        // at least 2px and never moves a pair that already has it.
+        // The shortage is computed from the actual measured
+        // distance, so it covers overlapping pairs too: balls can
+        // stop sunk into each other by some 3px, the visible gap is
+        // then negative, and the shortage is that overlap PLUS the
+        // 2px (e.g. outlines sunk 3px into each other → shortage
+        // 5px). There is no cap on the amount moved, for balls,
+        // walls or bumpers alike.
+        // Each ball moves along the line through the two centers,
+        // away from that line's midpoint, by half of the shortage
+        // (1px per ball for a pair whose outlines were just
+        // touching, 2.5px per ball for a pair sunk 3px in), in
+        // exactly opposite directions. For a wall / bumper the ball
+        // alone moves the whole shortage (overlap + 2px) the same
+        // way.
+        // Pairs are checked in reading order — topmost ball first,
+        // then leftmost (左上から右下) — and the passes repeat in that
+        // same fixed order until no pair is short of the 2px gap, so
+        // a tangle of three or more balls is also untangled
+        // deterministically, one pair at a time, in that order.
+        // The same passes also separate balls from WALLS and from
+        // BUMPERS, under the same rule (visible gap under 2px → move
+        // only the shortage), in the same timing and together with
+        // the ball pairs: a wall or a bumper never moves, so a ball
+        // that stopped against (or inside) one is moved on its own,
+        // straight away from it, until there is at least the same
+        // 2px of visible gap between the ball's outline and the
+        // wall's / bumper's outline.
+        var STOP_GAP = 2;   // minimum px of VISIBLE clearance (at least 2px)
+        var OUTLINE = 1;    // a ball's / bumper's rim reaches 1px past
+                            // its radius (2px stroke, centered)
+        var WALL_OUT = 3.5; // a wall's stroke reaches 3.5px past its
+                            // segment (7px stroke, centered)
+        function separateTouchingBalls() {
+          var ordered = [];
+          for (var i = 0; i < balls.length; i++) {
+            var b = balls[i];
+            if (!b.dead && !b.falling) ordered.push(b);
+          }
+          ordered.sort(function (p, q) {
+            if (p.y !== q.y) return p.y - q.y;
+            return p.x - q.x;
+          });
+          for (var pass = 0; pass < 24; pass++) {
+            var moved = false;
+            for (var i2 = 0; i2 < ordered.length; i2++) {
+              for (var j2 = i2 + 1; j2 < ordered.length; j2++) {
+                var A = ordered[i2], B = ordered[j2];
+                var dx = B.x - A.x, dy = B.y - A.y;
+                var dist = Math.hypot(dx, dy);
+                var target = A.r + B.r + OUTLINE * 2 + STOP_GAP;
+                if (dist >= target) continue;
+                var nx, ny;
+                if (dist > 0.001) { nx = dx / dist; ny = dy / dist; }
+                else { nx = 1; ny = 0; }   // centers coincide: split sideways
+                var half = (target - dist) / 2;
+                A.x -= nx * half; A.y -= ny * half;
+                B.x += nx * half; B.y += ny * half;
+                clampInside(A); clampInside(B);
+                moved = true;
+              }
+            }
+            // ball against wall, in the same pass: the wall stays
+            // put and the ball alone moves away from it, to the
+            // same 2px of visible gap (the target adds the ball
+            // rim's 1px overhang and the wall stroke's 3.5px)
+            for (var wi2 = 0; wi2 < ordered.length; wi2++) {
+              var wb = ordered[wi2];
+              for (var wj = 0; wj < walls.length; wj++) {
+                var wl2 = walls[wj];
+                var ex2 = wl2.x2 - wl2.x1, ey2 = wl2.y2 - wl2.y1;
+                var el2 = ex2 * ex2 + ey2 * ey2;
+                var et = el2 > 0 ? ((wb.x - wl2.x1) * ex2 + (wb.y - wl2.y1) * ey2) / el2 : 0;
+                et = Math.max(0, Math.min(1, et));
+                var ecx = wl2.x1 + ex2 * et, ecy = wl2.y1 + ey2 * et;
+                var eox = wb.x - ecx, eoy = wb.y - ecy;
+                var eod = Math.hypot(eox, eoy);
+                var wTarget = wb.r + OUTLINE + WALL_OUT + STOP_GAP;
+                if (eod >= wTarget) continue;
+                var enx, eny;
+                if (eod > 0.001) { enx = eox / eod; eny = eoy / eod; }
+                else {
+                  // the center sits on the wall line: push out
+                  // along the wall's normal, toward the board center
+                  var elen = Math.sqrt(el2) || 1;
+                  enx = -ey2 / elen; eny = ex2 / elen;
+                  if ((CX - wb.x) * enx + (CY - wb.y) * eny < 0) { enx = -enx; eny = -eny; }
+                }
+                wb.x += enx * (wTarget - eod);
+                wb.y += eny * (wTarget - eod);
+                clampInside(wb);
+                moved = true;
+              }
+            }
+            // ball against bumper, in the same pass: the bumper
+            // stays put and the ball alone moves away from the
+            // bumper's center, to the same 2px of visible gap
+            // between the ball's outline and the bumper's outline
+            for (var bi2 = 0; bi2 < ordered.length; bi2++) {
+              var bb = ordered[bi2];
+              for (var bj = 0; bj < bumpers.length; bj++) {
+                var bp2 = bumpers[bj];
+                var box = bb.x - bp2.x, boy = bb.y - bp2.y;
+                var bod = Math.hypot(box, boy);
+                var bTarget = bb.r + bp2.r + OUTLINE * 2 + STOP_GAP;
+                if (bod >= bTarget) continue;
+                var bnx2, bny2;
+                if (bod > 0.001) { bnx2 = box / bod; bny2 = boy / bod; }
+                else {
+                  // the centers coincide: push toward the board
+                  // center (the bumper sits where a ball was, so
+                  // inward is the open side), sideways if even
+                  // that is degenerate
+                  var tox = CX - bb.x, toy = CY - bb.y;
+                  var tod = Math.hypot(tox, toy);
+                  if (tod > 0.001) { bnx2 = tox / tod; bny2 = toy / tod; }
+                  else { bnx2 = 1; bny2 = 0; }
+                }
+                bb.x += bnx2 * (bTarget - bod);
+                bb.y += bny2 * (bTarget - bod);
+                clampInside(bb);
+                moved = true;
+              }
+            }
+            if (!moved) break;
+          }
+        }
+
+        // ---- Bumpers --------------------------------------------------------------
+        // As before: when a side builds walls, a bumper is left behind at
+        // the position the launched ball was in. It appears only once
+        // that ball has moved completely clear of it. Hitting a bumper
+        // bounces the ball off it and adds +1750 px/s, with a 0.8s
+        // cooldown per bumper.
+        var BUMPER_R = BALL_R;
+        var BUMPER_BOOST = 1750;
+        var BUMPER_COOLDOWN = 0.8;
+        var bumpers = [];
+        var pendingBumpers = [];   // {x, y, r, flash, cool, src}
+
+        function addBumper(x, y, src) {
+          var bp = { x: x, y: y, r: BUMPER_R, flash: 0, cool: 0, src: src };
+          clampInside(bp);
+          pendingBumpers.push(bp);
+        }
+        function updatePendingBumpers() {
+          for (var i = pendingBumpers.length - 1; i >= 0; i--) {
+            var p = pendingBumpers[i];
+            if (Math.hypot(p.src.x - p.x, p.src.y - p.y) >= p.src.r + p.r) {
+              pendingBumpers.splice(i, 1);
+              p.flash = 1;
+              bumpers.push(p);
+            }
+          }
+        }
+
+        // ---- Walls ------------------------------------------------------------------
+        // Before a launch, the side picks one of its balls and one of 8
+        // directions; the 3 consecutive edges of a small octagon around
+        // that ball facing that direction become walls. An edge too close
+        // to the arena wall, a bumper, another ball, a placed wall — or
+        // the abyss (within 8px of its rim) — counts as unplaceable, and
+        // one unplaceable edge anywhere switches every direction to
+        // middle-edge-only placement. Walls already placed also vanish
+        // when they come within 8px of the abyss rim, which is what
+        // makes the growing abyss bite in the endgame.
+        var WALL_R = 30;
+        var ARENA_CLEAR = 14;
+        var BUMPER_CLEAR = 7;
+        var WALL_CLEAR = 10;
+        var walls = [];
+        var wallSeq = 0;   // build-order stamp: each build event takes
+                           // the next number, so the walls one ball
+                           // built can be told oldest from newest
+
+        function pointSegDist(px, py, x1, y1, x2, y2) {
+          var dx = x2 - x1, dy = y2 - y1;
+          var l2 = dx * dx + dy * dy;
+          var t = l2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+          t = Math.max(0, Math.min(1, t));
+          return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+        }
+        function segsCross(ax, ay, bx, by, cx, cy, dx, dy) {
+          function s(px, py, qx, qy, rx, ry) { return (qx - px) * (ry - py) - (qy - py) * (rx - px); }
+          var d1 = s(cx, cy, dx, dy, ax, ay), d2 = s(cx, cy, dx, dy, bx, by);
+          var d3 = s(ax, ay, bx, by, cx, cy), d4 = s(ax, ay, bx, by, dx, dy);
+          return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+                 ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+        }
+        function segSegDist(x1, y1, x2, y2, x3, y3, x4, y4) {
+          if (segsCross(x1, y1, x2, y2, x3, y3, x4, y4)) return 0;
+          return Math.min(
+            pointSegDist(x1, y1, x3, y3, x4, y4),
+            pointSegDist(x2, y2, x3, y3, x4, y4),
+            pointSegDist(x3, y3, x1, y1, x2, y2),
+            pointSegDist(x4, y4, x1, y1, x2, y2)
+          );
+        }
+        function angDiff(a, b) {
+          var d = a - b;
+          while (d > Math.PI) d -= Math.PI * 2;
+          while (d < -Math.PI) d += Math.PI * 2;
+          return d;
+        }
+        function smallVerts(b) {
+          var vs = [];
+          for (var i = 0; i < 8; i++) {
+            var a = Math.PI / 8 + i * Math.PI / 4;
+            vs.push({ x: b.x + WALL_R * Math.cos(a), y: b.y + WALL_R * Math.sin(a) });
+          }
+          return vs;
+        }
+        function edgeBlocked(x1, y1, x2, y2, forBall) {
+          for (var i = 0; i < 8; i++) {
+            var a = verts[i], c = verts[(i + 1) % 8];
+            if (segSegDist(x1, y1, x2, y2, a.x, a.y, c.x, c.y) < ARENA_CLEAR) return true;
+          }
+          // the abyss forbids walls near it: an edge whose closest
+          // approach to the center is within 8px of the rim is out
+          if (pointSegDist(CX, CY, x1, y1, x2, y2) < abyssR() + ABYSS_GAP) return true;
+          for (var bi = 0; bi < bumpers.length; bi++) {
+            var bp = bumpers[bi];
+            if (pointSegDist(bp.x, bp.y, x1, y1, x2, y2) < bp.r + BUMPER_CLEAR) return true;
+          }
+          for (var ei = 0; ei < balls.length; ei++) {
+            var eb = balls[ei];
+            if (eb.dead || eb.falling) continue;
+            if (pointSegDist(eb.x, eb.y, x1, y1, x2, y2) < eb.r + BUMPER_CLEAR) return true;
+          }
+          for (var wi = 0; wi < walls.length; wi++) {
+            var wl = walls[wi];
+            // an enhanced 双璧 about to reset: the walls it built
+            // vanish before its new walls are placed (see doConfirm),
+            // so they do not block its own new placement
+            if (forBall && forBall.type === 'souheki' && forBall.enhanced && wl.by === forBall) continue;
+            if (segSegDist(x1, y1, x2, y2, wl.x1, wl.y1, wl.x2, wl.y2) < WALL_CLEAR) return true;
+          }
+          return false;
+        }
+        function candidateEdgesFor(b, dir) {
+          var vs = smallVerts(b);
+          var theta = -Math.PI / 2 + dir * Math.PI / 4;
+          var out = [];
+          for (var i = 0; i < 8; i++) {
+            var midA = Math.PI / 8 + i * Math.PI / 4 + Math.PI / 8;
+            if (Math.abs(angDiff(midA, theta)) < Math.PI / 4 + 0.01) {
+              var p1 = vs[i], p2 = vs[(i + 1) % 8];
+              out.push({
+                x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+                blocked: edgeBlocked(p1.x, p1.y, p2.x, p2.y, b),
+                middle: Math.abs(angDiff(midA, theta)) < 0.01
+              });
+            }
+          }
+          return out;
+        }
+        function allDirsFull(b) {
+          for (var d = 0; d < 8; d++) {
+            var cands = candidateEdgesFor(b, d);
+            for (var i = 0; i < cands.length; i++) {
+              if (cands[i].blocked) return false;
+            }
+          }
+          return true;
+        }
+        // 双璧 (souheki) takes effect when the CHOSEN ball is a souheki
+        // ball: in a placement where the board would normally drop to
+        // the middle edge only, it builds 2 edges instead of 1 — and
+        // the 8-direction selection guide shifts by 45 degrees.
+        function souhekiShiftActive(b) {
+          return b && b.type === 'souheki' && !allDirsFull(b);
+        }
+        function effectiveEdgesFor(b, dir) {
+          var cands = candidateEdgesFor(b, dir);
+          if (allDirsFull(b)) return cands;
+          if (b.type === 'souheki') {
+            var mid = null, sideEdge = null;
+            for (var k = 0; k < cands.length; k++) {
+              if (cands[k].middle) mid = cands[k];
+              else if (!sideEdge && !cands[k].blocked) sideEdge = cands[k];
+            }
+            var two = [];
+            if (mid && !mid.blocked) two.push(mid);
+            if (sideEdge) two.push(sideEdge);
+            if (two.length < 2) {
+              for (var m = 0; m < cands.length && two.length < 2; m++) {
+                if (two.indexOf(cands[m]) < 0 && !cands[m].blocked) two.push(cands[m]);
+              }
+            }
+            if (two.length) return two;
+          }
+          for (var j = 0; j < cands.length; j++) if (cands[j].middle) return [cands[j]];
+          return cands;
+        }
+        // true when not one wall edge can be placed around this ball in
+        // any direction — the only case where 決定 may be pressed with
+        // no wall decided
+        function anyPlaceable(b) {
+          for (var d = 0; d < 8; d++) {
+            var cands = candidateEdgesFor(b, d);
+            for (var i = 0; i < cands.length; i++) {
+              if (!cands[i].blocked) return true;
+            }
+          }
+          return false;
+        }
+        function confirmBlockedFor(b, dir) {
+          var eff = effectiveEdgesFor(b, dir);
+          if (!eff.length) return true;
+          for (var i = 0; i < eff.length; i++) if (eff[i].blocked) return true;
+          return false;
+        }
+        function placeWallsFor(b, dir) {
+          var cands = effectiveEdgesFor(b, dir);
+          var seq = ++wallSeq;
+          var placed = 0;
+          for (var i = 0; i < cands.length; i++) {
+            if (!cands[i].blocked) {
+              // a wall remembers the ball that built it: an enhanced
+              // defense ball's walls let one side through (see below),
+              // and an enhanced 双璧's walls are its reset targets.
+              // The seq stamps the build event, oldest first.
+              walls.push({ x1: cands[i].x1, y1: cands[i].y1, x2: cands[i].x2, y2: cands[i].y2, by: b, seq: seq });
+              placed++;
+            }
+          }
+          return placed;
+        }
+        // 双璧's enhancement: the walls an enhanced souheki ball
+        // built are reset when it launches. The removal is
+        // processed oldest build first — when the souheki built
+        // walls in all 3 of its side's builds, its oldest walls go
+        // first, then the next, then the newest. Called from
+        // doConfirm BEFORE the new walls are placed, so the new
+        // walls appear only after the old ones are gone. While the
+        // ball is merely selected, those old walls are drawn
+        // semi-transparent as the warning (see draw).
+        function resetSouhekiWalls(b) {
+          var mine = [];
+          for (var i = 0; i < walls.length; i++) {
+            if (walls[i].by === b) mine.push(walls[i]);
+          }
+          mine.sort(function (p, q) { return p.seq - q.seq; });
+          for (var k = 0; k < mine.length; k++) {
+            var idx = walls.indexOf(mine[k]);
+            if (idx >= 0) walls.splice(idx, 1);
+          }
+          return mine.length;
+        }
+        // 防御's enhancement, in effect: the walls a defense ball built
+        // are passed through by the side it chose when it claimed the
+        // enhancement — 'ally' lets only its own colour through,
+        // 'enemy' lets only the opposing colour through. Every other
+        // ball, and every other wall, collides as usual.
+        function wallPassedBy(wl, b) {
+          var owner = wl.by;
+          if (!owner || owner.type !== 'defense' || !owner.enhanced || !owner.defPass) return false;
+          var sameSide = b.color === owner.color;
+          return owner.defPass === 'ally' ? sameSide : !sameSide;
+        }
+        // placed walls that come within 8px of the abyss rim vanish
+        function pruneWallsToAbyss() {
+          for (var i = walls.length - 1; i >= 0; i--) {
+            var w = walls[i];
+            if (pointSegDist(CX, CY, w.x1, w.y1, w.x2, w.y2) < abyssR() + ABYSS_GAP) {
+              walls.splice(i, 1);
+            }
+          }
+        }
+
+        // ---- Sound & BGM ---------------------------------------------------
+        // SE are tiny WebAudio ticks; BGM is an <audio> element routed
+        // through a GainNode (iOS ignores an element's own volume, so
+        // the gain decides the loudness and the element stays at 1).
+        // Both are muted by default. BGM and SE have separate volume
+        // sliders in the gear menu; BGM defaults to 10%, SE to 70%.
+        var audioCtx = null, muted = true;
+        var seGain = null, bgmGain = null, bgmSrcNode = null, noGain = false;
+        var bgmVolume = 0.10;
+        var seVolume = 0.70;
+        function ensureAudio() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+            if (audioCtx) {
+              try {
+                seGain = audioCtx.createGain();
+                seGain.connect(audioCtx.destination);
+                bgmGain = audioCtx.createGain();
+                bgmGain.gain.value = 0;
+                bgmGain.connect(audioCtx.destination);
+                bgmSrcNode = audioCtx.createMediaElementSource(bgmEl);
+                bgmSrcNode.connect(bgmGain);
+              } catch (e) {
+                seGain = null; bgmGain = null; noGain = true;
+              }
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function rampGain(g, to, sec) {
+          if (!g || !audioCtx) return;
+          var t = audioCtx.currentTime;
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(g.gain.value, t);
+          g.gain.linearRampToValueAtTime(to, t + sec);
+        }
+        function blip(freq, dur, gain) {
+          if (muted || !audioCtx) return;
+          var t = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(gain * seVolume, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g); g.connect(seGain || audioCtx.destination);
+          osc.start(t); osc.stop(t + dur + 0.02);
+        }
+
+        // ---- BGM: the usual set, title track excluded -----------------------
+        // The standard composition: 5 normal tracks as a playlist (a
+        // game starts on a random one, unmuting advances to the next,
+        // and a finished track hands over to a different random one),
+        // plus one advantage track, one disadvantage track, and one
+        // ending track (Second Cruise, which is also in the playlist).
+        //   disadvantage: one of my balls (green) has fallen
+        //   advantage:    one of the opponent's balls has fallen, and I
+        //                 am not at a disadvantage (disadvantage wins)
+        // Judged only at turn boundaries (beginAim) and at game end.
+        var BGM_NORMAL = [
+          'assets/bgm-normal02.mp3',
+          'assets/bgm-normal03.mp3', 'assets/bgm-normal04.mp3',
+          'assets/bgm-normal05.mp3', 'assets/bgm-normal06.mp3'
+        ];
+        var BGM_ADV = ['assets/bgm-adv1.mp3'];
+        var BGM_DIS = ['assets/bgm-dis1.mp3'];
+        var BGM_ENDING = 'assets/bgm-ending.mp3';
+        var bgmMode = 'normal';   // normal | advantage | disadvantage | ending
+        var bgmIndex = Math.floor(Math.random() * BGM_NORMAL.length);
+        var bgmModeSrc = null;
+        var bgmFadeTimer = null;
+        function bgmPickModeSrc(mode) {
+          if (mode === 'advantage') return BGM_ADV[Math.floor(Math.random() * BGM_ADV.length)];
+          if (mode === 'disadvantage') return BGM_DIS[Math.floor(Math.random() * BGM_DIS.length)];
+          return null;
+        }
+        function bgmCurrentSrc() {
+          if (bgmMode === 'normal') return BGM_NORMAL[bgmIndex];
+          if (bgmMode === 'ending') return BGM_ENDING;
+          if (!bgmModeSrc) bgmModeSrc = bgmPickModeSrc(bgmMode);
+          return bgmModeSrc;
+        }
+        function bgmApplySrc() {
+          var src = bgmCurrentSrc();
+          if (bgmEl.getAttribute('src') !== src) bgmEl.src = src;
+          // normal tracks do not loop (they hand over when finished);
+          // the situation and ending tracks loop
+          bgmEl.loop = bgmMode !== 'normal';
+        }
+        function bgmPlayNow() {
+          bgmApplySrc();
+          bgmEl.volume = noGain ? bgmVolume : 1;
+          var pr = bgmEl.play();
+          if (pr && pr.catch) pr.catch(function () {});
+          rampGain(bgmGain, bgmVolume, 0.35);
+        }
+        function bgmCrossfade() {
+          if (noGain) { bgmPlayNow(); return; }
+          if (bgmFadeTimer) window.clearTimeout(bgmFadeTimer);
+          rampGain(bgmGain, 0, 0.4);
+          bgmFadeTimer = window.setTimeout(function () {
+            bgmFadeTimer = null;
+            if (muted) { bgmApplySrc(); return; }
+            bgmPlayNow();
+          }, 420);
+        }
+        function bgmSetMode(mode) {
+          if (mode === bgmMode) return;
+          bgmMode = mode;
+          bgmModeSrc = bgmPickModeSrc(mode);
+          if (muted || !audioCtx) { bgmApplySrc(); return; }
+          bgmCrossfade();
+        }
+        function bgmNewGame() {
+          bgmMode = 'normal';
+          bgmModeSrc = null;
+          bgmIndex = Math.floor(Math.random() * BGM_NORMAL.length);
+          if (muted || !audioCtx) { bgmApplySrc(); return; }
+          bgmCrossfade();
+        }
+        // a rematch (再戦) starts the NEXT track of the normal
+        // playlist — but only when the speaker is on (not muted).
+        // When muted, no next track is played: the mode simply
+        // returns to normal on the current playlist position, so
+        // the ending track does not carry into the new game.
+        function bgmRematch() {
+          bgmMode = 'normal';
+          bgmModeSrc = null;
+          if (!muted) {
+            bgmIndex = (bgmIndex + 1) % BGM_NORMAL.length;
+          }
+          if (muted || !audioCtx) { bgmApplySrc(); return; }
+          bgmCrossfade();
+        }
+        function bgmJudge() {
+          if (phase === 'over') return;
+          var mode = 'normal';
+          if (fallen.green >= 1) mode = 'disadvantage';
+          else if (fallen.red >= 1) mode = 'advantage';
+          bgmSetMode(mode);
+        }
+        bgmEl.addEventListener('ended', function () {
+          if (bgmMode !== 'normal') return;   // looping modes never end
+          if (BGM_NORMAL.length > 1) {
+            var next = bgmIndex;
+            while (next === bgmIndex) next = Math.floor(Math.random() * BGM_NORMAL.length);
+            bgmIndex = next;
+          }
+          bgmApplySrc();
+          if (muted) return;
+          bgmEl.volume = noGain ? bgmVolume : 1;
+          var pr = bgmEl.play();
+          if (pr && pr.catch) pr.catch(function () {});
+        });
+        bgmApplySrc();   // a random starting track is set (muted, so silent)
+
+        soundBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          ensureAudio();
+          muted = !muted;
+          soundBtn.classList.toggle('muted', muted);
+          if (muted) {
+            if (bgmFadeTimer) { window.clearTimeout(bgmFadeTimer); bgmFadeTimer = null; }
+            rampGain(bgmGain, 0, 0.35);
+            if (noGain) bgmEl.volume = 0;
+            window.setTimeout(function () { if (muted) bgmEl.pause(); }, 380);
+          } else {
+            // unmuting in normal mode advances the playlist by one track
+            if (bgmMode === 'normal') bgmIndex = (bgmIndex + 1) % BGM_NORMAL.length;
+            bgmApplySrc();
+            bgmEl.volume = noGain ? bgmVolume : 1;
+            var pr = bgmEl.play();
+            if (pr && pr.catch) pr.catch(function () {
+              muted = true;
+              soundBtn.classList.add('muted');
+            });
+            rampGain(bgmGain, bgmVolume, 0.35);
+            blip(660, 0.08, 0.08);
+          }
+        });
+
+        // volume sliders in the gear menu (BGM and SE are separate)
+        var bgmVolEl = document.getElementById('bgmVol');
+        var bgmVolValEl = document.getElementById('bgmVolVal');
+        var seVolEl = document.getElementById('seVol');
+        var seVolValEl = document.getElementById('seVolVal');
+        bgmVolEl.addEventListener('input', function () {
+          bgmVolume = bgmVolEl.value / 100;
+          bgmVolValEl.textContent = bgmVolEl.value + '%';
+          if (!muted) {
+            if (noGain) bgmEl.volume = bgmVolume;
+            else rampGain(bgmGain, bgmVolume, 0.1);
+          }
+        });
+        seVolEl.addEventListener('input', function () {
+          seVolume = seVolEl.value / 100;
+          seVolValEl.textContent = seVolEl.value + '%';
+        });
+
+        // ---- Turn flow -------------------------------------------------------------
+        var LAUNCH_SPEED = 3000;  // px/s burst; the direction is fully random
+
+        function canConfirm() {
+          if (phase !== 'aim' || !selected || selected.dead) return false;
+          if (wallLeft[side] <= 0) return true;        // no walls left: just launch
+          if (!anyPlaceable(selected)) return true;    // the one exception: not a
+                                                       // single wall can be placed,
+                                                       // so 決定 works with no wall
+          return dirChosen && !confirmBlockedFor(selected, selectedDir);
+        }
+
+        function doConfirm() {
+          if (!canConfirm()) return;
+          // a launch moves the balls again: an unclaimed enhancement
+          // offer lapses (including a half-made defense choice)
+          clearEnhanceOffer();
+          // 双璧's enhancement reset: an enhanced souheki ball
+          // launching first clears the walls IT built — oldest
+          // build first — and only then are the new walls placed
+          if (selected.type === 'souheki' && selected.enhanced) {
+            resetSouhekiWalls(selected);
+          }
+          var placed = 0;
+          if (wallLeft[side] > 0 && dirChosen && anyPlaceable(selected)) {
+            placed = placeWallsFor(selected, selectedDir);
+          }
+          if (placed > 0) {
+            // building walls spends one of the side's 3 builds, and a
+            // bumper is left behind where the chosen ball was
+            wallLeft[side]--;
+            selected.builds++;
+            addBumper(selected.x, selected.y, selected);
+          }
+          var b = selected;
+          var a;
+          // 強打's enhancement: an enhanced strong ball does not
+          // launch in a random direction — it launches straight at
+          // one of the opposing balls, chosen at random among those
+          // still alive. With no opposing ball left to aim at, it
+          // falls back to a fully random direction.
+          if (b.type === 'strong' && b.enhanced) {
+            var foes = aliveBalls(b.color === 'green' ? 'red' : 'green');
+            if (foes.length) {
+              var target = foes[Math.floor(Math.random() * foes.length)];
+              a = Math.atan2(target.y - b.y, target.x - b.x);
+            } else {
+              a = Math.random() * Math.PI * 2;
+            }
+          } else {
+            a = Math.random() * Math.PI * 2;   // launch direction: fully random
+          }
+          b.vx = Math.cos(a) * LAUNCH_SPEED;
+          b.vy = Math.sin(a) * LAUNCH_SPEED;
+          b.stopped = false;
+          selected = null;
+          selecting = false;
+          phase = 'play';
+          playStart = performance.now();
+          forceStopped = false;
+          blip(520, 0.07, 0.07);
+        }
+        confirmBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          ensureAudio();
+          // once the game is over this button reads 再戦: pressing
+          // it starts the rematch — the next track plays when the
+          // speaker is on, and first / second swap (see doRematch)
+          if (phase === 'over') { doRematch(); return; }
+          if (isCpuTurn()) return;
+          doConfirm();
+        });
+
+        // every ball at rest, none mid-fall or mid-push: the moment the
+        // rules are judged, all together
+        function allStopped() {
+          for (var i = 0; i < balls.length; i++) {
+            var b = balls[i];
+            if (b.dead) continue;
+            if (b.falling || b.pushAnim || !b.stopped) return false;
+          }
+          return true;
+        }
+        function beginResolution() {
+          phase = 'resolve';
+          // at this same moment, before the abyss is judged: balls
+          // that stopped touching or overlapping are separated to a
+          // 2px gap, so the falls and push-outs below are judged on
+          // the separated positions
+          separateTouchingBalls();
+          resFall = { green: 0, red: 0 };
+          for (var i = 0; i < balls.length; i++) {
+            var b = balls[i];
+            if (b.dead || b.falling) continue;
+            var act = abyssOnStop(b);
+            if (act === 'fall') { resFall[b.color]++; startFall(b); }
+            else if (act === 'push') startPush(b);
+          }
+          // nothing to animate: finish at once on the next frame check
+        }
+        function finishResolution() {
+          fallen.green += resFall.green;
+          fallen.red += resFall.red;
+          resFall = null;
+          // winning: drop 2 of the opponent's balls. If both sides meet
+          // the condition in the same resolution, it is green's loss —
+          // a simultaneous finish always goes against the player.
+          if (fallen.green >= 2 && fallen.red >= 2) return endGame('red');
+          if (fallen.red >= 2) return endGame('green');
+          if (fallen.green >= 2) return endGame('red');
+          checkEnhance();
+          if (growthOnly) {
+            growthOnly = false;
+            beginAim();
+          } else {
+            advanceTurn();
+          }
+        }
+        // judged with everything at rest, like the falls: a ball
+        // resting on one of its own colour's squares (and only its
+        // own — the opponent's squares do nothing) may claim the
+        // enhancement from that square. Enhancement is once per
+        // side, so a claim takes every square of that colour off
+        // the board (see consumeSideSquares). A CPU claims at once;
+        // a human gets the 強化を得る button, which stays until it
+        // is pressed or the next launch moves the balls again.
+        function checkEnhance() {
+          pendingEnhance = null;
+          pendingSquare = null;
+          defChoosing = false;
+          defPendingChoice = null;
+          defChoiceEl.hidden = true;
+          for (var i = 0; i < balls.length; i++) {
+            var b = balls[i];
+            if (b.dead || b.enhanced) continue;
+            // the squares of b's own colour that are still on the board
+            for (var j = 0; j < balls.length; j++) {
+              var owner = balls[j];
+              if (owner.color !== b.color) continue;
+              var key = squareKey(owner.color, owner.type);
+              if (squareGone[key]) continue;
+              var sp = squarePosFor(owner);
+              if (Math.hypot(b.x - sp.x, b.y - sp.y) <= b.r) {
+                if (controllers[b.color] === 'cpu') {
+                  b.enhanced = true;
+                  // a CPU defense picks its pass-through side on the spot
+                  if (b.type === 'defense') b.defPass = Math.random() < 0.5 ? 'ally' : 'enemy';
+                  consumeSideSquares(b.color);
+                  blip(980, 0.12, 0.08);
+                } else if (!pendingEnhance) {
+                  pendingEnhance = b;
+                  pendingSquare = key;
+                }
+                break;
+              }
+            }
+          }
+          updateEnhanceBtn();
+        }
+        function updateEnhanceBtn() {
+          enhanceBtn.hidden = !pendingEnhance;
+          // while a defense ball is mid-decision the button reads
+          // キャンセル — the same word whichever ball is deciding
+          enhanceBtn.textContent = defChoosing ? 'キャンセル' : '強化を得る';
+        }
+        // the explanation shown at the top of the board for the ball
+        // that can claim the enhancement, per ball type
+        function enhanceTextFor(b) {
+          if (b.type === 'defense') return '防御で建てた壁が通過する';
+          if (b.type === 'strong') return '強打は相手の球のうち1つに向かって発射される';
+          return '双璧が建てた古い壁はリセットされる';
+        }
+        // 先出しの説明パネル: while the ball resting on its square
+        // (the ball that can claim the enhancement) is the SELECTED
+        // ball, its explanation is already shown at the top of the
+        // board — for all three types, 防御・強打・双璧 alike, and
+        // separately from the 強化を得る button below. For 防御 the
+        // two pass-through boxes (and the 決定 under them) are part
+        // of the same panel, but both boxes stay unpressable until
+        // 強化を得る is pressed: pressing it (defChoosing) is what
+        // makes either box pressable, and picking one then makes
+        // the panel's 決定 pressable. For 強打 and 双璧 the panel is
+        // the explanation text only — no boxes, no 決定.
+        function syncEnhancePanel() {
+          if (!pendingEnhance || phase !== 'aim') {
+            defChoiceEl.hidden = true;
+            return;
+          }
+          var show = defChoosing || selected === pendingEnhance;
+          if (!show) { defChoiceEl.hidden = true; return; }
+          var txt = enhanceTextFor(pendingEnhance);
+          if (defChoiceTextEl.textContent !== txt) defChoiceTextEl.textContent = txt;
+          var isDef = pendingEnhance.type === 'defense';
+          defChoiceBtnsEl.hidden = !isDef;
+          defConfirmBtn.hidden = !isDef;
+          if (isDef) {
+            defAllyBtn.disabled = !defChoosing;
+            defEnemyBtn.disabled = !defChoosing;
+            defConfirmBtn.disabled = !defChoosing || !defPendingChoice;
+          }
+          defChoiceEl.hidden = false;
+        }
+        // the pass-through selection inside the choice panel: picking
+        // one of the two boxes only marks it — the 決定 button under
+        // the explanation text is what settles the defense enhancement
+        function resetDefChoice() {
+          defPendingChoice = null;
+          defAllyBtn.classList.remove('selected');
+          defEnemyBtn.classList.remove('selected');
+          defAllyBtn.disabled = !defChoosing;
+          defEnemyBtn.disabled = !defChoosing;
+          defConfirmBtn.disabled = true;
+        }
+        function pickDefChoice(mode) {
+          if (!defChoosing) return;   // the boxes are locked until 強化を得る
+          defPendingChoice = mode;
+          defAllyBtn.classList.toggle('selected', mode === 'ally');
+          defEnemyBtn.classList.toggle('selected', mode === 'enemy');
+          defConfirmBtn.disabled = false;
+        }
+        // the enhancement offer lapses (a launch, a restart): the
+        // button and the choice panel go back to their resting state
+        function clearEnhanceOffer() {
+          pendingEnhance = null;
+          pendingSquare = null;
+          defChoosing = false;
+          defChoiceEl.hidden = true;
+          defChoiceBtnsEl.hidden = false;
+          defConfirmBtn.hidden = false;
+          resetDefChoice();
+          updateEnhanceBtn();
+        }
+        enhanceBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (!pendingEnhance) return;
+          ensureAudio();
+          if (defChoosing) {
+            // キャンセル: back out of the defense choice — nothing is
+            // decided, the square stays, and 強化を得る is offered
+            // again. The explanation panel itself stays out (the
+            // ball is still selected) with both boxes locked again.
+            defChoosing = false;
+            resetDefChoice();
+            updateEnhanceBtn();
+            syncEnhancePanel();
+            blip(440, 0.07, 0.06);
+            return;
+          }
+          if (pendingEnhance.type === 'defense') {
+            // 防御: the explanation and both boxes are already out
+            // (shown since this ball was selected, boxes locked).
+            // Pressing 強化を得る unlocks them — the button becomes
+            // キャンセル and either box can now be pressed.
+            defChoosing = true;
+            resetDefChoice();
+            updateEnhanceBtn();
+            syncEnhancePanel();
+            blip(760, 0.08, 0.07);
+            return;
+          }
+          // 強打 and 双璧 claim on the spot: their explanation was
+          // already shown at the top of the board while the ball
+          // was selected (text only, no choice). The ball simply
+          // gains its golden decoration (双璧: the golden dashed
+          // ring), and the side's squares vanish.
+          pendingEnhance.enhanced = true;
+          consumeSideSquares(pendingEnhance.color);
+          clearEnhanceOffer();
+          blip(980, 0.12, 0.08);
+        });
+        // the 決定 button under the explanation text settles the
+        // defense enhancement with the picked side: the ball gains
+        // its golden wavy ring, the square vanishes, and its walls
+        // let the chosen side through from now on
+        function decideDefensePass(mode) {
+          if (!pendingEnhance || pendingEnhance.type !== 'defense') return;
+          pendingEnhance.defPass = mode;
+          pendingEnhance.enhanced = true;
+          consumeSideSquares(pendingEnhance.color);
+          clearEnhanceOffer();
+          blip(980, 0.12, 0.08);
+        }
+        // the two boxes only pick which side passes; the choice is
+        // settled by the 決定 button under the explanation text
+        defAllyBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          ensureAudio();
+          pickDefChoice('ally');
+          blip(700, 0.06, 0.06);
+        });
+        defEnemyBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          ensureAudio();
+          pickDefChoice('enemy');
+          blip(700, 0.06, 0.06);
+        });
+        defConfirmBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          ensureAudio();
+          if (defPendingChoice) decideDefensePass(defPendingChoice);
+        });
+
+        function endGame(w) {
+          winner = w;
+          phase = 'over';
+          if (w === 'green') showNotice('勝ち！ 赤の球を2つ深淵に落とした', 0);
+          else showNotice('負け ― 緑の球が2つ深淵に落ちた', 0);
+          blip(w === 'green' ? 880 : 160, 0.3, 0.1);
+          bgmSetMode('ending');
+          if (simMode) {
+            // tally this game, then start the next one on its own —
+            // as a rematch, so first / second swap every game
+            simStats.games++;
+            if (w === 'green') simStats.green++; else simStats.red++;
+            simStats.turns += turn;
+            var token = simToken;
+            window.setTimeout(function () {
+              if (token !== simToken || !simMode || phase !== 'over') return;
+              doRematch();
+            }, 2400);
+          }
+        }
+        function advanceTurn() {
+          turn++;
+          side = (turn % 2 === 1) ? firstSide : (firstSide === 'green' ? 'red' : 'green');
+          selected = null;
+          dirChosen = false;
+          selecting = false;
+          if (turn >= 8) {
+            // the abyss has just grown by +20% for this turn (abyssR
+            // follows the turn count): walls it now comes within 8px
+            // of vanish, and any standing ball it now touches falls
+            // where it stands — judged as its own resolution before
+            // this side aims
+            pruneWallsToAbyss();
+            var anyFall = false;
+            for (var i = 0; i < balls.length; i++) {
+              var b = balls[i];
+              if (!b.dead && abyssOnStop(b) === 'fall') { anyFall = true; break; }
+            }
+            if (anyFall) {
+              growthOnly = true;
+              beginResolution();
+              return;
+            }
+          }
+          beginAim();
+        }
+        function beginAim() {
+          phase = 'aim';
+          selected = null;
+          dirChosen = false;
+          selecting = false;
+          bgmJudge();   // turn boundary: the BGM situation is re-judged
+          var mine = aliveBalls(side);
+          if (mine.length) selected = mine[0];
+          if (isCpuTurn()) scheduleCpu();
+        }
+
+        // ---- CPU ---------------------------------------------------------------------
+        // One shared brain for whichever colour a CPU controls, so the
+        // same function drives red in a player match and both colours
+        // in a CPU-vs-CPU simulation. The launch direction is random, so
+        // the CPU's real decisions are which ball to launch and where to
+        // build its walls. It scores every (ball, direction) pair:
+        //   - more placeable wall edges is better (3 > 2 > 1)
+        //   - walls on the abyss side of the ball shield it
+        //   - a souheki ball in a reduced placement scores its 2 walls
+        //   - launching a ball sitting close to the abyss is risky
+        //   - launching near enemy balls is offensive: collisions shove
+        //     them around, and a strong ball adds +500/s to whatever
+        //     opposing ball it touches, which is how balls get pushed in
+        //   - a defense ball is a safer launch: an opposing ball's touch
+        //     only rebounds it at 50% of the plain physics result
+        function cpuChoose(color) {
+          var mine = aliveBalls(color);
+          var foes = aliveBalls(color === 'green' ? 'red' : 'green');
+          var best = null;
+          for (var i = 0; i < mine.length; i++) {
+            var b = mine[i];
+            var abyssDist = Math.hypot(b.x - CX, b.y - CY) - abyssR();
+            var nearFoe = 1e9;
+            for (var f = 0; f < foes.length; f++) {
+              nearFoe = Math.min(nearFoe, Math.hypot(b.x - foes[f].x, b.y - foes[f].y));
+            }
+            var base = 0;
+            if (abyssDist < 70) base -= (70 - abyssDist) * 0.6;   // risk
+            base += Math.max(0, 150 - nearFoe) * 0.35;           // offence
+            if (b.type === 'strong') base += 12;
+            if (b.type === 'defense') base += 6;
+            if (wallLeft[color] <= 0 || !anyPlaceable(b)) {
+              if (!best || base > best.score) best = { ball: b, dir: -1, score: base };
+              continue;
+            }
+            var full = allDirsFull(b);
+            for (var d = 0; d < 8; d++) {
+              var eff = effectiveEdgesFor(b, d);
+              var placeable = 0;
+              var shield = 0;
+              for (var e = 0; e < eff.length; e++) {
+                if (eff[e].blocked) continue;
+                placeable++;
+                // how much this edge faces the abyss: an edge whose
+                // midpoint lies toward the center shields the ball
+                var mxp = (eff[e].x1 + eff[e].x2) / 2 - b.x;
+                var myp = (eff[e].y1 + eff[e].y2) / 2 - b.y;
+                var ml = Math.hypot(mxp, myp) || 1;
+                var tl = Math.hypot(CX - b.x, CY - b.y) || 1;
+                var dot = (mxp / ml) * ((CX - b.x) / tl) + (myp / ml) * ((CY - b.y) / tl);
+                shield += Math.max(0, dot);
+              }
+              if (!placeable) continue;
+              var score = base + placeable * 30 + shield * 18;
+              if (b.type === 'souheki' && !full) score += 15;
+              if (!best || score > best.score) best = { ball: b, dir: d, score: score };
+            }
+          }
+          return best;
+        }
+        function scheduleCpu() {
+          var token = ++cpuToken;
+          var mySide = side;
+          // a simulation runs at a brisker pace than a watched CPU turn
+          var wait1 = simMode ? 300 : 850;
+          var wait2 = simMode ? 220 : 650;
+          window.setTimeout(function () {
+            if (token !== cpuToken || phase !== 'aim' || side !== mySide) return;
+            var move = cpuChoose(mySide);
+            if (!move) return;
+            selected = move.ball;
+            if (move.dir >= 0) { selectedDir = move.dir; dirChosen = true; }
+            else dirChosen = false;
+            window.setTimeout(function () {
+              if (token !== cpuToken || phase !== 'aim' || side !== mySide) return;
+              doConfirm();
+            }, wait2);
+          }, wait1);
+        }
+
+        // ---- Restart -------------------------------------------------------------------
+        // A plain restart (リスタート button, simulation start) is a
+        // fresh game with green moving first. A rematch (再戦 — the
+        // 決定 button once a game is over, and the simulation's
+        // automatic next game) swaps who moves first: whoever went
+        // second in the finished game goes first in the new one,
+        // and, when the speaker is on, the next BGM track plays.
+        function doRestart(opts) {
+          var rematch = !!(opts && opts.rematch);
+          cpuToken++;
+          if (rematch) {
+            firstSide = firstSide === 'green' ? 'red' : 'green';
+          } else {
+            firstSide = 'green';
+          }
+          turn = 1;
+          side = firstSide;
+          wallLeft = { green: 3, red: 3 };
+          fallen = { green: 0, red: 0 };
+          winner = null;
+          resFall = null;
+          growthOnly = false;
+          resetSquares();
+          clearEnhanceOffer();
+          bumpers.length = 0;
+          pendingBumpers.length = 0;
+          walls.length = 0;
+          wallSeq = 0;
+          placeBalls();
+          hideNotice();
+          if (rematch) bgmRematch(); else bgmNewGame();
+          beginAim();
+        }
+        function doRematch() { doRestart({ rematch: true }); }
+        restartBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          ensureAudio();
+          doRestart();
+          restartBtn.blur();
+        });
+
+        // ---- Gear menu & simulation toggle --------------------------------------
+        gearBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          menuPanel.hidden = !menuPanel.hidden;
+        });
+        document.getElementById('menuCloseBtn').addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          menuPanel.hidden = true;
+        });
+        // ルール and クレジット are fold boxes: closed until their
+        // header row (the row with the text) is pressed, and pressing
+        // that same row again folds them shut. The rules body also
+        // carries its own 閉じる box at the bottom.
+        function setFold(head, body, open) {
+          body.hidden = !open;
+          head.setAttribute('aria-expanded', open ? 'true' : 'false');
+          head.querySelector('.fold-mark').textContent = open ? '▾' : '▸';
+        }
+        function wireFold(headId, bodyId) {
+          var head = document.getElementById(headId);
+          var body = document.getElementById(bodyId);
+          head.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            setFold(head, body, body.hidden);
+          });
+          return { head: head, body: body };
+        }
+        var rulesFold = wireFold('rulesHead', 'rulesBody');
+        wireFold('creditsHead', 'creditsBody');
+        document.getElementById('rulesCloseBtn').addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          setFold(rulesFold.head, rulesFold.body, false);
+        });
+        simBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          simToken++;
+          simMode = !simMode;
+          controllers.green = simMode ? 'cpu' : 'human';
+          controllers.red = 'cpu';
+          simBtn.textContent = simMode ? 'シミュレーション終了' : 'シミュレーション開始（CPU対CPU）';
+          if (simMode) menuPanel.hidden = true;   // clear the view of the board
+          doRestart();
+        });
+
+        // ---- Input: choose a ball, then a wall direction --------------------------------
+        function ptrPos(ev) {
+          var rect = cv.getBoundingClientRect();
+          return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+        }
+        function updateDir(p) {
+          if (!selected) return;
+          selPtr = p;
+          var dx = p.x - selected.x, dy = p.y - selected.y;
+          if (Math.hypot(dx, dy) < 12) return;
+          var d = Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 4)) % 8;
+          if (d < 0) d += 8;
+          // 双璧: with a souheki ball chosen in a reduced placement, the
+          // lines for choosing among the 8 directions shift by 45°
+          if (souhekiShiftActive(selected)) d = (d + 1) % 8;
+          selectedDir = d;
+          dirChosen = true;
+        }
+        document.addEventListener('pointerdown', function (ev) {
+          if (ev.target && ev.target.closest &&
+              (ev.target.closest('#soundBtn') || ev.target.closest('#confirmBtn') ||
+               ev.target.closest('#restartBtn') || ev.target.closest('#gearBtn') ||
+               ev.target.closest('#enhanceBtn') || ev.target.closest('#defChoice') ||
+               ev.target.closest('#menuPanel'))) return;
+          ensureAudio();
+          if (phase !== 'aim' || isCpuTurn()) return;
+          if (ev.target !== cv) return;
+          var p = ptrPos(ev);
+          // tapping one of your own balls chooses it as the ball to launch
+          var mine = aliveBalls(side);
+          for (var i = 0; i < mine.length; i++) {
+            if (Math.hypot(p.x - mine[i].x, p.y - mine[i].y) <= mine[i].r + 12) {
+              if (selected !== mine[i]) { selected = mine[i]; dirChosen = false; }
+              break;
+            }
+          }
+          // pressing on the board (re)starts choosing the wall direction;
+          // moving the finger moves the choice, letting go stops it there
+          selecting = true;
+          try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+          updateDir(p);
+        });
+        cv.addEventListener('pointermove', function (ev) {
+          if (selecting) updateDir(ptrPos(ev));
+        });
+        function endPointer() { selecting = false; }
+        cv.addEventListener('pointerup', endPointer);
+        cv.addEventListener('pointercancel', endPointer);
+        window.addEventListener('keydown', function (ev) {
+          if (ev.code === 'Space' || ev.code === 'Enter') {
+            ev.preventDefault();
+            ensureAudio();
+            if (phase === 'over') doRematch();
+            else if (phase === 'aim' && !isCpuTurn()) doConfirm();
+          }
+        });
+
+        // ---- Physics ---------------------------------------------------------------------
+        var FRICTION = 0.55;      // exponential decay rate (1/s)
+        var RESTITUTION = 0.86;   // wall bounce keep-ratio
+        var STOP_SPEED = 175;     // px/s — below this, a ball stops dead
+
+        function stopBall(b) {
+          // a ball that slows below the stop speed simply stops. The
+          // abyss is NOT judged here: falls, push-outs and the win/loss
+          // call all wait until every ball has stopped (beginResolution)
+          b.vx = 0; b.vy = 0;
+          b.stopped = true;
+          var anchor = { x: b.x, y: b.y, r: BUMPER_R };
+          clampInside(anchor);
+          b.x = anchor.x; b.y = anchor.y;
+        }
+
+        function stepBall(b, dt) {
+          if (b.dead || b.falling || b.pushAnim || b.stopped) return;
+          var f = Math.exp(-FRICTION * dt);
+          b.vx *= f; b.vy *= f;
+          if (ballSpeed(b) < STOP_SPEED) { stopBall(b); return; }
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+
+          // arena edges
+          for (var i = 0; i < 8; i++) {
+            var a = verts[i], c = verts[(i + 1) % 8];
+            var ex = c.x - a.x, ey = c.y - a.y;
+            var len = Math.hypot(ex, ey);
+            var nx = -ey / len, ny = ex / len;
+            var mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2;
+            if ((CX - mx) * nx + (CY - my) * ny < 0) { nx = -nx; ny = -ny; }
+            var d = (b.x - a.x) * nx + (b.y - a.y) * ny;
+            if (d < b.r) {
+              b.x += nx * (b.r - d);
+              b.y += ny * (b.r - d);
+              var vn = b.vx * nx + b.vy * ny;
+              if (vn < 0) {
+                b.vx -= (1 + RESTITUTION) * vn * nx;
+                b.vy -= (1 + RESTITUTION) * vn * ny;
+                var impact = Math.min(-vn / 700, 1);
+                b.squash = Math.max(b.squash, 0.15 + impact * 0.5);
+                b.squashDir = Math.atan2(ny, nx);
+                if (-vn > 60) blip(300 + impact * 260, 0.05, 0.03 + impact * 0.05);
+                if (ballSpeed(b) < STOP_SPEED) { stopBall(b); return; }
+              }
+            }
+          }
+          // placed walls (an enhanced defense ball's walls let the
+          // side it chose pass straight through)
+          for (var wi = 0; wi < walls.length; wi++) {
+            var wl = walls[wi];
+            if (wallPassedBy(wl, b)) continue;
+            var wdx = wl.x2 - wl.x1, wdy = wl.y2 - wl.y1;
+            var wlen2 = wdx * wdx + wdy * wdy;
+            var wt = wlen2 > 0 ? ((b.x - wl.x1) * wdx + (b.y - wl.y1) * wdy) / wlen2 : 0;
+            wt = Math.max(0, Math.min(1, wt));
+            var wcx = wl.x1 + wdx * wt, wcy = wl.y1 + wdy * wt;
+            var wox = b.x - wcx, woy = b.y - wcy;
+            var wod = Math.hypot(wox, woy);
+            if (wod < b.r) {
+              var wnx, wny;
+              if (wod > 0.001) { wnx = wox / wod; wny = woy / wod; }
+              else {
+                var wlen = Math.sqrt(wlen2) || 1;
+                wnx = -wdy / wlen; wny = wdx / wlen;
+                if (b.vx * wnx + b.vy * wny > 0) { wnx = -wnx; wny = -wny; }
+              }
+              b.x = wcx + wnx * b.r;
+              b.y = wcy + wny * b.r;
+              var wvn = b.vx * wnx + b.vy * wny;
+              if (wvn < 0) {
+                b.vx -= (1 + RESTITUTION) * wvn * wnx;
+                b.vy -= (1 + RESTITUTION) * wvn * wny;
+                var wimpact = Math.min(-wvn / 700, 1);
+                b.squash = Math.max(b.squash, 0.15 + wimpact * 0.5);
+                b.squashDir = Math.atan2(wny, wnx);
+                if (-wvn > 60) blip(240 + wimpact * 200, 0.05, 0.03 + wimpact * 0.05);
+                if (ballSpeed(b) < STOP_SPEED) { stopBall(b); return; }
+              }
+            }
+          }
+          // bumpers: bounce off and gain +1750 px/s (0.8s cooldown each)
+          for (var bi = 0; bi < bumpers.length; bi++) {
+            var bp = bumpers[bi];
+            var bdx = b.x - bp.x, bdy = b.y - bp.y;
+            var bd = Math.hypot(bdx, bdy);
+            var minD = b.r + bp.r;
+            if (bd < minD) {
+              var bnx, bny;
+              if (bd > 0.001) { bnx = bdx / bd; bny = bdy / bd; }
+              else { var ba = Math.atan2(b.vy, b.vx); bnx = Math.cos(ba); bny = Math.sin(ba); }
+              b.x = bp.x + bnx * minD;
+              b.y = bp.y + bny * minD;
+              var bvn = b.vx * bnx + b.vy * bny;
+              if (bvn < 0) {
+                b.vx -= 2 * bvn * bnx;
+                b.vy -= 2 * bvn * bny;
+                if (bp.cool <= 0) {
+                  var cs = ballSpeed(b);
+                  if (cs > 0) {
+                    var ns = cs + BUMPER_BOOST;
+                    b.vx *= ns / cs;
+                    b.vy *= ns / cs;
+                  }
+                  bp.flash = 1;
+                  bp.cool = BUMPER_COOLDOWN;
+                  b.squash = Math.max(b.squash, 0.5);
+                  b.squashDir = Math.atan2(bny, bnx);
+                  blip(740, 0.09, 0.1);
+                }
+              }
+            }
+          }
+        }
+
+        // ---- Ball against ball -------------------------------------------------------------
+        // When two balls touch, they follow the physics simulation —
+        // every touch, with no cooldown (unlike the bumpers' 0.8s):
+        //   base rule: a plain elastic bounce between equal masses
+        //     (the normal velocity components are exchanged), with no
+        //     extra speed added to either ball
+        //   強打 (strong): when it touches an opposing ball, that ball
+        //     gains +500/s on top of the physics result; the strong
+        //     ball itself stays exactly as the physics leaves it
+        //   防御 (defense): when an opposing ball touches it, its
+        //     rebound is 50% of the physics result — always 50%, and
+        //     it does not accept the strong ball's +500/s either
+        // The special rules only apply between opposing colours; a
+        // same-colour touch is plain physics for both balls. If both
+        // balls are strong and opposing, each gives the other +500/s.
+        // If both are defense and opposing, each rebounds at 50%.
+        var STRONG_BOOST = 500;
+        var DEFENSE_REBOUND = 0.5;
+        // the extra speed a ball receives from the other ball's type:
+        // only a strong opposing ball gives anything, and a defense
+        // ball never accepts it (its 50% rule replaces it)
+        function bonusFor(receiver, other) {
+          if (receiver.color === other.color) return 0;
+          if (receiver.type === 'defense') return 0;
+          return other.type === 'strong' ? STRONG_BOOST : 0;
+        }
+        function isDefenseRebound(receiver, other) {
+          return receiver.color !== other.color && receiver.type === 'defense';
+        }
+        function applyDelta(b, delta, awayX, awayY) {
+          var s = ballSpeed(b);
+          if (s > 1) {
+            var ns = s + delta;
+            if (ns <= 0) { b.vx = 0; b.vy = 0; }
+            else { b.vx *= ns / s; b.vy *= ns / s; }
+          } else if (delta > 0) {
+            b.vx = awayX * delta;
+            b.vy = awayY * delta;
+          }
+        }
+        function settleAfterHit(b) {
+          if (ballSpeed(b) >= STOP_SPEED) b.stopped = false;
+          else if (b.stopped) { b.vx = 0; b.vy = 0; }
+        }
+        function collidePair(A, B) {
+          if (A.dead || B.dead || A.falling || B.falling || A.pushAnim || B.pushAnim) return;
+          var dx = B.x - A.x, dy = B.y - A.y;
+          var dist = Math.hypot(dx, dy);
+          var minD = A.r + B.r;
+          if (dist >= minD) return;
+          var nx, ny;
+          if (dist > 0.001) { nx = dx / dist; ny = dy / dist; }
+          else { nx = 1; ny = 0; }
+          var overlap = (minD - dist) / 2;
+          A.x -= nx * overlap; A.y -= ny * overlap;
+          B.x += nx * overlap; B.y += ny * overlap;
+          clampInside(A); clampInside(B);
+          var rvn = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny;
+          if (rvn >= -1) return;
+          var van = A.vx * nx + A.vy * ny;
+          var vbn = B.vx * nx + B.vy * ny;
+          A.vx += (vbn - van) * nx; A.vy += (vbn - van) * ny;
+          B.vx += (van - vbn) * nx; B.vy += (van - vbn) * ny;
+          // the physics result is final, apart from the two special
+          // rules: a defense ball touched by an opposing ball keeps
+          // only 50% of it, and a ball touched by an opposing strong
+          // ball gains +500/s (unless it is a defense ball, which
+          // takes the 50% instead and never the +500/s)
+          var defA = isDefenseRebound(A, B);
+          var defB = isDefenseRebound(B, A);
+          if (defA) { A.vx *= DEFENSE_REBOUND; A.vy *= DEFENSE_REBOUND; }
+          if (defB) { B.vx *= DEFENSE_REBOUND; B.vy *= DEFENSE_REBOUND; }
+          var dA = bonusFor(A, B);
+          var dB = bonusFor(B, A);
+          if (dA > 0) applyDelta(A, dA, -nx, -ny);
+          if (dB > 0) applyDelta(B, dB, nx, ny);
+          settleAfterHit(A);
+          settleAfterHit(B);
+          blip(560, 0.06, 0.07);
+        }
+        function collideBalls() {
+          for (var i = 0; i < balls.length; i++) {
+            for (var j = i + 1; j < balls.length; j++) {
+              collidePair(balls[i], balls[j]);
+            }
+          }
+        }
+
+        // ---- Drawing ---------------------------------------------------------------------
+        function css(name) {
+          return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        // the abyss: deep black with a soft dark halo and a faint
+        // swirl, so it reads as a depth in the board. Its radius grows
+        // from turn 8 on (see abyssR).
+        function drawAbyss() {
+          var ar = abyssR();
+          var halo = ctx.createRadialGradient(CX, CY, ar * 0.4, CX, CY, ar * 1.9);
+          halo.addColorStop(0, 'rgba(2,2,8,0.55)');
+          halo.addColorStop(0.6, 'rgba(2,2,8,0.28)');
+          halo.addColorStop(1, 'rgba(2,2,8,0)');
+          ctx.beginPath();
+          ctx.arc(CX, CY, ar * 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = halo;
+          ctx.fill();
+
+          var pit = ctx.createRadialGradient(CX, CY, 0, CX, CY, ar);
+          pit.addColorStop(0, '#000000');
+          pit.addColorStop(0.75, '#020208');
+          pit.addColorStop(1, '#141126');
+          ctx.beginPath();
+          ctx.arc(CX, CY, ar, 0, Math.PI * 2);
+          ctx.fillStyle = pit;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(90,80,140,0.55)';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(CX, CY, ar * 0.62, 0.6, 0.6 + Math.PI * 1.15);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(130,110,200,0.30)';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(CX, CY, ar * 0.36, 0.6 + Math.PI, 0.6 + Math.PI * 1.9);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(130,110,200,0.22)';
+          ctx.stroke();
+        }
+
+        // a 4px square behind EACH of the six balls, in the gap
+        // between the ball's starting spot and the arena edge behind
+        // it, in that ball's own colour — green behind the green
+        // balls, red behind the red ones
+        // the distance from the center to the arena edge along a ray
+        // at angle ang: the smallest positive hit over the 8 edges
+        function rayBoundaryDist(ang) {
+          var ux = Math.cos(ang), uy = Math.sin(ang);
+          var best = Infinity;
+          for (var i = 0; i < 8; i++) {
+            var a = verts[i], c = verts[(i + 1) % 8];
+            var ex = c.x - a.x, ey = c.y - a.y;
+            var len = Math.hypot(ex, ey);
+            var nx = -ey / len, ny = ex / len;
+            var mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2;
+            if ((CX - mx) * nx + (CY - my) * ny < 0) { nx = -nx; ny = -ny; }
+            var denom = ux * nx + uy * ny;
+            if (denom > -0.0001) continue;   // ray not heading at this edge
+            var t = ((a.x - CX) * nx + (a.y - CY) * ny) / denom;
+            if (t > 0 && t < best) best = t;
+          }
+          return best === Infinity ? R * Math.cos(Math.PI / 8) : best;
+        }
+        // the centre of the 4px square behind a ball: midway between
+        // the ball's starting outer edge and the arena edge behind
+        // it, along the ball's starting angle
+        function squarePosFor(b) {
+          var dist = (innerR() + BALL_R + rayBoundaryDist(b.homeAng)) / 2;
+          return { x: CX + dist * Math.cos(b.homeAng), y: CY + dist * Math.sin(b.homeAng) };
+        }
+        function drawHomeSquares() {
+          for (var i = 0; i < balls.length; i++) {
+            var b = balls[i];
+            if (squareGone[squareKey(b.color, b.type)]) continue;
+            var p = squarePosFor(b);
+            ctx.fillStyle = b.color === 'red' ? css('--accent') : css('--ball');
+            ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+          }
+        }
+
+        function drawBumper(bp) {
+          var grow = 1 + bp.flash * 0.16;
+          var fr = bp.r * grow;
+          var baseAlpha = bp.cool > 0 ? 0.4 : 1;
+          ctx.globalAlpha = baseAlpha;
+          if (bp.flash > 0) {
+            ctx.beginPath();
+            ctx.arc(bp.x, bp.y, bp.r + (1 - bp.flash) * 30, 0, Math.PI * 2);
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = css('--accent');
+            ctx.globalAlpha = bp.flash * 0.7;
+            ctx.stroke();
+            ctx.globalAlpha = baseAlpha;
+          }
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, fr, 0, Math.PI * 2);
+          ctx.fillStyle = css('--accent');
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = css('--arena-edge');
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, fr * 0.68, 0, Math.PI * 2);
+          ctx.fillStyle = css('--arena-fill');
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = css('--accent');
+          ctx.stroke();
+          ctx.beginPath();
+          var spikes = 5, outer = fr * 0.44, inner = fr * 0.19;
+          for (var s2 = 0; s2 < spikes * 2; s2++) {
+            var rr = (s2 % 2 === 0) ? outer : inner;
+            var aa = -Math.PI / 2 + s2 * Math.PI / spikes;
+            var px = bp.x + rr * Math.cos(aa), py = bp.y + rr * Math.sin(aa);
+            if (s2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fillStyle = css('--accent');
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(bp.x - fr * 0.34, bp.y - fr * 0.38, fr * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,.5)';
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        function drawWallSeg(x1, y1, x2, y2) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = css('--arena-edge');
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = css('--arena-inner');
+          ctx.stroke();
+        }
+
+        // the golden decoration an enhanced ball wears inside
+        // itself, drawn in the maze's piece-ring language: 強打 a
+        // double ring, 防御 a wavy ring (the maze's 跳走 ring), 双璧
+        // a dashed, segmented ring (the maze's 双璧 ring)
+        function drawEnhanceMark(b) {
+          ctx.strokeStyle = '#e8b400';
+          ctx.lineWidth = 1.8;
+          if (b.type === 'strong') {
+            ctx.beginPath();
+            ctx.arc(0, 0, b.r * 0.68, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, 0, b.r * 0.5, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (b.type === 'defense') {
+            ctx.beginPath();
+            var rr = b.r * 0.59, amp = b.r * 0.09;
+            for (var a2 = 0; a2 <= Math.PI * 2 + 0.01; a2 += Math.PI / 24) {
+              var rad = rr + Math.sin(a2 * 8) * amp;
+              var px = rad * Math.cos(a2), py = rad * Math.sin(a2);
+              if (a2 === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.setLineDash([4, 3]);
+            ctx.arc(0, 0, b.r * 0.6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+
+        // one of the six balls: green or red body, its type kanji on
+        // the face, squash along its last impact. A falling ball shrinks
+        // toward the center and fades.
+        function drawBall(b) {
+          if (b.dead) return;
+          var scale = b.falling ? Math.max(1 - b.fallT * 0.9, 0.05) : 1;
+          ctx.globalAlpha = b.falling ? Math.max(1 - b.fallT * 0.6, 0) : 1;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.squashDir);
+          var sq = b.falling ? 0 : b.squash;
+          ctx.scale(1 + sq * 0.35, 1 - sq * 0.35);
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r * scale, 0, Math.PI * 2);
+          ctx.fillStyle = b.color === 'red' ? css('--accent') : css('--ball');
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = (phase === 'aim' && selected === b) ? '#e8b400' : css('--arena-edge');
+          ctx.stroke();
+          if (b.enhanced && !b.falling) drawEnhanceMark(b);
+          ctx.restore();
+          if (!b.falling) {
+            ctx.beginPath();
+            ctx.arc(b.x - b.r * 0.34, b.y - b.r * 0.38, b.r * 0.24, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,.5)';
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 13px "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(b.label, b.x, b.y + 0.5);
+            ctx.textBaseline = 'alphabetic';
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // the placement preview around the chosen ball: faint guide
+        // octagon, and the edges that would actually be placed — all 3
+        // when every direction can place all 3, the middle one only as
+        // soon as any direction falls short, 2 when the chosen ball is
+        // 双璧 — solid where placeable, dashed with an x where not
+        function drawPreview() {
+          if (!selected) return;
+          var vs = smallVerts(selected);
+          ctx.beginPath();
+          for (var i = 0; i < 8; i++) {
+            if (i === 0) ctx.moveTo(vs[i].x, vs[i].y);
+            else ctx.lineTo(vs[i].x, vs[i].y);
+          }
+          ctx.closePath();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = css('--arena-inner');
+          ctx.stroke();
+
+          if (selecting && selPtr) {
+            ctx.beginPath();
+            ctx.moveTo(selected.x, selected.y);
+            ctx.lineTo(selPtr.x, selPtr.y);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = css('--accent-soft');
+            ctx.stroke();
+          }
+
+          var cands = effectiveEdgesFor(selected, selectedDir);
+          ctx.lineCap = 'round';
+          for (var ci = 0; ci < cands.length; ci++) {
+            var cd = cands[ci];
+            ctx.beginPath();
+            ctx.moveTo(cd.x1, cd.y1);
+            ctx.lineTo(cd.x2, cd.y2);
+            if (cd.blocked) {
+              ctx.setLineDash([5, 5]);
+              ctx.lineWidth = 5;
+              ctx.strokeStyle = css('--ink-dim');
+              ctx.globalAlpha = 0.5;
+              ctx.stroke();
+              ctx.setLineDash([]);
+              var mxp = (cd.x1 + cd.x2) / 2, myp = (cd.y1 + cd.y2) / 2, xr = 5;
+              ctx.beginPath();
+              ctx.moveTo(mxp - xr, myp - xr); ctx.lineTo(mxp + xr, myp + xr);
+              ctx.moveTo(mxp + xr, myp - xr); ctx.lineTo(mxp - xr, myp + xr);
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = css('--ink-dim');
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            } else {
+              ctx.lineWidth = 7;
+              ctx.strokeStyle = css('--ink');
+              ctx.globalAlpha = 0.9;
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            }
+          }
+          ctx.lineCap = 'butt';
+
+          // while 双璧's 45-degree guide shift is in effect, say so
+          if (souhekiShiftActive(selected)) {
+            ctx.font = '700 12px "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = css('--ink');
+            ctx.fillText('双璧：壁2枚 ・ ガイド45°ずれ', selected.x, selected.y - selected.r - 16);
+          }
+        }
+
+        function draw() {
+          ctx.clearRect(0, 0, W, H);
+
+          ctx.beginPath();
+          for (var i = 0; i < 8; i++) {
+            if (i === 0) ctx.moveTo(verts[i].x, verts[i].y);
+            else ctx.lineTo(verts[i].x, verts[i].y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = css('--arena-fill');
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = css('--arena-edge');
+          ctx.stroke();
+
+          // dashed inner circle: half the octagon's mean radius, x1.2
+          ctx.beginPath();
+          ctx.arc(CX, CY, innerR(), 0, Math.PI * 2);
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = css('--arena-inner');
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawAbyss();
+
+          ctx.beginPath();
+          for (var j = 0; j < 8; j++) {
+            var v = verts[j];
+            var ix = CX + (v.x - CX) * 0.93, iy = CY + (v.y - CY) * 0.93;
+            ctx.moveTo(ix, iy);
+            ctx.lineTo(v.x, v.y);
+          }
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = css('--arena-inner');
+          ctx.stroke();
+
+          drawHomeSquares();
+
+          for (var bi = 0; bi < bumpers.length; bi++) drawBumper(bumpers[bi]);
+
+          ctx.lineCap = 'round';
+          // an enhanced 双璧 is the chosen ball: the walls it built
+          // are about to be reset at its launch, so while it is
+          // selected they are drawn semi-transparent — the warning
+          // that they are about to disappear
+          var souhekiResetting = phase === 'aim' && selected &&
+            selected.type === 'souheki' && selected.enhanced;
+          for (var wi = 0; wi < walls.length; wi++) {
+            if (souhekiResetting && walls[wi].by === selected) ctx.globalAlpha = 0.35;
+            drawWallSeg(walls[wi].x1, walls[wi].y1, walls[wi].x2, walls[wi].y2);
+            ctx.globalAlpha = 1;
+          }
+          ctx.lineCap = 'butt';
+
+          // placement preview while the side to move still has walls
+          // to build and at least one edge can be placed
+          if (phase === 'aim' && selected && wallLeft[side] > 0 && anyPlaceable(selected)) {
+            drawPreview();
+          }
+
+          for (var di = 0; di < balls.length; di++) drawBall(balls[di]);
+        }
+
+        // ---- Main loop ---------------------------------------------------------------------
+        var lastT = performance.now();
+        function frame(now) {
+          var dt = Math.min((now - lastT) / 1000, 0.033);
+          lastT = now;
+
+          if (phase === 'play') {
+            // safety: if three full minutes pass without every ball
+            // stopping, force-stop them all and tell the player
+            if (!forceStopped && now - playStart >= 180000) {
+              forceStopped = true;
+              for (var fi = 0; fi < balls.length; fi++) {
+                if (!balls[fi].dead) stopBall(balls[fi]);
+              }
+              showNotice('3分間球が止まらなかったため、全ての球を強制停止しました', 5000);
+              if (simMode) simStats.forced++;
+            }
+            var maxS = 0;
+            for (var mi = 0; mi < balls.length; mi++) {
+              if (!balls[mi].dead) maxS = Math.max(maxS, ballSpeed(balls[mi]));
+            }
+            var sub = Math.max(1, Math.min(48, Math.ceil(maxS * dt / (BALL_R * 0.6))));
+            var sdt = dt / sub;
+            for (var si = 0; si < sub; si++) {
+              for (var bi2 = 0; bi2 < balls.length; bi2++) stepBall(balls[bi2], sdt);
+              collideBalls();
+            }
+            updatePendingBumpers();
+            if (allStopped()) beginResolution();
+          }
+
+          // fall / push animations (resolution and abyss growth)
+          var animating = false;
+          for (var ai = 0; ai < balls.length; ai++) {
+            var ab = balls[ai];
+            if (ab.falling) {
+              animating = true;
+              ab.fallT = Math.min(ab.fallT + dt / 0.55, 1);
+              var fe = ab.fallT * ab.fallT;
+              ab.x = ab.fallFrom.x + (CX - ab.fallFrom.x) * fe;
+              ab.y = ab.fallFrom.y + (CY - ab.fallFrom.y) * fe;
+              if (ab.fallT >= 1) { ab.falling = false; ab.dead = true; }
+            } else if (ab.pushAnim) {
+              animating = true;
+              var pa = ab.pushAnim;
+              pa.t = Math.min(pa.t + dt / 0.35, 1);
+              var pe = 1 - Math.pow(1 - pa.t, 2);
+              ab.x = pa.fx + (pa.tx - pa.fx) * pe;
+              ab.y = pa.fy + (pa.ty - pa.fy) * pe;
+              if (pa.t >= 1) ab.pushAnim = null;
+            }
+            ab.squash *= Math.exp(-10 * dt);
+          }
+          if (phase === 'resolve' && !animating) finishResolution();
+
+          for (var bq = 0; bq < bumpers.length; bq++) {
+            if (bumpers[bq].flash > 0) bumpers[bq].flash = Math.max(0, bumpers[bq].flash - dt * 3);
+            if (bumpers[bq].cool > 0) bumpers[bq].cool = Math.max(0, bumpers[bq].cool - dt);
+          }
+          pruneWallsToAbyss();
+
+          draw();
+
+          // HUD
+          var maxSpeed = 0;
+          for (var hi = 0; hi < balls.length; hi++) {
+            if (!balls[hi].dead) maxSpeed = Math.max(maxSpeed, ballSpeed(balls[hi]));
+          }
+          var s = Math.round(maxSpeed);
+          speedEl.textContent = s + ' px/s';
+          meterFill.style.width = Math.min(s / LAUNCH_SPEED * 100, 100) + '%';
+          counterNumEl.textContent = wallLeft[side];
+          // the 先出し explanation panel follows the selection:
+          // it appears the moment the ball on its square is the
+          // selected ball, and goes when another ball is selected
+          syncEnhancePanel();
+          // the gear menu's status box carries what the board no
+          // longer prints: turn count, falls, and per-ball wall builds
+          if (!menuPanel.hidden) {
+            var turnText = turn + 'ターン目';
+            if (turn >= 8) turnText += '（深淵 ' + Math.round(abyssR() / ABYSS_BASE * 100) + '%）';
+            statTurnEl.textContent = turnText;
+            statFallenEl.textContent = '落ちた球： 緑 ' + fallen.green + ' ／ 赤 ' + fallen.red + '（2つ落とせば勝ち）';
+            statWallsGEl.textContent = '緑の壁： 防御 ' + buildsOf('green', 'defense') + '回 ／ 強打 ' +
+              buildsOf('green', 'strong') + '回 ／ 双璧 ' + buildsOf('green', 'souheki') + '回（残り ' + wallLeft.green + '）';
+            statWallsREl.textContent = '赤の壁： 防御 ' + buildsOf('red', 'defense') + '回 ／ 強打 ' +
+              buildsOf('red', 'strong') + '回 ／ 双璧 ' + buildsOf('red', 'souheki') + '回（残り ' + wallLeft.red + '）';
+            if (simStats.games > 0) {
+              simStatsEl.textContent = '対戦 ' + simStats.games + '局 ／ 緑 ' + simStats.green + '勝 ／ 赤 ' +
+                simStats.red + '勝 ／ 平均 ' + (simStats.turns / simStats.games).toFixed(1) +
+                'ターン ／ 強制停止 ' + simStats.forced + '回';
+            }
+          }
+          var stateText, stoppedNow = false;
+          if (phase === 'over') {
+            stateText = winner === 'green' ? '緑の勝ち' : '赤の勝ち';
+            stoppedNow = true;
+          } else if (phase === 'resolve') {
+            stateText = '判定中';
+          } else if (phase === 'play') {
+            stateText = '滑走中';
+          } else if (simMode) {
+            stateText = 'シミュレーション ' + (simStats.games + 1) + '局目';
+          } else if (isCpuTurn()) {
+            stateText = sideName(side) + '：CPU思考中';
+          } else {
+            stateText = sideName(side) + 'のターン';
+            stoppedNow = true;
+          }
+          stateEl.textContent = stateText;
+          stateEl.classList.toggle('stopped', stoppedNow);
+          if (phase === 'over') {
+            // the game is over: 決定 becomes 再戦, always pressable
+            confirmBtn.textContent = '再戦';
+            confirmBtn.disabled = false;
+          } else {
+            confirmBtn.textContent = '決定';
+            confirmBtn.disabled = isCpuTurn() || !canConfirm();
+          }
+
+          requestAnimationFrame(frame);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        placeBalls();
+        beginAim();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
