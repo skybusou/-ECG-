@@ -1,0 +1,3301 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>千響札×迷宮</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eceee7;
+        --panel: #f8f9f4;
+        --panel2: #e2e6da;
+        --ink: #1d2a21;
+        --ink-dim: #5a6a5e;
+        --line: #c3cbb9;
+        --accent: #2e6b4f;
+        --accent-ink: #ffffff;
+        --me: #2e6b4f;
+        --me-dark: #1e4d36;
+        --cpu: #8c3b2e;
+        --cpu-dark: #66281d;
+        --vent: #d9930d;
+        --vent-dim: #b9bfae;
+        --wall: #333a33;
+        --cell-a: #dde3d2;
+        --cell-b: #d0d8c2;
+        --cell-vent: #e8dfbc;
+        --cell-dark: #98a58c;
+        --hl: #f2b33d;
+        --danger: #c22f1d;
+        --target: rgba(46, 107, 79, 0.28);
+        --shadow: 0 2px 10px rgba(29, 42, 33, 0.16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #131719;
+          --panel: #1d2325;
+          --panel2: #262e30;
+          --ink: #e7ece1;
+          --ink-dim: #9fb0a2;
+          --line: #3a4547;
+          --accent: #4da678;
+          --accent-ink: #0d1512;
+          --me: #3f9268;
+          --me-dark: #2b6a4a;
+          --cpu: #b5563c;
+          --cpu-dark: #8a3d29;
+          --vent: #e8a91c;
+          --vent-dim: #4a4f45;
+          --wall: #05070a;
+          --cell-a: #232b28;
+          --cell-b: #1f2624;
+          --cell-vent: #35301d;
+          --cell-dark: #0a0d0b;
+          --hl: #f2b33d;
+          --danger: #ff6a55;
+          --target: rgba(77, 166, 120, 0.32);
+          --shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      .wrap { max-width: 560px; margin: 0 auto; padding: 10px 12px 28px; height: 100%; overflow: hidden; }
+
+      /* ===== 状態行 ===== */
+      .statusbar {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 7px 10px; box-shadow: var(--shadow);
+      }
+      .statusbar .turn {
+        font-weight: 900; font-size: 15px; letter-spacing: 0.04em;
+      }
+      .statusbar .turn.cpu { color: var(--cpu); }
+      .statusbar .turn.me { color: var(--accent); }
+      .score { display: flex; gap: 10px; font-size: 13px; font-weight: 700; color: var(--ink-dim); }
+      .score b { color: var(--ink); font-size: 15px; }
+      .score .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; vertical-align: 1px; }
+      .dot.me { background: var(--me); } .dot.cpu { background: var(--cpu); }
+      .spacer { flex: 1; }
+      .statusbar .status-icons {
+        margin-left: auto; display: flex; gap: 6px; align-items: center; flex: 0 0 auto;
+      }
+      /* 終局の勝敗は「選び直す」ボタンと同じ操作バーの位置に、ボックスとして出す。ボックス自体が再戦ボタン */
+      /* 勝敗は文字色ではなくボックス自体の色で示す: 勝ちは緑、負けは赤 (駒と同じ緑/赤) */
+      .resultbox {
+        flex: 1; min-height: 44px; padding: 8px 16px; border-radius: 9px;
+        border: 1px solid var(--me-dark); background: var(--me);
+        display: flex; align-items: center; justify-content: center;
+        font-family: "Shippori Mincho", serif; font-weight: 800; font-size: 17px;
+        letter-spacing: 0.04em; color: #fff; text-align: center;
+        cursor: pointer; width: 100%;
+      }
+      .resultbox.lose { background: var(--cpu); border-color: var(--cpu-dark); color: #fff; }
+      .resultbox .result-rematch {
+        margin-left: 32px; flex: 0 0 auto; white-space: nowrap;
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        font-size: 14.5px; font-weight: 900; letter-spacing: 0.04em;
+        text-decoration: underline; text-underline-offset: 3px;
+      }
+      .iconbtn {
+        width: 38px; height: 38px; min-height: 38px; border-radius: 8px;
+        border: 1px solid var(--line); background: var(--panel2);
+        display: inline-flex; align-items: center; justify-content: center; padding: 0;
+      }
+      .iconbtn svg { width: 21px; height: 21px; fill: var(--ink); }
+      .iconbtn.muted { opacity: 0.5; }
+      .iconbtn .slash { display: none; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+      .iconbtn.muted .slash { display: block; }
+      .iconbtn.muted .wv { display: none; }
+      .iconbtn:focus-visible, button:focus-visible { outline: 3px solid var(--hl); outline-offset: 1px; }
+
+      .iconbtn.open { background: var(--accent); border-color: var(--accent); }
+      .iconbtn.open svg { fill: var(--accent-ink); }
+
+      /* ===== ⚙️メニュー（音量調整パネル）: ステータスバーの下に重ねて開く ===== */
+      .statuswrap { position: relative; }
+      .menupanel {
+        position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
+        width: min(330px, 90vw);
+        max-height: calc(100dvh - 150px);
+        overflow-y: auto; overflow-x: hidden;
+        overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+        scrollbar-gutter: stable;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        box-shadow: var(--shadow); padding: 12px 14px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      }
+      .menupanel details { margin-top: 12px; padding: 2px 10px 8px; }
+      .menupanel .foot { text-align: left; }
+      .menupanel[hidden] { display: none; }
+      .menupanel .volhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+      .menupanel .voltitle { font-size: 13px; font-weight: 900; letter-spacing: 0.04em; }
+      .menupanel .menu-restart {
+        border: none; background: none; padding: 4px 2px; flex: 0 0 auto;
+        font-size: 13.5px; font-weight: 900; color: var(--accent); white-space: nowrap;
+        text-decoration: underline; text-underline-offset: 3px;
+      }
+      .volrow { display: flex; align-items: center; gap: 10px; }
+      .volrow + .volrow { margin-top: 10px; }
+      .volrow label { font-size: 13.5px; font-weight: 700; flex: 0 0 92px; }
+      .volrow input[type="range"] { flex: 1 1 auto; min-width: 0; height: 30px; accent-color: var(--accent); cursor: pointer; }
+      .volval { font-size: 13px; font-weight: 700; color: var(--ink-dim); flex: 0 0 42px; text-align: right; }
+      .menupanel .abilityfig { margin: 6px 0 8px; }
+      .menupanel .abilityfig img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+      .menupanel .abilityfig figcaption { font-size: 12.5px; line-height: 1.6; color: var(--ink-dim); margin-top: 6px; }
+      .menupanel .details-close-btn {
+        width: 100%; margin-top: 14px; min-height: 44px; padding: 8px 16px; border-radius: 9px;
+        border: 1px solid var(--line); background: var(--panel2); color: var(--ink);
+        font-size: 14.5px; font-weight: 900; letter-spacing: 0.04em;
+      }
+
+      /* スマホ幅: 余白とボタンを少し詰める */
+      @media (max-width: 520px) {
+        .wrap { padding: 10px 8px 28px; }
+        .statusbar .iconbtn { width: 32px; height: 32px; min-height: 32px; }
+        .statusbar .iconbtn svg { width: 18px; height: 18px; }
+      }
+
+      /* ===== 盤面 ===== */
+      .boardbox { margin-top: 10px; display: flex; justify-content: center; }
+      .board {
+        position: relative; width: min(94vw, 480px); aspect-ratio: 1 / 1;
+        background: var(--panel2); border: 2px solid var(--wall); border-radius: 10px;
+        box-shadow: var(--shadow); overflow: hidden; touch-action: manipulation;
+      }
+      .grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); }
+      .cell { position: relative; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      .cell:nth-child(7n) { border-right: none; }
+      .cell.ca { background: var(--cell-a); } .cell.cb { background: var(--cell-b); }
+      .cell.vent { background: var(--cell-vent); }
+      /* 呼吸点が残っていない領域のマスは暗くする (現在の盤面から毎回判定) */
+      .cell.dark { background: var(--cell-dark); }
+      .cell .ventmark {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: 34%; height: 34%; border-radius: 50%;
+        border: 3px solid var(--vent); opacity: 0.85; pointer-events: none;
+      }
+      .cell.vent.dead .ventmark { border-color: var(--vent-dim); opacity: 0.45; border-style: dashed; }
+      .cell.desthl { box-shadow: inset 0 0 0 3px var(--hl); }
+      .piece {
+        position: absolute; left: 7%; top: 7%; width: 86%; height: 86%;
+        border-radius: 50%; border: 2px solid rgba(0,0,0,0.35);
+        color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 0; line-height: 1.05; z-index: 3;
+      }
+      /* 駒の輪: 種類ごとに形が違う輪を SVG の同心円で描く。合成した駒は、
+         与えた駒の輪が内側に重なり、輪の重なり方で持っている能力が分かる */
+      .piece .ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .piece .ring circle, .piece .ring line, .piece .ring path { fill: none; stroke: rgba(255, 255, 255, 0.92); }
+      .piece .nm { font-family: "Shippori Mincho", serif; font-weight: 800; font-size: clamp(11px, 3.4vw, 17px); letter-spacing: 0.02em; }
+      .piece .attrs { font-size: clamp(7px, 1.9vw, 9.5px); font-weight: 700; opacity: 0.92; letter-spacing: 0.06em; }
+      .piece.me { background: var(--me); border-color: var(--me-dark); }
+      .piece.cpu { background: var(--cpu); border-color: var(--cpu-dark); }
+      .piece.sel { box-shadow: 0 0 0 3px var(--hl), 0 0 0 6px rgba(0,0,0,0.18); z-index: 4; }
+      .piece.dangerp::after {
+        content: "!"; position: absolute; right: -4px; top: -6px;
+        width: 17px; height: 17px; border-radius: 50%;
+        background: var(--danger); color: #fff; font-size: 12px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center;
+        border: 1.5px solid #fff; animation: pulse 1.1s ease-in-out infinite;
+      }
+      @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+      @media (prefers-reduced-motion: reduce) { .piece.dangerp::after { animation: none; } }
+      .destdot {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: 40%; height: 40%; border-radius: 50%; background: var(--target);
+        border: 2px solid var(--accent); z-index: 2; pointer-events: none;
+      }
+      /* 押し出し先候補のマスに駒がある場合（移動元の自分の駒など）: 駒に隠れる点の代わりに、駒の外周に光る輪を表示する */
+      .destdot.onpiece {
+        z-index: 5; width: 96%; height: 96%; background: transparent;
+        border: 3px solid var(--accent);
+        box-shadow: 0 0 0 2px var(--hl), 0 0 12px 3px var(--hl), inset 0 0 10px rgba(242, 179, 61, 0.55);
+        animation: disppulse 1.1s ease-in-out infinite;
+      }
+      @keyframes disppulse {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        50% { transform: translate(-50%, -50%) scale(0.93); opacity: 0.72; }
+      }
+      @media (prefers-reduced-motion: reduce) { .destdot.onpiece { animation: none; } }
+      .cellbtn {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        background: transparent; border: none; padding: 0; z-index: 5; min-height: 0;
+      }
+      .wallbar { position: absolute; background: var(--wall); z-index: 6; pointer-events: none; border-radius: 2px; }
+      .wallbar.preview { background: var(--hl); opacity: 0.9; }
+      .edgetargets { position: absolute; inset: 0; z-index: 8; }
+      .edget {
+        position: absolute; transform: translate(-50%, -50%);
+        width: 12.5%; height: 12.5%; min-height: 0; border-radius: 50%;
+        border: 2.5px dashed var(--hl); background: rgba(242, 179, 61, 0.25); padding: 0;
+      }
+      .edget.on { background: var(--hl); border-style: solid; }
+
+      /* ===== ヒットストップの衝撃表示 ===== */
+      .board.impact { animation: boardhit 0.16s ease-out; }
+      @keyframes boardhit {
+        0% { transform: translate(0, 0); }
+        30% { transform: translate(2px, -1px); }
+        60% { transform: translate(-2px, 1px); }
+        100% { transform: translate(0, 0); }
+      }
+      .impactfx {
+        position: absolute; width: 14.2857%; height: 14.2857%;
+        transform: translate(-50%, -50%); border-radius: 50%;
+        border: 3px solid var(--hl);
+        box-shadow: 0 0 10px 2px var(--hl), inset 0 0 8px rgba(242, 179, 61, 0.6);
+        pointer-events: none; z-index: 9;
+        animation: impactring 0.3s ease-out forwards;
+      }
+      @keyframes impactring {
+        0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.55); }
+        100% { opacity: 0; transform: translate(-50%, -50%) scale(1.18); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .board.impact { animation: none; }
+        .impactfx { animation: none; opacity: 0; }
+      }
+
+      /* ===== 硬直解消のポップアップ: 盤面中央に大きく重ね、2秒で消す ===== */
+      .release-popup {
+        position: absolute; left: 50%; top: 50%; z-index: 20;
+        transform: translate(-50%, -50%) scale(0.92);
+        padding: 12px 30px 14px; border-radius: 12px;
+        background: var(--panel); border: 2px solid var(--hl);
+        box-shadow: var(--shadow);
+        font-family: "Shippori Mincho", serif; font-weight: 800;
+        font-size: clamp(30px, 10vw, 52px); letter-spacing: 0.14em;
+        color: var(--ink); white-space: nowrap; pointer-events: none;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+      }
+      .release-popup.show {
+        opacity: 1; visibility: visible;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      @media (prefers-reduced-motion: reduce) { .release-popup { transition: none; } }
+
+      /* ===== 操作ボタン ===== */
+      .actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn {
+        min-height: 44px; padding: 8px 16px; border-radius: 9px; font-size: 15px; font-weight: 700;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.warn { border-color: var(--danger); color: var(--danger); }
+      .btn:disabled { opacity: 0.45; cursor: default; }
+      .btn.grow { flex: 1; }
+
+      /* ===== 選択中パネル・ログ ===== */
+      .infopanel {
+        margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px 12px; font-size: 13.5px; line-height: 1.6;
+      }
+      .infopanel h3 { margin: 0 0 4px; font-size: 15px; font-family: "Shippori Mincho", serif; }
+      .infopanel .tag {
+        display: inline-block; font-size: 11px; font-weight: 700; border-radius: 20px;
+        padding: 1px 8px; margin-right: 4px; color: #fff; vertical-align: 2px;
+      }
+      .tag.red { background: #a03a2a; } .tag.white { background: #7d8471; } .tag.black { background: #3c4148; }
+      .tag.neutral { background: #6b6f66; }
+      .logbox {
+        margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+        padding: 8px 12px; font-size: 13px; line-height: 1.65; color: var(--ink);
+        max-height: calc(10 * 1.65em + 18px); overflow-y: auto; overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      .logbox .lt { color: var(--ink-dim); font-size: 11.5px; margin-right: 6px; }
+      .logbox div + div { border-top: 1px dashed var(--line); }
+
+      details {
+        margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 10px;
+      }
+      summary { min-height: 40px; display: flex; align-items: center; font-weight: 900; font-size: 15px; cursor: pointer; }
+      details .body { font-size: 13.5px; line-height: 1.75; }
+      details .body h4 { margin: 12px 0 3px; font-size: 14px; }
+      details .body ul { margin: 4px 0 8px; padding-left: 20px; }
+      details .body table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+      details .body th, details .body td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; font-size: 12.8px; vertical-align: top; }
+      details .body th { background: var(--panel2); }
+      .foot { margin-top: 14px; font-size: 12px; color: var(--ink-dim); line-height: 1.7; text-align: center; }
+      /* ===== 駒の編集 ===== */
+      .edit-restart {
+        width: 100%; margin-top: 10px; min-height: 48px; padding: 9px 12px; border-radius: 9px;
+        border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+        font-size: 14.5px; font-weight: 900;
+      }
+      .edit-desc { font-size: 13px; line-height: 1.7; color: var(--ink-dim); margin: 2px 0 10px; }
+      .edit-special {
+        width: 100%; min-height: 48px; padding: 9px 12px; border-radius: 9px; margin-top: 8px;
+        border: 1px solid var(--line); background: var(--panel2); color: var(--ink);
+        display: flex; align-items: center; gap: 8px; text-align: left;
+        font-size: 14.5px; font-weight: 700;
+      }
+      .edit-special.choosing { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+      .edit-special .edit-note { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--ink-dim); white-space: nowrap; }
+      .edit-special-desc { font-size: 12.5px; line-height: 1.6; color: var(--ink-dim); margin: 4px 2px 0; }
+      .edit-targets { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+      .edit-chip {
+        min-height: 40px; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 700;
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+      }
+      .edit-chip:disabled { opacity: 0.45; cursor: default; }
+      .edit-bulk {
+        margin-left: auto; min-height: 34px; padding: 4px 14px; border-radius: 8px;
+        border: 1px solid var(--line); background: var(--panel2); color: var(--ink);
+        font-size: 13.5px; font-weight: 900; letter-spacing: 0.06em;
+      }
+      details:not([open]) .edit-bulk { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="statuswrap">
+      <div class="statusbar">
+        <span class="turn me" id="turnLabel"></span>
+        <span class="score">
+          <span><span class="dot me"></span>あなた <b id="scoreMe">0</b>/4</span>
+          <span><span class="dot cpu"></span>CPU <b id="scoreCpu">0</b>/4</span>
+          <span>呼吸点 <b id="scoreVent">5</b></span>
+          <span id="turnCount"></span>
+        </span>
+        <span class="status-icons">
+          <button class="iconbtn muted" id="muteBtn" aria-label="BGMのミュート切り替え" title="BGM">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="wv" style="opacity:0.25" d="M16.5 8.6a4.4 4.4 0 0 1 0 6.8l-1-1.2a3 3 0 0 0 0-4.4l1-1.2zM19 6a8 8 0 0 1 0 12l-1.1-1.3a6.5 6.5 0 0 0 0-9.4L19 6z"/><path class="slash" d="M4 4 L20 20"/></svg>
+          </button>
+          <button class="iconbtn" id="menuBtn" aria-label="メニュー（音量調整）" aria-haspopup="true" aria-expanded="false" title="メニュー">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          </button>
+        </span>
+      </div>
+        <div class="menupanel" id="menuPanel" role="group" aria-label="音量調整" hidden>
+          <div class="volhead"><span class="voltitle">音量</span><button type="button" class="menu-restart" id="menuRestartBtn">最初から</button></div>
+          <div class="volrow">
+            <label for="bgmVol">音楽（BGM）</label>
+            <input type="range" id="bgmVol" min="0" max="100" step="1" value="10" />
+            <span class="volval" id="bgmVolVal">10%</span>
+          </div>
+          <div class="volrow">
+            <label for="seVol">効果音（SE）</label>
+            <input type="range" id="seVol" min="0" max="100" step="1" value="50" />
+            <span class="volval" id="seVolVal">50%</span>
+          </div>
+          <details>
+          <summary>駒の能力</summary>
+          <div class="body">
+            <h4>1．《強打》の押し出し</h4>
+            <figure class="abilityfig">
+              <img src="assets/kyoda-push-example.png" alt="《強打》の押し出しの具体例。相手の駒を四方へ1マスまたは2マス押し出せることを示す図で、自分の駒の後ろの方向にも2マス目まで示されている" />
+              <figcaption>《強打》は接敵時、相手の駒を四方のいずれかへ最大2マス押し出せます。自分の駒のマスは通り抜けるだけで、止まることはできません。</figcaption>
+            </figure>
+            <h4>2．《八方》の押し出し</h4>
+            <figure class="abilityfig">
+              <img src="assets/happo-push-example.png" alt="《八方》の押し出しの具体例。相手の駒を四方と斜めの八方へ1マス押し出せることを示す図で、自分の駒の後ろとその左右の斜めも含まれている" />
+              <figcaption>《八方》は接敵時、相手の駒を四方と斜めの八方へ1マス押し出せます。自分の駒の後ろと、その左右の斜めも含まれます。</figcaption>
+            </figure>
+            <h4>3．《横走》の移動と押し出し</h4>
+            <figure class="abilityfig">
+              <img src="assets/yokosou-move-push-example.png" alt="《横走》の移動と押し出しの具体例。横へ最大2マス、縦へ1マスまで動けることと、接敵した時に相手の駒を押し出せる方向を示す図" />
+              <figcaption>《横走》は横へ最大2マス、縦へ1マスまで動けます（途中に駒があると飛び越せません）。相手の駒に隣接した状態から、通常の駒と同じ規則でずらせます。横の直線2マス先に相手の駒がいる場合は、1マス近づいて隣接してからずらします（この時は必ずずらします）。隣接しただけでは接敵にならず、ずらしを行う時に接敵が成立します。ただし、「爆」の性質を持つ駒はこの限りではなく、間の2つの辺の壁を破壊して接近できます（両方の辺に壁がある場合は、両方とも破壊して接近します）。直線2マス先の自軍の駒への合成でも、与え手になれる駒が「爆」の性質を持つ場合は、間の2つの辺の壁を両方とも破壊して、間のマスへ1マス近づいて合成できます。ただし《横走》に「爆」を合成した駒（横＋爆）は合成で能力を得た駒なので、与え手にはなれません（受け手にはなれます）。</figcaption>
+            </figure>
+            <h4>4．《縦走》の移動と押し出し</h4>
+            <figure class="abilityfig">
+              <img src="assets/tatesou-move-push-example.png" alt="《縦走》の移動と押し出しの具体例。縦へ最大2マス、横へ1マスまで動けることと、接敵した時に相手の駒を押し出せる方向を示す図" />
+              <figcaption>《縦走》は縦へ最大2マス、横へ1マスまで動けます（途中に駒があると飛び越せません）。相手の駒に隣接した状態から、通常の駒と同じ規則でずらせます。縦の直線2マス先に相手の駒がいる場合は、1マス近づいて隣接してからずらします（この時は必ずずらします）。隣接しただけでは接敵にならず、ずらしを行う時に接敵が成立します。ただし、「爆」の性質を持つ駒はこの限りではなく、間の2つの辺の壁を破壊して接近できます（両方の辺に壁がある場合は、両方とも破壊して接近します）。直線2マス先の自軍の駒への合成でも、与え手になれる駒が「爆」の性質を持つ場合は、間の2つの辺の壁を両方とも破壊して、間のマスへ1マス近づいて合成できます。ただし《縦走》に「爆」を合成した駒（縦＋爆）は合成で能力を得た駒なので、与え手にはなれません（受け手にはなれます）。</figcaption>
+            </figure>
+            <h4>5．《双璧》の移動と壁</h4>
+            <figure class="abilityfig">
+              <img src="assets/souheki-move-wall-example.png" alt="《双璧》の移動と壁の具体例。1マス移動した後に壁を2枚まで置けることを示す図" />
+              <figcaption>《双璧》は基本の移動が1マスで、移動後に壁を一度に0〜2枚置けます。</figcaption>
+            </figure>
+            <h4>6．《先壁》の壁と移動</h4>
+            <figure class="abilityfig">
+              <img src="assets/senpeki-wall-move-example.png" alt="《先壁》の壁と移動の具体例。移動する前に壁を1枚置けることと、壁は1枚までであることを示す図" />
+              <figcaption>《先壁》は基本の移動が1マスで、移動する前に壁を0〜1枚置けます。移動後は0〜1枚までで、移動前の分と合わせて合計2枚までです（《双壁》と合成して移動後に0〜2枚置ける場合でも、合計2枚まで）。</figcaption>
+            </figure>
+            <h4>7．《爆壁》の移動と壁破壊</h4>
+            <figure class="abilityfig">
+              <img src="assets/bakuheki-wallbreak-example.png" alt="《爆壁》の移動と壁破壊の具体例。壁を破壊して、その先のマスへ進むことを示す図" />
+              <figcaption>《爆壁》は基本の駒と同じ動きで、壁のある先へも移動でき、その壁を破壊して進めます。壁の向こうに駒がある場合も進め、自軍の駒なら合成し、相手の駒なら接敵として通常のずらしの規則でずらします。《縦走》や《横走》の能力を持つ駒が「爆」の性質を持つ場合、接敵のための接近では、間の2つの辺の壁を破壊できます（両方の辺に壁がある場合は、両方とも破壊します）。直線2マス先の自軍の駒への合成でも、与え手になれる駒が「爆」の性質を持つ場合は同じく両方とも破壊できます。ただし横＋爆・縦＋爆のように合成で能力を得た駒は、与え手にはなれません（受け手にはなれます）。破壊された壁は復活しません（自動では戻らないという意味で、壁設置によって新たに壁を作ることは妨げません）。破壊によって開いた扉は通常の開いた扉として扱い、その出番の壁設置で、壁設置の基準位置の四方にその扉が含まれる場合は、そこに新たに壁を作れます。</figcaption>
+            </figure>
+            <h4>8．《跳走》の移動と跳躍</h4>
+            <figure class="abilityfig">
+              <img src="assets/chousou-jump-example.png" alt="《跳走》の移動の具体例。基本の跳走はナイトの動き（L字8方向）だけで移動でき、途中の壁を越えて跳べること、着地先の相手の駒をずらせる方向、味方へ跳を与える場合は跳走自身は移動しないことを示す図" />
+              <figcaption>《跳走》は、跳の性質だけを持つ基本の状態では四方1マスの移動ができず、移動はナイトの動き（縦2マス・横1マス、または横2マス・縦1マスのL字8方向。途中の壁や駒に関係なく跳べます）だけです。1マス先の味方にも相手にも何もできません。ナイトの着地に相手の駒がいる場合は、従来どおり壁がなく駒もない場所へ1マスずらせます（ずらし先が1つも無い相手の駒は、着地の対象として選べません）。活動不能領域のマスへは移動できません。他の駒と合成して別の性質を得ると四方1マスの移動が使えるようになり、その場合は移動先との間に壁があっても、その壁を破壊せずに越えて移動できます。「爆」の性質を併せ持つ場合は、縦横の移動では跳び越えずに壁を破壊して進み、ナイトの動きでは壁を破壊せずそのまま跳びます。</figcaption>
+            </figure>
+            <button type="button" class="details-close-btn" onclick="this.closest('details').open = false;">閉じる</button>
+          </div>
+          </details>
+
+          <details>
+          <summary><span>駒の編集</span><button type="button" class="edit-bulk" id="editBulkBtn">一括</button></summary>
+          <div class="body">
+            <p class="edit-desc">自分の駒と入れ替える駒です。入れ替えた駒は、相手の同じ駒も同じ種類に入れ替わります（編成は両軍で同じになります）。変更は「これで新しく始める」を押した対局から反映されます。</p>
+            <div id="editSpecials"></div>
+            <button type="button" class="edit-restart" id="editRestartBtn">これで新しく始める</button>
+          </div>
+          </details>
+
+          <details>
+          <summary>遊び方とルール</summary>
+          <div class="body">
+            <p>7×7の盤で戦う対戦ゲームです。両軍とも基本6種の駒を1つずつ持ち、計12駒で始まります。盤上には呼吸点が5つあり、駒は呼吸点と繋がっている間だけ生きられます。相手の駒を押し出し、壁で呼吸から切り離して取り除いていきます。<b>相手の駒を4つ取るか、相手を全滅させれば勝ち</b>です。</p>
+            <h4>手番の流れ（タップだけで完結します）</h4>
+            <ul>
+              <li>① 自分の駒をタップして選ぶ。</li>
+              <li>② 《先壁》の駒だけ、移動前に壁を0〜1枚置ける（置かなくてもよい）。移動後の分と合わせて合計2枚までで、《双壁》と合成した場合は移動後に0〜2枚置ける場合でも合計2枚まで。接敵とずらしの判定は、この先壁を置いた後の盤面で行う。</li>
+              <li>③ 移動先をタップする。自分の駒のマスに入ると「合成」になり、自分の能力をその駒へ与える（盤の駒数は減らない）。通常の駒は移動とずらしが両立しないため、隣接する相手の駒をずらす場合は移動の代わりに行う。《横走》《縦走》の駒は、隣接した相手の駒を通常の駒と同じくずらせるほか、軸方向の直線2マス先に相手の駒がいる場合は、1マス近づいて隣接し、続けてずらすことができる（この場合は必ずずらす）。隣接しただけでは接敵にならない。2マス移動は、1つ目の辺が壁なら進めず、2つ目の辺が壁なら途中のマスが空いていれば1マス移動として扱い、途中に自軍駒があれば合成判定で止まり、途中に相手駒があれば通過もその先へも進めない。ただし「爆」の性質を持つ駒はこの限りではなく、塞がれている辺の壁を破壊して進めます（接近でも、間の2つの辺の壁を両方とも破壊できます。直線2マス先への合成で両方とも破壊できるのは、与え手になれる駒が「爆」の性質を持つ場合だけです。横＋爆・縦＋爆のように合成で能力を得た駒は、与え手にはなれません）。</li>
+              <li>④ 自分の駒の四方に壁を置く（枚数は駒による）。ずらした場合は、自分の駒が相手の駒のあったマスへ移動してから、そのマスの四方に置く。合成の場合は、壁設置の基準位置は移動元の駒（与え手）が元からいたマスで、枚数と設置能力も与え手が合成前から持つ能力に従う（受け手の能力は影響しない）。ただし《縦走》《横走》の駒が直線2マス先の自軍駒を選んだ場合は、選んだ時点で与え手が受け手へ1マス近づいて間のマスへ進み（例：縦走が2マス下の駒を選べば1マス下へ降りる）、壁設置の基準位置はその進んだマスになる。壁を置けるのは盤内の開いた扉だけで、この出番の移動で「爆」の性質により破壊されて開いた扉も、設置の対象に含まれます（壁設置の基準位置の四方にその扉が含まれる場合は、その出番の壁設置でそこに新たに壁を作れます）。上限に満たない場合は置ける分だけ置く。壁の場所をタップで選び、「決定」を押す。</li>
+              <li>⑤ 手番終了時の処理は、①反則負けの判定（最優先）→②呼吸点の接続更新→③活動不能領域の駒の除去→④通常勝敗→⑤分断の決着（駒が混ざっていない二つの区画では、同数なら区画を閉じた側の反則負け、差があれば数が多い側の封殺勝ち）→⑥封殺勝ち（片方だけが混ざっている場合に条件を調べる）→⑦硬直解消の判定（勝敗が決まらなかった場合のみ。条件を満たすと線通路上の壁が取り除かれる）、の順に行われる。</li>
+            </ul>
+            <h4>接敵とずらし</h4>
+            <ul>
+              <li>用語：相駒とは、相手の駒の略称です（「相駒ずらし」「相駒位置B」などの固有名に残ります）。接敵位置Pは、ずらしを行う時に自分の駒が立っているマス、相駒位置Bは、相手の駒が立っているマスのことです。地の文では相手の駒と書きます。</li>
+              <li>接敵とは、相手の駒をずらせる状態のことで、ずらしを行う時に成立します。能力の発動条件（《強打》《八方》の「接敵時の能力」など）は、ずらしを行う時です。</li>
+              <li>通常の駒は、移動とずらしが両立しません。ずらしは移動の代わりで、その場で隣接している相手をずらします。移動した駒は、その手番ではずらせません（移動先で相手の駒に隣接していても、接敵になりません）。</li>
+              <li>《横走》《縦走》と、その能力を引き継いだ駒（合成で能力を得た駒＝上位駒・超越駒）だけが特別で、移動とずらしが両立します。ただし両立するのは、軸方向の直線2マス先の相手の駒に対して、1マス移動して隣接してからずらす場合だけです。隣接した相手の駒は、通常の駒と同じく、移動の代わりにずらします。隣接しただけでは接敵になりません。《横走》は横2マス・縦1マスまで、《縦走》は縦2マス・横1マスまでで、途中の駒は飛び越せません。「爆」の性質を持つ駒は、接近の際、間の2つの辺の壁を破壊して近づけます（両方の辺に壁がある場合は、両方とも破壊します）。</li>
+              <li>ずらし先は、全ての駒に共通で、通常の駒のずらしと同じ規則です。ずらす時に自分の駒が立っているマス（接敵位置P）から見て、相手の駒（相駒位置B）の前・左・右と、自分の駒を通り抜けた真っ直ぐ後ろ（R1）が候補で、自分の駒のマス自体には置けません。《横走》《縦走》だけでは相手を2マス先へはずらせませんが、《強打》を併せ持つ駒は、自分の駒のある方向を除く3方へ1マスでも2マスでもずらせ、後ろ方向もR1とその更に先（R2）までずらせます。《八方》を併せ持つ駒は、四方に加えて斜め4方向にも1マスずらせ、後ろのR1と、その左右にも置けます（斜めの判定は、角を回る二経路のうち壁や他の駒のない経路が1つでもあれば通れます）。直線2マス先から近づいてずらす場合は、ずらし先が必ずあるため、その接近を選んだら必ずずらします。</li>
+              <li>ずらした後、自分の駒は相手の駒があった位置（相駒位置B）へ移動します。その後、壁を1枚置きます（通常の壁設置。《双璧》は2枚、《先壁》は移動前に置く分と合わせて従来どおり）。これは全ての駒に共通です。</li>
+              <li>接敵が可能なのは、接敵した駒を実際にずらせる（移動させられる）時だけです。相手の駒の三方が壁で、残る一方が自分のマス、その自分のマスの後ろも壁の時は、移動先が無いので接敵行為は出来ません。</li>
+              <li>ずらした相手の置き先（原則）は、相手の駒から見て移動可能な四方のいずれか、または自分のマスの後ろ（相手→自分の駒→その後ろ、の直線上のマス。いわゆる通り抜け先）です。自分の駒のマス自体には止まれません。他の駒は通り抜けられません。</li>
+              <li>《強打》の例外：自分の駒のある方向を除く3方へ押し出せます。普通は1マスですが、《強打》は1マスでも2マスでも押し出せます。自分の後ろ方向も同様に、自分の後ろと、その更に先の2マス目まで置けます。</li>
+              <li>《八方》の例外：斜めを含む八方へ1マス押し出せます。自分の後ろと、その左右（斜め後ろ）にも置けます。</li>
+              <li>接敵とずらし先の判定は、《先壁》を置いた後の盤面で行います。自分の駒と相手の駒の間の辺に先壁を置けば、その相手の駒とは接していないことになります。</li>
+            </ul>
+            <h4>初期配置</h4>
+            <ul>
+              <li>配置はランダムです。自軍の駒同士は4歩以上離れます（歩数は、壁を設置する前の盤面で上下左右への移動を1歩として数えた最短歩数で、斜めは数えません）。</li>
+              <li>敵と隣接する場合は、その間の扉に壁が入ります。敵との最短経路が2歩の場合は、敵駒同士を結ぶ全ての最短経路について、その経路上にある2本の扉が壁になります（複数の最短経路がある場合も全て対象で、同じ扉には1枚だけ入ります）。</li>
+              <li>開いた扉が1つもない駒、または呼吸点を1つも含まない領域にいる駒が出たら、配置全体はやり直さず、その駒だけを自軍の駒と4歩以上離れた空きマスへ移し、初期壁を置き直します。全ての駒が健全になるまで繰り返すため、開始の盤面では全ての駒が呼吸点に接続していることが保証されます。</li>
+            </ul>
+            <h4>呼吸点と壁</h4>
+            <ul>
+              <li>呼吸点は (2,2)・(2,6)・(4,4)・(6,2)・(6,6) の5つ（列,行）。呼吸点同士の接続は、開いた扉を経由する経路全体（連結成分）で判定します。直接隣接している必要はなく、他の呼吸点を1つ以上含む連結成分に属する呼吸点は生存し、他の呼吸点を含まない連結成分に属する呼吸点は消滅します。消滅した呼吸点は復活しません。</li>
+              <li>呼吸点を1つも含まない連結成分は活動不能領域で、その領域のマスは盤面で暗く表示されます。暗さは現在の盤面から毎回判定され、壁の設置や破壊で領域のつながりが変われば表示も変わります。そこにいる駒は生存確認で取り除かれます。ただし《爆壁》が壁を破壊して領域が呼吸点と繋がれば、その領域は活動可能に戻ります（消滅した呼吸点そのものは、壁を破壊しても復活しません）。</li>
+              <li>手番終了時の処理順序は、①反則負けの仮判定（最優先）→②呼吸点の接続更新→③活動不能領域の駒の除去→④通常勝敗→⑤分断→⑥封殺→⑦硬直解消（勝敗が決まらなかった場合のみ）、です。①の仮判定は、壁設置後の盤面で孤立した呼吸点の消滅を、消滅する呼吸点がなくなるまで仮想的に繰り返した最終状態で判定します（消滅した呼吸点のマスと開いた扉は盤面に残り、呼吸点としての機能だけが失われます）。その最終状態で全ての呼吸点が消滅する場合、または最後の2つの呼吸点が分断されて盤の全てのマスが活動不能領域になる場合は反則負けです。</li>
+              <li>得点は、活動不能領域で駒が取り除かれるたびに、その駒の持ち主ではない陣営へ1点ずつ入ります（除去の原因や操作した陣営には左右されません）。ただし反則負けが成立した手番では得点に加算しません。双方が同一の処理によって4点以上に到達した場合は、確定した双方の得点を比較して多い陣営の勝ちとし、同点の場合はその手番を実行した陣営の負けとします。分断の決着（封殺勝ち・反則負け）は、活動不能領域による除去後の残存駒数で比較します。</li>
+              <li>既に二つの区画に閉じられている時は、次の順で調べます（区画は2つまでです）。駒が混ざっていない場合、陣営ごとの駒数が同数なら区画を閉じた陣営の反則負け（逃亡扱い）、差があるならどちらが閉じたかに関係なく数が多い側の封殺勝ちです。二つの区画がどちらも混ざっている場合は単なる試合の続行で、駒数が同数の時だけ硬直解消bが起こります（「硬直解消」の項）。片方だけが混ざっている場合は、封殺の条件を調べます。</li>
+              <li>片方だけが混ざっている場合の封殺の条件は、単独側が5で混合側が相手4つと自軍1つ、または相手3つと自軍1つの時。単独側が4で混合側が相手3つと自軍2つ、または相手3つと自軍1つの時です。この時は無条件で数が多い側の封殺勝ちです（厳密には《爆壁》があれば分からない、と注記した上で、封殺まで追い込んだとして判定します）。</li>
+              <li>全ての呼吸点を同時に塞ぐ手は反則負けになるため、このスペースでは選べないようにしてあります。</li>
+              <li>駒の上の「!」は、その駒があと1枚の壁で呼吸点から切り離される領域（リーチ圏）にいる印です。</li>
+            </ul>
+            <h4>硬直解消</h4>
+            <ul>
+              <li>呼吸点が4つまたは5つ残っている時、呼吸点の集まりが2つのグループ（2つずつ、または3つと2つ）に分かれ、その間を結ぶ通り道が細い区間（F区間）だけになった硬直状態では、手番の終わりに「硬直解消」が自動で起こります。ただし、通り道を塞いだ時にできる二つの部屋が両陣営で別れている場合に限ります。どちらかの部屋に両陣営の駒が混ざっている場合や、片方の部屋に駒が無い場合は、硬直解消は起こりません。</li>
+              <li>F区間によらない発動（硬直解消b）もあります。既に区画を繋ぐ経路がないまま（区画が完全に切り離されている）、両陣営の駒の数に差がない（同数）時は、手番の終わりに硬直解消が起こります。分類の調べる順では、駒が混ざっていない場合の決着（同数は反則負け、差があれば封殺勝ち）が先に判定され、硬直解消bはその決着が起きない場合（両区画が混ざっている場合）に効きます。起こりうるのは5対5・4対4・3対3の時のみで、この時、呼吸点は4つ以上生きています。決着にはならず、硬直解消によって対局が続きます。</li>
+              <li>硬直解消が起こると、外周の呼吸点を結ぶ正方形の通り道（線通路）の上にある壁が、全て取り除かれます。駒の位置・呼吸点・得点は変わらず、消滅した呼吸点は復活しません。</li>
+              <li>勝敗が決まる手番では起こりません。線通路の上に壁が1枚も無い時も起こりません。</li>
+            </ul>
+            <figure class="abilityfig">
+              <img src="assets/kouchoku-kaishou-example.png" alt="硬直解消の見取り図。呼吸点のグループXとグループYがF区間だけで結ばれた状態と、線通路を示す図" />
+              <figcaption>硬直解消の具体例。呼吸点がグループX（3つ）とグループY（2つ）に分かれ、両者を結ぶ通り道がF区間（F1とF2の間の扉）だけになっている状態です。金色の線が線通路で、発動すると線通路上の壁（×印）が全て取り除かれます。発動には、F区間を塞いだ時にできる二つの部屋が両陣営で別れていることも必要です。</figcaption>
+            </figure>
+            <h4>駒の一覧</h4>
+            <table>
+              <tr><th>駒</th><th>色</th><th>能力</th></tr>
+              <tr><td>《強打》（攻撃）</td><td>赤</td><td>基本の移動は1マス。接敵時、相手を四方のいずれかへ最大2マス押し出せる。</td></tr>
+              <tr><td>《八方》（溜撃）</td><td>赤</td><td>基本の移動は1マス。接敵時、相手を四方に加えて斜めにも1マス押し出せる。</td></tr>
+              <tr><td>《縦走》（防御）</td><td>白</td><td>縦2マス・横1マスまで動ける。2マス移動は辺ごとに判定し、1つ目の辺が壁なら進めず、2つ目の辺が壁なら途中の空きマスへの1マス移動として扱う。途中に駒があると飛び越せない。</td></tr>
+              <tr><td>《横走》（重鎧）</td><td>白</td><td>横2マス・縦1マスまで動ける。2マス移動は辺ごとに判定し、1つ目の辺が壁なら進めず、2つ目の辺が壁なら途中の空きマスへの1マス移動として扱う。途中に駒があると飛び越せない。</td></tr>
+              <tr><td>《双壁》（対策）</td><td>黒</td><td>基本の移動は1マス。移動後に壁を一度に0〜2枚置ける。</td></tr>
+              <tr><td>《先壁》（腐蝕）</td><td>黒</td><td>基本の移動は1マス。移動前に壁を0〜1枚置ける。移動後は0〜1枚までで、移動前の分と合わせて合計2枚まで。《双壁》と合成した場合は移動後に0〜2枚置けるが、それでも合計2枚まで。</td></tr>
+              <tr><td>《爆壁》（交換駒）</td><td>—</td><td>基本の駒と同じ動き。固有の性質として、壁のある先へも移動でき、その壁を破壊して進む。壁の向こうに駒がある場合もそのマスへ進め、自軍の駒なら合成し、相手の駒なら接敵として扱い、通常のずらしの規則でずらす（自分の駒のマス自体には止まれず、自分の駒を通り抜けた真っ直ぐ後ろへも置ける。ずらし先は、壊した壁を取り除いた盤面で判定する）。破壊と移動は1回の移動行動として処理する。破壊された壁は復活しない（自動では戻らないという意味であり、壁設置によって新たに壁を作ることを妨げない）。破壊によって開いた扉は通常の開いた扉として扱い、その出番の壁設置で、壁設置の基準位置の四方にその扉が含まれる場合は、そこに新たに壁を作れる。壁の破壊は一般原則として、移動が本来は壁で止まる場面を、壁を破壊して進む処理に置き換えるもので、移動の形を問わない（《縦走》《横走》の直線2マス移動では、途中の辺と先の辺の両方を破壊できる）。《縦走》や《横走》の能力を持つ駒が「爆」の性質を持つ場合、接敵のための接近では、間の2つの辺の壁を破壊できる（両方の辺に壁がある場合は、両方とも破壊する）。直線2マス先の自軍の駒への合成でも、与え手になれる駒が「爆」の性質を持つ場合は同じく破壊できる。ただし横＋爆・縦＋爆のように合成で能力を得た駒は、与え手にはなれない（受け手にはなれる）。「跳」の性質を併せ持つ場合は、縦横の移動では跳び越えが上書きされて消え壁を破壊して進むが、ナイトの動きでは壁を破壊せずそのまま跳ぶ。消滅した呼吸点は復活しないが、活動不能領域のマスは壁の破壊によって活動可能に変えられ、活動可能に戻った領域の駒は次の生存確認で接続が成立すれば生存できる。駒の編集で自分の駒と入れ替える（相手の同じ駒も入れ替わる）。</td></tr>
+              <tr><td>《跳走》（交換駒）</td><td>—</td><td>壁の設置は1枚。跳の性質だけを持つ基本の跳走は、四方1マスの移動ができない（1マス先の味方にも相手にも何もできない。隣接マスへの移動・合成・接敵のいずれもできない）。基本の跳走の移動はナイトの動きだけである（縦2マス・横1マス、または横2マス・縦1マスのL字8方向へ、途中の壁や駒に関係なく跳べる）。ナイトの着地に相手の駒がいる場合は、従来どおり相手の駒をずらせる（ずらし先は、壁がなく駒もない場所への1マスで、壁がある方向には相手の駒を移動できない。ずらし先が1つも無い相手の駒は、着地の対象として選べない）。ナイトの着地に自軍の駒がいる場合は通常の合成判定を行う。活動不能領域へは移動できない。他の駒と合成して別の性質を得た跳走（跳を含む上位駒）と、合成で「跳」の性質を得た駒は、四方1マスの移動が使え、その時は跳躍も使える（通常の移動範囲内であれば、移動先との間に壁があっても、その壁を破壊せずに越えて移動できる。着地の判定は跳躍と同じ）。「爆」の性質を併せ持つ場合は、縦横の移動では跳躍が上書きされて消え、壁を破壊して進む。ナイトの動きでは、「爆」の性質を持っていても壁を破壊せず、そのまま跳ぶ。合成で「跳」の性質を得た駒も、跳び越えとナイトの動きの両方ができる。接敵した時のずらしは通常どおりである。跳走の後ろに壁がなければ、その後ろへ相手の駒を移動させられる。まだ合成されていない跳走が与え手になる場合の合成は特殊で、跳走は移動しない。受け手は、跳走からナイトの動きで届くマスにいる味方に限る（1マス先の味方には与えられない）。与えると、受け手が「跳」を得て、与え手の跳走は移動せず元のマスに留まる（駒数は減らない）。その後の壁設置は通常どおりである。通常の合成との違いは、与え手が受け手のマスへ移動しない点だけである。合成で別の性質を得た跳走は、与え手にはなれない。跳走が受け手になる場合は従来どおりである。駒の編集で自分の駒と入れ替える（相手の同じ駒も入れ替わる）。</td></tr>
+            </table>
+            <p>合成で能力を得た駒を、上位駒・超越駒と呼びます。合成の制限：与えることができるのは、まだ強化されていない駒（属性を受け取ったことも、与えたこともない駒）だけ・一度だけ・元の能力のみで、上位駒・超越駒（合成で能力を得た駒）は与えることができません（《爆壁》の壁破壊と《跳走》の跳躍・ナイトの動きも、それぞれの駒の元の能力として与えられます）。受け取りは2回まで、能力は3つが限度です。《縦走》《横走》が直線2マス先の自軍の駒へ合成する場合は、間のマスに他の駒がなく、間の2つの辺のどちらにも壁がない場合に限り、与え手は受け手へ1マス近づいた間のマスへ移動して、そのマスから属性を与えます。ただし、与え手になれる駒が「爆」の性質を持つ場合はこの限りではなく、間の2つの辺の壁を両方とも破壊して、間のマスへ1マス近づいて合成できます。この爆の例外は壁についてのもので、与え手の条件を変えるものではありません。《横走》に「爆」を合成した駒（横＋爆）や《縦走》に「爆」を合成した駒（縦＋爆）のように、合成で能力を得た駒（合成された側）は、合成する側（与え手）にはなれません（受け手にはなれます）。まだ合成されていない《跳走》が与える場合は特殊で、跳走は移動しません。受け手は、跳走からナイトの動きで届くマスにいる自軍の駒に限ります（1マス先の味方には与えられません）。与えると、受け手が「跳」を得て、与え手の跳走は移動せず元のマスに留まります（駒数は減りません）。その後の壁設置は通常どおりで、通常の合成との違いは、与え手が受け手のマスへ移動しない点だけです。合成で別の性質を得た跳走は、与え手にはなれません。跳走が受け手になる場合は従来どおりです。</p>
+            <p>駒の輪：駒の種類ごとに輪の形が違います（《強打》は二重の輪、《八方》は太線の輪を16分割して八方のみを表示した輪、《縦走》は基本の枠線に上下の突起のある輪、《横走》は基本の枠線に左右の突起のある輪、《双壁》は区切りの輪、《先壁》は細い輪、《爆壁》は枠線なし（輪なし）、《跳走》は波線の輪）。合成すると、与えた駒の輪が内側に重なって現れるため、輪の重なり方でその駒が持つ能力が分かります。</p>
+            <button type="button" class="details-close-btn" onclick="this.closest('details').open = false;">閉じる</button>
+          </div>
+          </details>
+
+          <details>
+          <summary>クレジット</summary>
+          <div class="body">
+            <p>制作：天乱武装 × Muse</p>
+            <h4>BGM（OpenGameArt.org / CC0）</h4>
+            <p>通常：Stop For A Moment — vitalezzz、Rhythm Garden — congusbongus、Second Cruise — congusbongus、Glitch Stairs — Fupi、Neon sign Circuit — MintoDog、Hyper Ultra-Racing — cynicmusic、Hyperflight Racing — cynicmusic、Midnight Drive — congusbongus、JRPG Epic Rock Battle Theme #1 — HydroGene、Battle RPG Theme — Cleyton Kauffman、The World Is Ours — Zane Little Music／有利：Black Diamond — Joth、Neon sign Circuit (Climax) — MintoDog、Espelhar — Fupi、QaziJamJam — Emma_MA／不利：Dark Forces — Pro Sensory、Cosmic Creature — vitalezzz、Warp Drive — vitalezzz、Cynic Battle Loop — Alex Smith、Intense Fight — Pro Sensory、Medieval: Battle — RandomMind／終了：Second Cruise — congusbongus</p>
+          </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="boardbox">
+        <div class="board" id="board">
+          <div class="grid" id="grid"></div>
+          <div id="wallLayer"></div>
+          <div class="edgetargets" id="edgeLayer" style="display:none"></div>
+          <div class="release-popup" id="releasePopup">硬直解消</div>
+        </div>
+      </div>
+
+      <div class="actions" id="actionBar"></div>
+
+      <div class="infopanel" id="pieceInfo" style="display:none"></div>
+
+      <div class="logbox" id="logBox" aria-live="polite"></div>
+
+    </div>
+
+    <audio id="bgm" src="assets/bgm-normal01.mp3" preload="none"></audio>
+    <script>
+      "use strict";
+      /* ============================================================
+         エンジン
+         piece = [side, base, attrsMask, gave, givenMask]
+         state = { pieces: Map(cell->piece), walls: BigInt(84bit),
+                   vents: BigInt(49bit), t0, t1, turn }
+         ============================================================ */
+      const N = 7;
+      const NAMES = ["攻撃", "溜撃", "防御", "重鎧", "対策", "腐蝕", "爆壁", "跳走"];
+      const NICK = ["強打", "八方", "縦走", "横走", "双壁", "先壁", "爆壁", "跳走"];
+      const ATK = 0, CHG = 1, DEF = 2, ARM = 3, CNT = 4, COR = 5;
+      const BOMB = 6, JUMP = 7; // 交換駒の base。固有の性質は「元の属性」として attrs のビット 6/7 に付き、合成で他の駒へも与えられる
+      const CENTER = 24;
+      const VENT_CELLS = [8, 12, 24, 36, 40]; // (2,2)(2,6)(4,4)(6,2)(6,6)
+      const VENT_SET = new Set(VENT_CELLS);
+      const VENT_MASK0 = VENT_CELLS.reduce((m, v) => m | (1n << BigInt(v)), 0n);
+      function edgeIdx(a, b) {
+        const r = (a / N) | 0, c = a % N;
+        if (b === a + 1) return r * 6 + c;
+        return 42 + r * N + c; // b === a + N
+      }
+      const EBIT = []; for (let i = 0; i < 84; i++) EBIT.push(1n << BigInt(i));
+      const wallHas = (walls, e) => (walls & EBIT[e]) !== 0n;
+      const ventHas = (vents, cell) => (vents & (1n << BigInt(cell))) !== 0n;
+
+      const NB = [], LONG2 = [], DIAG2 = [], MANH = [], KNIGHT = [];
+      for (let cell = 0; cell < 49; cell++) {
+        const r = (cell / N) | 0, c = cell % N, lst = [];
+        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N) {
+            const t = nr * N + nc;
+            lst.push([t, edgeIdx(Math.min(cell, t), Math.max(cell, t))]);
+          }
+        }
+        NB.push(lst);
+        const l2 = [];
+        for (const [dr, dc, ax] of [[1, 0, "v"], [-1, 0, "v"], [0, 1, "h"], [0, -1, "h"]]) {
+          const r2 = r + 2 * dr, c2 = c + 2 * dc;
+          if (r2 >= 0 && r2 < N && c2 >= 0 && c2 < N) {
+            const m = (r + dr) * N + (c + dc), d = r2 * N + c2;
+            l2.push([m, edgeIdx(Math.min(cell, m), Math.max(cell, m)), edgeIdx(Math.min(m, d), Math.max(m, d)), d, ax]);
+          }
+        }
+        LONG2.push(l2);
+        const dg = [];
+        for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N) {
+            const t = nr * N + nc, va = (r + dr) * N + c, vb = r * N + (c + dc);
+            dg.push([t,
+              edgeIdx(Math.min(cell, va), Math.max(cell, va)), edgeIdx(Math.min(va, t), Math.max(va, t)),
+              edgeIdx(Math.min(cell, vb), Math.max(cell, vb)), edgeIdx(Math.min(vb, t), Math.max(vb, t)),
+              va, vb]);
+          }
+        }
+        DIAG2.push(dg);
+        // ナイトの着地マス (ver.3.9/3.11《跳走》): 縦2マス・横1マス、
+        // または横2マス・縦1マスのL字8方向。途中の壁や駒は関係ない。
+        const kn = [];
+        for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < N && nc >= 0 && nc < N) kn.push(nr * N + nc);
+        }
+        KNIGHT.push(kn);
+      }
+      // a から b がナイトの動き (L字) の関係にあるかどうか。
+      function isKnightMove(a, b) {
+        if (a === null || a === undefined || b === null || b === undefined) return false;
+        return KNIGHT[a].includes(b);
+      }
+      for (let a = 0; a < 49; a++) {
+        MANH.push([]);
+        for (let b = 0; b < 49; b++)
+          MANH[a].push(Math.abs(((a / N) | 0) - ((b / N) | 0)) + Math.abs((a % N) - (b % N)));
+      }
+      const ALL_EDGES = [];
+      for (let a = 0; a < 49; a++) for (const [b, e] of NB[a]) if (a < b) ALL_EDGES.push([a, b, e]);
+
+      function components(walls, vents) {
+        const comp = new Array(49).fill(-1), sizes = [], vc = [];
+        for (let s = 0; s < 49; s++) {
+          if (comp[s] >= 0) continue;
+          const ci = sizes.length, stack = [s];
+          comp[s] = ci; let cnt = 0;
+          while (stack.length) {
+            const cur = stack.pop(); cnt++;
+            for (const [nb, e] of NB[cur])
+              if (comp[nb] < 0 && !wallHas(walls, e)) { comp[nb] = ci; stack.push(nb); }
+          }
+          sizes.push(cnt); vc.push(0);
+        }
+        for (const v of VENT_CELLS) if (ventHas(vents, v)) vc[comp[v]]++;
+        return { comp, sizes, vc };
+      }
+
+      const mkPiece = (side, base) => [side, base, 1 << base, 0, 0];
+      const pieceName = (p) => {
+        // 合成後の駒名は、基本6種の序列 (攻撃→溜撃→防御→重鎧→対策→
+        // 腐蝕) の後に《爆壁》《跳走》を置く順で、持っている属性を
+        // 「・」で繋ぐ。元の属性も与えられた属性も同じ序列で並ぶ。
+        const o = [];
+        for (let i = 0; i < 8; i++) if ((p[2] >> i) & 1) o.push(NICK[i]);
+        return o.join("・");
+      };
+      const popcnt8 = (m) => { let n = 0; for (let i = 0; i < 8; i++) if ((m >> i) & 1) n++; return n; };
+
+      // 駒の輪の形 (属性ごと)。輪は能力の合成と対応する: 駒が持つ属性の
+      // 数だけ同心の輪が重なり、一番外側がその駒自身の元の属性、内側へ
+      // 合成で与えられた属性の輪が (序列順に) 重なる。
+      //  強打=二重線 / 八方=太線の輪を16分割して八方のみ表示 / 縦走=基本の枠線＋上下の突起 /
+      //  横走=基本の枠線＋左右の突起 /
+      //  双壁=区切りの線 (太さは通常と同じ) / 先壁=細い実線 / 爆壁=枠線なし / 跳走=波線
+      const RING_STYLE = [
+        { w: 2.3, dash: null, dbl: true },         // 0 強打: 二重線
+        { w: 4.6, dash: null, happo: true },       // 1 八方: 太線の輪を16分割し八方のみ表示
+        { w: 2.0, dash: null },                    // 2 縦走: 基本の枠線＋上下の突起
+        { w: 2.0, dash: null },                    // 3 横走: 基本の枠線＋左右の突起
+        { w: 2.0, dash: "13 5" },                  // 4 双壁: 区切りの線 (太さは通常と同じ)
+        { w: 1.8, dash: null },                    // 5 先壁
+        { none: true },                            // 6 爆壁: 枠線なし (輪を描かない)
+        { w: 2.0, wave: true },                    // 7 跳走: 波線
+      ];
+      const RING_R = [45, 38, 31]; // 外側から内側への輪の半径 (能力は最大3つ)
+      function makeRing(p) {
+        const order = [p[1]];
+        for (let i = 0; i < 8; i++) if (i !== p[1] && ((p[2] >> i) & 1)) order.push(i);
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "ring");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("aria-hidden", "true");
+        // 爆壁は枠線なし: 輪を描かず、残りの輪は外側から詰めて重ねる
+        const visible = order.filter((a) => !(RING_STYLE[a] && RING_STYLE[a].none));
+        visible.slice(0, 3).forEach((a, slot) => {
+          const st = RING_STYLE[a], r = RING_R[slot];
+          const mk = (rr) => {
+            if (st.wave) {
+              // 跳走: 半径を正弦波で揺らした波線の輪をパスで描く
+              const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+              const amp = 1.7, waves = 14, steps = 168;
+              let d = "";
+              for (let k = 0; k <= steps; k++) {
+                const th = (k / steps) * Math.PI * 2;
+                const rad = rr + amp * Math.sin(waves * th);
+                d += (k === 0 ? "M" : "L") + (50 + rad * Math.cos(th)).toFixed(2) + " " + (50 + rad * Math.sin(th)).toFixed(2);
+              }
+              path.setAttribute("d", d + "Z");
+              path.setAttribute("stroke-width", String(st.w));
+              path.setAttribute("stroke-linejoin", "round");
+              svg.appendChild(path);
+              return;
+            }
+            const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", String(rr));
+            c.setAttribute("stroke-width", String(st.w));
+            if (st.happo) {
+              // 八方: 太線の丸い輪を円周16等分し、八方向 (45度ごと) の
+              // 8区画だけを表示する (残り8区画は抜く)。1区画の中心が
+              // 八方向に来るよう、ずらし量も合わせる
+              const seg = (2 * Math.PI * rr) / 16, on = seg;
+              c.setAttribute("stroke-dasharray", on.toFixed(2) + " " + on.toFixed(2));
+              c.setAttribute("stroke-dashoffset", (on / 2).toFixed(2));
+            } else if (st.dash) c.setAttribute("stroke-dasharray", st.dash);
+            if (st.cap) c.setAttribute("stroke-linecap", st.cap);
+            svg.appendChild(c);
+          };
+          mk(r);
+          if (st.dbl) mk(r - 3.4); // 二重線は同じ枠内にもう1本
+          // 縦走は輪の上下 (縦)、横走は輪の左右 (横) に突起を出す。
+          // 進める向きと突起の向きを一致させ、形だけでも向きが分かるようにする
+          if (a === 2 || a === 3) {
+            const tick = (x1, y1, x2, y2) => {
+              const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+              ln.setAttribute("x1", String(x1)); ln.setAttribute("y1", String(y1));
+              ln.setAttribute("x2", String(x2)); ln.setAttribute("y2", String(y2));
+              ln.setAttribute("stroke-width", String(st.w + 0.8));
+              ln.setAttribute("stroke-linecap", "round");
+              svg.appendChild(ln);
+            };
+            const inner = st.dbl ? r - 6.2 : r - 3.2, outer = r + 2.8;
+            if (a === 2) { // 縦走: 上と下
+              tick(50, 50 - outer, 50, 50 - inner);
+              tick(50, 50 + inner, 50, 50 + outer);
+            } else { // 横走: 左と右
+              tick(50 - outer, 50, 50 - inner, 50);
+              tick(50 + inner, 50, 50 + outer, 50);
+            }
+          }
+        });
+        return svg;
+      }
+
+      function winnerOf(pieces, t0, t1, just) {
+        const taken = [t0, t1], counts = [0, 0];
+        for (const p of pieces.values()) counts[p[0]]++;
+        // ver.2.12 の同時到達の裁定: 双方が同一の処理によって同時に
+        // 勝利条件 (4点以上、または相手の全滅) へ到達した場合は、
+        // その処理によって確定した双方の得点を比較し、得点の多い
+        // 陣営を勝者とする。同点の場合は、その手番を実行した陣営
+        // (just) の負けとする (手番側を優先しない)。
+        const win = [taken[0] >= 4 || counts[1] === 0, taken[1] >= 4 || counts[0] === 0];
+        if (win[0] && win[1]) {
+          if (taken[0] !== taken[1]) return taken[0] > taken[1] ? 0 : 1;
+          return 1 - just;
+        }
+        if (win[0]) return 0;
+        if (win[1]) return 1;
+        return null;
+      }
+
+      // 移動先候補。基本の1マス移動に付く固有の性質は、駒が持つ
+      // 属性 (attrs) で判定する。《爆壁》の壁破壊と《跳走》の跳躍は
+      // それぞれの駒の「元の属性」であり、合成で与えられた駒も
+      // 同じ性質を持つ (受け手は元の性質に加えて持つ)。
+      // ・爆壁の属性: 壁のある隣接マスへも進める。空きマスだけでなく、
+      //   駒のあるマスへも進める (自軍なら合成、相手なら接敵として
+      //   ずらす。ずらしの扱いは legalActions / enterMovePhase の
+      //   壁越し接敵の処理が担当する)。壁の破壊は applyAction で実際に行う。
+      // ・跳走の属性: 壁のある隣接マスへも進める。移動先に相手の
+      //   駒がいる場合は、その駒をずらせる (正本《跳走》の項)。
+      //   ただし相手の駒のマスは「移動先」としては扱わず、ずらし
+      //   (接敵) として扱うため、ここでは移動先候補に入れない。
+      //   ずらしの生成は contactCells / dispTargets が担当し、
+      //   壁がある方向には相手の駒を移動できない (ずらし先は各
+      //   方向の辺に壁がない場合だけが候補になる)。駒のあるマスへ
+      //   移動先として進めるのは自軍の駒だけであり、通常の合成
+      //   判定を行う。
+      //   ただし行き先が「暗いマス」(壁のない辺で辿れる領域の中に
+      //   残っている呼吸点が1つもないマス) へは、跳躍でも壁のない
+      //   通常の移動でも入れない (ver.2.7。仮に移動しても駒は倒れる
+      //   ため、移動先として選べないのが正しい扱い)。
+      //   暗さは渡された壁・呼吸点の現在の状態から毎回判定する。
+      //   爆壁の属性も併せ持つ駒は、暗いマスへも壁を破壊して
+      //   進めるため、暗いマスの制限は受けない。
+      // ・跳走の属性 (ナイトの動き, ver.3.9/3.11): 縦2マス・横1マス、
+      //   または横2マス・縦1マスのL字8方向へ、途中の壁や駒に
+      //   関係なく跳べる。着地の判定は跳び越えと同じ (空きマスへは
+      //   移動、自軍の駒なら通常の合成判定、相手の駒ならずらす)。
+      //   活動不能領域のマスへは移動できない。ナイトの動きでは、
+      //   爆の性質を併せ持っていても壁は破壊しない (そのまま跳ぶ)
+      //   ため、活動不能領域の制限は爆の有無によらず受ける。
+      //   縦横の移動では逆に、爆を持つ場合は跳び越えが上書き
+      //   されて消え、壁を破壊して進む (下の隣接・LONG2 の処理と
+      //   applyAction の壁破壊がその形になっている)。
+      // 合成で得た移動能力 (LONG2) にはどちらの性質も付かない。
+      // 弱体化 (本人の裁定 2026-12-10): 「跳」の性質だけを持つ駒
+      // (基本の跳走。合成で他の性質を得ていない駒) は、四方1マスの
+      // 移動ができない。1マス先の味方にも相手にも何もできない
+      // (隣接マスへの移動・合成・接敵のいずれも対象にならない)。
+      // 移動はナイトの動きだけである。他の駒と合成して別の性質を
+      // 得た駒 (跳を含む上位駒) と、合成で「跳」の性質を得た他の
+      // 駒は、四方1マスの移動が使え、その時は跳躍も使える。
+      // ずらしの仕組み自体は従来どおりで、ナイトの着地で相手の駒を
+      // ずらす場合のずらし先も従来どおり (壁がなく駒もない場所へ
+      // 1マス)。ずらし先が1つも無い相手の駒は、ナイトの着地の対象
+      // として選べない (legalActions / enterMovePhase が対象から
+      // 外す。従来からの扱いを本裁定で明示)。
+      function isPureJump(p) {
+        return ((p[2] >> JUMP) & 1) === 1 && popcnt8(p[2]) === 1;
+      }
+      function moveDests(walls, pieces, src, p, vents) {
+        const attrs = p[2];
+        const hasBomb = ((attrs >> BOMB) & 1) === 1;
+        const hasJump = ((attrs >> JUMP) & 1) === 1;
+        const pureJump = isPureJump(p);
+        const dests = [src];
+        let darkSet = null;
+        if (hasJump && !hasBomb) {
+          const { comp, vc } = components(walls, vents);
+          darkSet = new Set();
+          for (let cell = 0; cell < 49; cell++) if (vc[comp[cell]] === 0) darkSet.add(cell);
+        }
+        const isDark = (cell) => darkSet !== null && darkSet.has(cell);
+        // 基本の跳走 (pureJump) は四方1マスの移動を使えないため、
+        // 隣接マスの走査そのものを行わない (移動・合成・接敵の
+        // いずれの候補にも隣接マスは入らない)。その場の待機 (src)
+        // と、下のナイトの動きだけが残る。
+        for (const [nb, e] of pureJump ? [] : NB[src]) {
+          if (!wallHas(walls, e)) {
+            // 跳走の属性を持つ駒は暗いマスへは壁のない通常の移動でも入れない (ver.2.7)
+            if (isDark(nb)) continue;
+            dests.push(nb); continue;
+          }
+          if (pieces.has(nb)) {
+            // 駒のあるマスには原則として壁を越えて入れない。ただし
+            // 爆壁の属性は、壁を破壊してそのマスへ進むため、駒のある
+            // 先も移動先候補にする (自軍なら合成、相手なら接敵として
+            // ずらす)。跳走の属性は、壁を壊さずに越えて進めるのは
+            // 自軍の駒のいる先までで、通常の合成判定を行う (暗い
+            // マスへは入れない)。相手の駒のいる先は移動先候補には
+            // せず、ずらしとして別に扱う (ずらした後、自駒は相手の
+            // 駒があった位置にいる。第6節「相駒ずらし」の共通の扱い)。
+            if (hasBomb) dests.push(nb);
+            else if (hasJump && !isDark(nb) && pieces.get(nb)[0] === p[0]) dests.push(nb);
+            continue;
+          }
+          if (hasBomb) dests.push(nb);
+          else if (hasJump && !isDark(nb)) dests.push(nb);
+        }
+        for (const [mid, b1, b2, d2, ax] of LONG2[src]) {
+          if (ax === "v" && !((attrs >> DEF) & 1)) continue;
+          if (ax === "h" && !((attrs >> ARM) & 1)) continue;
+          // ver.2.7 の2マス移動の辺ごとの規定:
+          // ・1つ目の辺が壁なら移動不可 (途中のマスも上の四方移動で
+          //   候補にならない)。
+          // ・2つ目の辺が壁なら、途中のマスが空いていれば1マス移動
+          //   として扱う (途中のマスは上の四方移動で候補に入る)。
+          // ・途中に自軍駒なら合成判定で止まる (四方移動の候補として
+          //   処理される)。途中に相手駒なら通過もその先へも進めない。
+          //   2マス先の相手駒は移動先にはならず、白駒の接近
+          //   (1マス近づいて隣接してからずらす) として
+          //   legalActions / enterMovePhase が別に扱う。
+          // ・例外 (ver.3.8 の一般原則): 《爆壁》の属性も併せ持つ駒は、
+          //   移動が本来は壁で止まるのを壁を破壊する処理に置き換える
+          //   ため、途中の辺・目的地の辺の壁を破壊して進める
+          //   (両方の辺に壁がある場合は両方とも破壊する)。
+          if (pieces.has(mid)) continue; // 途中の駒は飛び越せない
+          if ((wallHas(walls, b1) || wallHas(walls, b2)) && !hasBomb) continue;
+          dests.push(d2);
+        }
+        if (hasJump) {
+          // ナイトの動き: 途中の壁や駒に関係なく跳べるため、着地マスは
+          // 無条件に候補へ入れる (自軍・相手・空きの切り分けは呼び出し
+          // 側が行う)。ただし活動不能領域のマスへは移動できない。
+          // ナイトでは爆を持っていても壁を破壊しないので、この制限は
+          // 爆の有無によらず、現在の壁・呼吸点から判定する。
+          const { comp, vc } = components(walls, vents);
+          for (const k of KNIGHT[src])
+            if (vc[comp[k]] !== 0) dests.push(k);
+        }
+        return dests;
+      }
+
+      // 《爆壁》が src から dest へ壁を越えて進む場合に、その壁を
+      // 取り除いた後の壁集合を返す。爆壁でない駒、壁のない辺では
+      // そのまま返す。壁越し接敵のずらし先は、壁が壊れた後の盤面で判定する
+      // (壊れた側 = 通ってきた側のマスもずらし先になり得るため)。
+      function wallsAfterBombCross(walls, src, dest, attrs) {
+        if (!attrs || !((attrs >> BOMB) & 1)) return walls;
+        for (const [nb, e] of NB[src])
+          if (nb === dest && wallHas(walls, e)) return walls & ~EBIT[e];
+        return walls;
+      }
+      // 《爆壁》の属性を持つ駒が src から dest へ進む移動全体について、
+      // 破壊を適用した後の壁集合を返す (ver.3.8 の一般原則と ver.3.10)。
+      // ・隣接マスへの移動では、越えた辺の壁を取り除く。
+      // ・縦走・横走の直線2マス移動では、途中の辺と目的地の辺の
+      //   両方に壁があれば、1回の移動で両方とも破壊して進むため、
+      //   両方の辺を取り除く。
+      // ・直線2マス先への合成 (disp === -2) でも、与え手が「爆」の
+      //   性質を持つ場合は間の2つの辺の壁を両方とも破壊する
+      //   (ver.3.12)。与え手が実際に進むのは間のマスまでだが、
+      //   破壊の対象は受け手までの2辺である。呼び出し側は合成でも
+      //   dest (受け手のマス) を渡してこの関数を使う。
+      // 壁設置の候補は、この破壊後の状態を基準に作る。破壊によって
+      // 開いた扉は通常の開いた扉として扱い、壁設置の基準位置の
+      // 四方に含まれれば、その出番の壁設置で新たに壁を作れる
+      // (「破壊された壁は復活しない」とは、自動では戻らない意味)。
+      // ナイトの着地 (跳の性質) は隣接マスでも直線2マス先でもないため、
+      // ここではどの辺も対象にならず、爆を持っていても壁は壊れない
+      // (ver.3.11: ナイトの動きでは、そのまま跳ぶ)。
+      function wallsAfterBombMove(walls, src, dest, attrs) {
+        if (!attrs || !((attrs >> BOMB) & 1)) return walls;
+        if (dest === null || dest === undefined || dest === src) return walls;
+        let w = wallsAfterBombCross(walls, src, dest, attrs);
+        for (const [, b1, b2, d2, ax] of LONG2[src]) {
+          if (d2 !== dest) continue;
+          if (ax === "v" && !((attrs >> DEF) & 1)) continue;
+          if (ax === "h" && !((attrs >> ARM) & 1)) continue;
+          if (wallHas(walls, b1)) w &= ~EBIT[b1];
+          if (wallHas(walls, b2)) w &= ~EBIT[b2];
+        }
+        return w;
+      }
+      // src と dest の間の辺に壁があるかどうか (隣接マスのみ)。
+      function wallBetween(walls, src, dest) {
+        for (const [nb, e] of NB[src]) if (nb === dest) return wallHas(walls, e);
+        return false;
+      }
+
+      // ver.3.1: 接敵とは、相駒をずらせる状態のことで、ずらしを行う時に
+      // 成立する。隣接しただけでは接敵にならない。全ての駒 (白駒を
+      // 含む) は、開始位置で隣接している相駒を、通常のずらし (移動の
+      // 代わり) でずらせる。通常の駒は移動した手番ではずらせない
+      // (移動先で相駒に隣接しても接敵にならない)。白駒だけの特例で
+      // ある接近 (直線2マス先の相駒へ1マス近づいてからずらす) は、
+      // legalActions / enterMovePhase が別に生成する。
+      // contactCells は「自駒が cell にいる時、そのマスに隣接している
+      // 相駒のマス一覧」を返す。通常の駒のずらし (移動の代わり、
+      // その場で隣接している相駒をずらす) の対象を求めるために使う。
+      // 原則として辺に壁がある相駒とは接していないが、《跳走》の属性を
+      // 持つ駒は例外である: 壁を越えられるため、壁の向こうの相駒とも
+      // 接敵でき、ずらしの対象として選べる (正本《跳走》の項: 移動先に
+      // 相手の駒がいる場合は相手の駒をずらせるが、壁がある方向には
+      // 相手の駒を移動できない。接敵した時のずらしは通常どおり)。
+      // ただし暗いマス (活動不能領域) の相駒は対象にしない
+      // (活動不能領域へは移動できないため)。
+      // 実際にずらせるかどうか (ずらし先があるか) は dispTargets で判定し、
+      // ずらし先が無い相駒には接敵行為は出来ない。
+      // 弱体化 (2026-12-10): 基本の跳走 (「跳」の性質だけを持つ駒) は
+      // 1マス先の相手に何もできないため、隣接する相駒は壁の有無に
+      // かかわらず接敵の対象にならない (空の一覧を返す)。合成して
+      // 別の性質を得た跳走や、合成で「跳」を得た他の駒は従来どおり
+      // (壁の向こうの相駒とも接敵できる)。ナイトの着地でのずらしは
+      // この関数の対象ではなく、legalActions / enterMovePhase の
+      // ナイト分岐が従来どおり生成する (ずらし先が無い相手の駒は
+      // そちらでも対象に選べない)。
+      function contactCells(walls, pieces, cell, p, vents) {
+        const side = p[0], out = [];
+        if (isPureJump(p)) return out;
+        const hasJump = ((p[2] >> JUMP) & 1) === 1;
+        const hasBomb = ((p[2] >> BOMB) & 1) === 1;
+        let darkSet = null;
+        if (hasJump && !hasBomb && vents) {
+          const { comp, vc } = components(walls, vents);
+          darkSet = new Set();
+          for (let c = 0; c < 49; c++) if (vc[comp[c]] === 0) darkSet.add(c);
+        }
+        for (const [nb, e] of NB[cell]) {
+          const q = pieces.get(nb);
+          if (!q || q[0] === side) continue;
+          if (!wallHas(walls, e)) { out.push(nb); continue; }
+          // 壁の向こうの相駒: 跳走の属性を持つ駒だけが接敵できる
+          if (hasJump && !(darkSet && darkSet.has(nb))) out.push(nb);
+        }
+        return out;
+      }
+
+      // 白駒が相駒へ接敵する時の接敵位置P (参照マス) を返す。
+      // 相駒が開始位置に隣接していれば開始位置 (通常のずらし)、
+      // 軸方向の直線2マス先にいれば間のマス (接近)。それ以外は null。
+      function entryRefCell(src, opp) {
+        for (const [nb] of NB[src]) if (nb === opp) return src;
+        for (const [m, , , d] of LONG2[src]) if (d === opp) return m;
+        return null;
+      }
+
+      // 合成の受け手が、与え手から直線2マス先 (LONG2) にいる場合に、
+      // 与え手が受け手へ1マス近づく先 (間のマス) を返す。それ以外
+      // (隣接する受け手など) は null で、与え手は元のマスに留まる。
+      // 《縦走》《横走》の2マス移動は「通常の1マス移動＋追加移動」の
+      // 流れであり、2マス先の自軍駒を選んだ時点でも、与え手はまず
+      // 1マス分だけ受け手の方へ進まなければならない (例: 縦走が
+      // 2マス下の《跳走》を選んだら、縦走は1マス下へ降りる)。
+      // 間のマスは LONG2 の成立条件により空きで辺も開いている。
+      function synthMidCell(src, dest) {
+        if (src === null || src === undefined || dest === null || dest === undefined || src === dest) return null;
+        for (const [m, , , d] of LONG2[src]) if (d === dest) return m;
+        return null;
+      }
+
+
+      // 分断判定: 開いた辺でつながる領域 (components) のうち、
+      // 両軍の駒が共存している領域が1つもなければ分断が成立している。
+      // 両軍とも1駒以上残っていることが前提 (全滅は通常の勝敗で判定済み)。
+      function isSeparated(pieces, walls, vents) {
+        const { comp } = components(walls, vents);
+        const maskByComp = new Map();
+        const counts = [0, 0];
+        for (const [cell, p] of pieces) {
+          counts[p[0]]++;
+          const ci = comp[cell];
+          const m = (maskByComp.get(ci) || 0) | (1 << p[0]);
+          if (m === 3) return false; // 両軍が共存する領域がある
+          maskByComp.set(ci, m);
+        }
+        return counts[0] > 0 && counts[1] > 0;
+      }
+
+      // 封殺勝ち判定 (ver.3.20 分類の三): 開いた辺でつながる領域
+      // (components) のうち、片方だけが混合の時に見る。単独側 (S) の
+      // 空間と混合の空間が共存し、相手の駒は全て混合側にあることが前提。
+      // 次のいずれかなら、無条件で数が多い側 (S) の封殺勝ち (混合側の
+      // 陣営は駒が減ることはあっても増えず、逆転はできないため)。
+      // ・単独側が5で、混合側が相手4つと自軍1つ、または相手3つと自軍1つ
+      // ・単独側が4で、混合側が相手3つと自軍2つ、または相手3つと自軍1つ
+      // (厳密には《爆壁》があれば分からない、と注記した上で判定する。)
+      // 混合の空間が1つもない場合は分類の一 (混ざっていない二つの区画)
+      // の領域であり、この判定とは排他になる。
+      // 戻り値: { winner, pure, opp } または null。
+      function sealWinner(pieces, walls, vents) {
+        const { comp } = components(walls, vents);
+        const byComp = new Map(); // ci -> [count0, count1]
+        const totals = [0, 0];
+        for (const [cell, p] of pieces) {
+          totals[p[0]]++;
+          const ci = comp[cell];
+          let c = byComp.get(ci);
+          if (!c) { c = [0, 0]; byComp.set(ci, c); }
+          c[p[0]]++;
+        }
+        if (totals[0] === 0 || totals[1] === 0) return null;
+        let hasMixed = false;
+        const pureTotal = [0, 0], inMixed = [[0, 0], [0, 0]];
+        for (const c of byComp.values()) {
+          if (c[0] > 0 && c[1] > 0) {
+            hasMixed = true;
+            inMixed[0][0] += c[0]; inMixed[0][1] += c[1];
+            inMixed[1][0] += c[0]; inMixed[1][1] += c[1];
+          } else if (c[0] > 0) pureTotal[0] += c[0];
+          else if (c[1] > 0) pureTotal[1] += c[1];
+        }
+        if (!hasMixed) return null; // 混合がなければ分類の一の判定に委ねる
+        for (const s of [0, 1]) {
+          const pure = pureTotal[s];
+          const opp = inMixed[s][1 - s]; // 混合側の相手の駒
+          const own = inMixed[s][s];     // 混合側の自軍 (S) の駒
+          // 相手の駒が全て混合側にあること (相手側の単独空間がないこと)。
+          if (pureTotal[1 - s] !== 0) continue;
+          if (opp !== totals[1 - s]) continue;
+          if ((pure === 5 && own === 1 && (opp === 4 || opp === 3)) ||
+              (pure === 4 && opp === 3 && (own === 2 || own === 1)))
+            return { winner: s, pure, opp };
+        }
+        return null;
+      }
+
+      // 通常の駒のずらし (移動の代わり、その場で隣接している相駒を
+      // ずらす) のずらし先候補。相駒の位置 (oppCell) から計算する。
+      // pieces は自駒が開始位置 (moverCell) にいる配置として渡す。
+      // moverCell は oppCell に隣接している前提。
+      // (白駒の接近のずらしは entryDispTargets が担当する)
+      // ・基本: 相駒から見て移動可能な四方 (盤内・辺に壁なし・空き)。
+      //   自分のマスの方向は、自分のマスを通り抜けた真っ直ぐ後ろの
+      //   空きマスだけが候補 (自駒のマス自体には止まれない。
+      //   他の駒は通り抜けられない)。
+      // ・強打: 自分の駒のある方向を除く3方へ1マスでも2マスでも
+      //   (2マス目は1マス目が空いていて辺に壁がない場合のみ)。
+      //   自分の後ろ方向も、自分の後ろとその更に先の2マス目まで。
+      // ・八方: 斜め1マスも可 (角の経路が駒のあるマスを通る場合は
+      //   その経路では開かない。自駒のマスも含む)。加えて自駒の
+      //   マスから見た斜め後ろ (R1 の左右) にも置ける (可否は
+      //   R1 を通る経路だけで決まる)。
+      // 候補が1つも無い相駒には接敵行為は出来ない。
+      function dispTargets(pieces, walls, moverCell, oppCell, attrs) {
+        const out = [];
+        const orr = (oppCell / N) | 0, occ = oppCell % N;
+        const mr = (moverCell / N) | 0, mc = moverCell % N;
+        const mdr = mr - orr, mdc = mc - occ; // 相駒 -> 自駒 の方向 (単位)
+        const isAtk = (attrs >> ATK) & 1, isChg = (attrs >> CHG) & 1;
+        // 自駒との間の辺に壁があれば原則として接していない (通り抜けも
+        // 出来ない)。ただし《跳走》の属性を持つ自駒は壁を越えて接敵
+        // できるため、その間の壁は通り抜けを妨げない。正本 ver.2.14
+        // 第3部《跳走》: 「跳走の後ろに壁がなければ、その後ろへ相手の
+        // 駒を移動させられる」— 後ろへのずらし先を決めるのは、跳走と
+        // 相駒の間の壁ではなく、跳走の後ろの辺の壁だけである (その
+        // 辺の判定は下の分岐で別に行う)。
+        const towardWalled = !((attrs >> JUMP) & 1) && (Math.abs(mdr) + Math.abs(mdc) === 1) &&
+          wallHas(walls, edgeIdx(Math.min(oppCell, moverCell), Math.max(oppCell, moverCell)));
+        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const toward = (dr === mdr && dc === mdc);
+          if (toward) {
+            if (towardWalled) continue;
+            // 自駒のマスを通り抜けた真っ直ぐ後ろが候補
+            const br = mr + dr, bc = mc + dc;
+            if (br < 0 || br >= N || bc < 0 || bc >= N) continue;
+            const beyond = br * N + bc;
+            if (wallHas(walls, edgeIdx(Math.min(moverCell, beyond), Math.max(moverCell, beyond)))) continue;
+            if (pieces.has(beyond)) continue;
+            out.push(beyond);
+            if (isAtk) {
+              const fr = br + dr, fc = bc + dc;
+              if (fr < 0 || fr >= N || fc < 0 || fc >= N) continue;
+              const further = fr * N + fc;
+              if (wallHas(walls, edgeIdx(Math.min(beyond, further), Math.max(beyond, further)))) continue;
+              if (pieces.has(further)) continue;
+              out.push(further);
+            }
+            continue;
+          }
+          // 自駒のある方向を除く3方
+          const r1 = orr + dr, c1 = occ + dc;
+          if (r1 < 0 || r1 >= N || c1 < 0 || c1 >= N) continue;
+          const s1 = r1 * N + c1;
+          if (wallHas(walls, edgeIdx(Math.min(oppCell, s1), Math.max(oppCell, s1)))) continue;
+          if (pieces.has(s1)) continue;
+          out.push(s1);
+          if (isAtk) {
+            const r2 = r1 + dr, c2 = c1 + dc;
+            if (r2 < 0 || r2 >= N || c2 < 0 || c2 >= N) continue;
+            const s2 = r2 * N + c2;
+            if (wallHas(walls, edgeIdx(Math.min(s1, s2), Math.max(s1, s2)))) continue;
+            if (pieces.has(s2)) continue;
+            out.push(s2);
+          }
+        }
+        if (isChg) {
+          for (const [t, a1, a2, b1, b2, va, vb] of DIAG2[oppCell]) {
+            if (pieces.has(t)) continue;
+            // 角のマスに駒がいる経路は塞がれる (自駒のマスも含む)
+            const ra = !wallHas(walls, a1) && !wallHas(walls, a2) && !pieces.has(va);
+            const rb = !wallHas(walls, b1) && !wallHas(walls, b2) && !pieces.has(vb);
+            if (ra || rb) out.push(t);
+          }
+          // 自駒のマスから見た斜め後ろ (相駒と反対側の斜め):
+          // 自駒から、相駒と反対方向へ1マス進み、左右へ1マス寄ったマス
+          // (R1 の左右)。可否は R1 を通る経路 (自駒→R1→置き先) の
+          // 壁と駒だけで決まる (本人の裁定 2026-12-09)。R1 を経由
+          // しない側 (自駒の横のマスを通る経路) では開かない。
+          if (Math.abs(mdr) + Math.abs(mdc) === 1 && !towardWalled) {
+            const perps = mdr !== 0 ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];
+            for (const [pr, pc] of perps) {
+              const tr = mr + mdr + pr, tc = mc + mdc + pc;
+              if (tr < 0 || tr >= N || tc < 0 || tc >= N) continue;
+              const t = tr * N + tc;
+              if (pieces.has(t) || out.includes(t)) continue;
+              const cornerA = (mr + mdr) * N + (mc + mdc); // 自駒の真後ろ (R1)
+              const pathA = !pieces.has(cornerA) &&
+                !wallHas(walls, edgeIdx(Math.min(moverCell, cornerA), Math.max(moverCell, cornerA))) &&
+                !wallHas(walls, edgeIdx(Math.min(cornerA, t), Math.max(cornerA, t)));
+              if (pathA) out.push(t);
+            }
+          }
+        }
+        return out;
+      }
+
+      // 白駒 (横走・縦走) の接近のずらし先候補。
+      // 接近のずらしは、通常の駒のずらしと全く同じ規則である:
+      // 自駒はまず相駒に隣接する位置に付く (直線2マス先の相駒なら
+      // 1マス近づいた間のマス = 参照マス)。その状態で、相駒の
+      // ずらし先は相駒から見た四方で、自駒のある方向については
+      // 自駒のマス自体ではなく、その直線上の更に1マス後ろ
+      // (自駒を通り抜けた真っ直ぐ後ろ) が行き先になる。
+      // 《強打》を併せ持てば他の方向は2マス目まで、通り抜け方向は
+      // 更にその先まで。《八方》を併せ持てば斜めも通常のずらしと
+      // 同じ扱いになる。実装は、自駒を参照マスへ置いた配置で
+      // 通常のずらしの dispTargets をそのまま使う。
+      // (隣接する相駒は通常のずらしで扱うため、ここでは使わない)
+      function entryDispTargets(pieces, walls, src, oppCell, attrs) {
+        const ref = entryRefCell(src, oppCell);
+        if (ref === null) return [];
+        const hypo = new Map(pieces);
+        const p = hypo.get(src);
+        hypo.delete(src); hypo.set(ref, p);
+        return dispTargets(hypo, walls, ref, oppCell, attrs);
+      }
+
+      function canSynth(giver, receiver) {
+        // ver.2.12 第7節の合成条件は全ての駒で共通。《爆壁》《跳走》も
+        // 他の駒と同じように合成できる: 与え手は未強化の駒 (受け取った
+        // ことも与えたこともない) だけ、与えるのは一度だけ、与え手は
+        // 性質を失わない。受け手は2回まで (能力は最大3つ)。
+        // 合成された側 (受け手になった駒) は与え手になれない。これは
+        // 横+爆・縦+爆も同じで、下の giver[2] の検査 (元の属性だけを
+        // 持つ駒だけが与え手になれる) がそのまま塞ぐ。「爆」の両辺
+        // 破壊は接近などでは効くが、合成の与え手の条件は変えない。
+        // 《爆壁》の壁破壊と《跳走》の跳躍はそれぞれの駒の「元の属性」
+        // として扱い、与え手の base のビットが受け手の attrs へ移る。
+        if (giver[3]) return false;
+        if (giver[2] !== (1 << giver[1])) return false;
+        if (receiver[3]) return false;
+        if (popcnt8(receiver[2]) >= 3) return false;
+        if ((receiver[2] >> giver[1]) & 1) return false;
+        if ((giver[4] >> receiver[1]) & 1) return false;
+        if ((receiver[4] >> giver[1]) & 1) return false;
+        return true;
+      }
+
+      function wallSubsets(openBits, maxn) {
+        const opts = [0n];
+        if (maxn >= 1) for (const b of openBits) opts.push(EBIT[b]);
+        if (maxn >= 2)
+          for (let i = 0; i < openBits.length; i++)
+            for (let j = i + 1; j < openBits.length; j++)
+              opts.push(EBIT[openBits[i]] | EBIT[openBits[j]]);
+        return opts;
+      }
+
+      // ver.2.12 の呼吸点の消滅の反復: 壁設置後の盤面について呼吸点の
+      // 連結成分を計算し、他の呼吸点を含まない連結成分に属する呼吸点
+      // (孤立した呼吸点) を消滅させ、消滅する呼吸点がなくなるまで
+      // 更新を仮想的に繰り返した後の、最終的に生存する呼吸点の集合を
+      // 返す。消滅した呼吸点のマスは盤面グラフから削除されず、呼吸点
+      // としての機能だけが失われ、マスと開いた扉は残るため、連結成分
+      // は壁だけから計算し直す (components は壁のみで成分を作る)。
+      function survivingVentsAfter(walls, vents) {
+        let cur = vents;
+        for (;;) {
+          const { comp, vc } = components(walls, cur);
+          let nxt = cur, changed = false;
+          for (const v of VENT_CELLS)
+            if (ventHas(cur, v) && vc[comp[v]] < 2) { nxt &= ~(1n << BigInt(v)); changed = true; }
+          cur = nxt;
+          if (!changed) return cur;
+        }
+      }
+
+      // ver.2.12 の反則負けの仮判定: 上記の反復を仮想的に繰り返した
+      // 最終状態で、全ての呼吸点が消滅する場合 (最後の2つの呼吸点が
+      // 分断されて全てのマスが活動不能になる場合を含む。その2つは
+      // それぞれ孤立するため反復の中で共に消滅する) は反則負け。
+      // 実際の盤面状態は変更しない。
+      function isFoulWalls(walls, vents) {
+        return survivingVentsAfter(walls, vents) === 0n;
+      }
+
+      // action = {src, dest, disp, pre(BigInt), wb(BigInt)}
+      //   dest = 自駒の最終位置 (ずらしでは相駒のあったマス、
+      //          合成時は受け手のマス、通常移動では移動先)
+      //   disp = -1: ずらし無し / -2: 合成 (dest は受け手のマス)
+      //          >=0: ずらし (disp = ずらす相駒のマス * 49 + ずらし先)
+      //   壁設置は、ずらしでは自駒の最終位置 (相駒のあったマス)、
+      //   合成時は src、それ以外は dest の四方から選ぶ。
+      // ver.3.1 の合法手の構造:
+      // ・接敵とは、相駒をずらせる状態のことで、ずらしを行う時に成立する。
+      //   隣接しただけでは接敵にならない。
+      // ・全ての駒 (白駒を含む): 移動とずらしは両立しない。ずらし対象は
+      //   開始位置で隣接する相駒だけ (移動の代わり、任意)。移動した駒は
+      //   その手番ではずらせない (移動先で相駒に隣接しても接敵に
+      //   ならない)。ずらす手では自駒の最終位置は相駒のあったマスになる。
+      // ・横走・縦走の能力を持つ駒だけの特例 (接近): 相駒が軸方向の
+      //   直線2マス先にいて、間のマスが空きで、間の2つの辺に壁がない
+      //   場合、その相駒に対して「間のマスへ1マス移動して隣接し、
+      //   通常の駒と同じにずらす」手を生成する (移動とずらしの
+      //   両立)。接近の手自体は必ずずらしを伴うが、それとは別に、
+      //   間のマスへの単独の移動 (ずらし無し・接敵しない通常の
+      //   1マス移動) も通常の移動先として生成する (裁定 2026-12-09:
+      //   白駒であっても、接敵しない単なる1マス移動は可能。純粋な
+      //   白駒でも複合駒でも同じ扱い)。ずらし先は、自駒を間のマスに
+      //   置いた配置で通常の dispTargets を計算する (entryDispTargets)。
+      //   ずらす手では自駒の最終位置は相駒のあったマスになる。
+      // ・被さり (相駒のマス自体へ入る進入) は無い。相駒のマスは、
+      //   接近・合成・《爆壁》の壁越し以外では、どの駒にとっても
+      //   移動先にならない。
+      // ・《爆壁》の壁越し接敵 (壁を破壊して相駒のマスへ進む手) は
+      //   従来どおり: 《爆壁》が立っているマスを接敵位置Pとして
+      //   通常のずらしでずらし、判定は壊した壁を取り除いた盤面で行う。
+      // ・《跳走》のナイトの着地 (ver.3.11): 跳の性質を持つ駒は、L字の
+      //   着地マスも moveDests が候補に入れる。着地が空きマスなら
+      //   通常の移動、自軍の駒なら通常の合成、相手の駒なら上の
+      //   ナイト分岐でずらしの手として生成する (壁は破壊しない)。
+      // ・合成は従来どおり (与え手は動かないので接敵は発生しない)。
+      // ・接敵とずらし先の判定は、先壁を置いた後の盤面で行う。
+      // ・通常のずらしは任意であり、接敵していても「ずらさない」
+      //   手 (通常の移動・待機) が常に存在する。接近だけは例外で、
+      //   選んだら必ずずらす (ずらし先は必ずある)。
+      // ・ずらし先が1つも無い相駒には接敵行為は出来ない。
+      function legalActions(state, side, excludeFoul) {
+        const { pieces, walls } = state;
+        const acts = [];
+        const seen = new Set();
+        const pushAct = (a) => {
+          const key = a.src + "|" + a.dest + "|" + a.disp + "|" + a.pre.toString() + "|" + a.wb.toString();
+          if (seen.has(key)) return;
+          seen.add(key); acts.push(a);
+        };
+        for (const [src, p] of pieces) {
+          if (p[0] !== side) continue;
+          const attrs = p[2];
+          const hasCor = (attrs >> COR) & 1, hasCnt = (attrs >> CNT) & 1;
+          const hasLong = ((attrs >> DEF) & 1) || ((attrs >> ARM) & 1);
+          const hasBomb = ((attrs >> BOMB) & 1) === 1;
+          const hasJump = ((attrs >> JUMP) & 1) === 1;
+          const maxpost = hasCnt ? 2 : 1;
+          const preOpts = [0n];
+          if (hasCor) for (const [, e] of NB[src]) if (!wallHas(walls, e)) preOpts.push(EBIT[e]);
+          for (const pre of preOpts) {
+            const w1 = walls | pre, preN = pre ? 1 : 0;
+            const postMax = hasCor ? Math.min(maxpost, 2 - preN) : maxpost;
+            // 壁設置の候補は、破壊を適用した後の盤面を基準に作る
+            // (ver.3.10)。第2引数 moveDest は、その手の目的地
+            // (合成では受け手のマス) で、爆で壊した辺は
+            // 開いた扉として候補に入る。縦走・横走の2マス移動で
+            // 両方の辺を破壊した場合は、目的地の後ろの辺 (目的地の
+            // 四方に含まれる辺) も候補に入る。直線2マス先への合成で
+            // 爆を持つ場合も、間の2辺とも破壊した盤面を基準にする
+            // (ver.3.12)。
+            const wsubsFor = (cell, moveDest) => {
+              const wEff = moveDest === undefined ? w1 : wallsAfterBombMove(w1, src, moveDest, attrs);
+              return wallSubsets(NB[cell].filter(([, e]) => !wallHas(wEff, e)).map(([, e]) => e), postMax);
+            };
+            // 裁定 (2026-12-09): 白駒であっても、接敵しない単なる
+            // 1マス移動は可能。直線2マス先に相駒がいて接近が成立する
+            // 配置でも、間のマスは通常の移動先として残す (除外しない)。
+            // 接近しての接敵 (間のマスへ進んでからずらす手) は、
+            // 相駒のマスを dest とする手として下の相駒分岐で別に
+            // 生成する。
+            for (const dest of moveDests(w1, pieces, src, p, state.vents)) {
+              const occ = dest !== src ? pieces.get(dest) : undefined;
+              if (occ && occ[0] === side) {
+                if (canSynth(p, occ)) {
+                  // 受け手が直線2マス先なら、与え手は1マス近づいた
+                  // 間のマスへ進んでから与えるため、壁設置の候補は
+                  // その間のマスの四方から取る (applyAction 参照)。
+                  // ただし破壊の判定は受け手のマス (dest) までで
+                  // 行う: 爆を持つ与え手は、間の2つの辺の壁を
+                  // 両方とも破壊して合成できるため (ver.3.12)、
+                  // 破壊後の盤面を基準に候補を作る。
+                  const mid = synthMidCell(src, dest);
+                  for (const wb of wsubsFor(mid !== null ? mid : src, dest)) pushAct({ src, dest, disp: -2, pre, wb });
+                }
+                continue;
+              }
+              if (occ) {
+                // 相駒のマスは移動先にならない。例外は2つだけである:
+                // ・《爆壁》の壁越し接敵: 壁の向こうに相駒がある場合、
+                //   壁を破壊してそのマスへ進み、それが接敵になる
+                //   (壁のない相駒へは入らない。その場合は下の通常の
+                //   ずらしが担当する)。
+                // ・白駒の接近: 軸方向の直線2マス先の相駒に対して、
+                //   間のマスへ1マス移動して隣接し、通常の駒と同じに
+                //   ずらす。接近は必ずずらしを伴うため、ずらし先が
+                //   無ければその接近の手自体が選べない。
+                // 隣接する相駒は、どの駒も通常のずらし (下で生成) で
+                // 扱う。《跳走》の属性を持つ駒が相駒をずらす場合も
+                // 通常のずらしとして扱う (正本《跳走》の項と第6節の
+                // 共通の扱い)。
+                if (hasJump && isKnightMove(src, dest)) {
+                  // ナイトの着地に相手の駒がいる場合 (ver.3.11《跳走》):
+                  // 着地の判定は跳び越えと同じで、相手の駒をずらせる
+                  // が、壁がある方向には相手の駒を移動できない。
+                  // 自駒は隣接していないため、ずらし先は dispTargets
+                  // を自駒が元のマスにいる配置でそのまま使う (自駒の
+                  // ある方向というものがなく、四方の候補だけが残る)。
+                  // ナイトでは爆を持っていても壁を破壊しないため、
+                  // 判定は破壊前の盤面 (w1) で行い、壁設置の候補も
+                  // 破壊なしの盤面から取る (wallsAfterBombMove は
+                  // ナイトの着地では壁を変えない)。
+                  const targets = dispTargets(pieces, w1, src, dest, attrs);
+                  if (!targets.length) continue; // ずらせない相手の駒のマスへは跳べない (本人の裁定 2026-12-10: 壁や他の駒で塞がれてずらし先が1つも無い相手の駒は、ナイトの着地の対象として選べない)
+                  for (const t of targets)
+                    for (const wb of wsubsFor(dest, dest)) pushAct({ src, dest, disp: dest * 49 + t, pre, wb });
+                  continue;
+                }
+                const bombCross = hasBomb && wallBetween(w1, src, dest);
+                if (bombCross) {
+                  if (entryRefCell(src, dest) === null) continue;
+                  // 爆壁の壁越し接敵では、壊した壁を取り除いた盤面で
+                  // ずらし先を判定する。正本第4部《爆壁》のとおり
+                  // 「通常のずらしの規則」でずらすため、相駒は自駒の
+                  // マス自体には止まれず、自駒のマスを通り抜けた
+                  // 真っ直ぐ後ろ (自分の後ろ) が候補になる。判定は
+                  // 壊した壁を取り除いた盤面 (wEntry) で行い、自駒は
+                  // 元のマスにいる配置 (pieces) のまま dispTargets
+                  // に渡す。
+                  const wEntry = wallsAfterBombCross(w1, src, dest, attrs);
+                  const targets = dispTargets(pieces, wEntry, src, dest, attrs);
+                  if (!targets.length) continue; // ずらせない相駒には進めない
+                  for (const t of targets)
+                    for (const wb of wsubsFor(dest, dest)) pushAct({ src, dest, disp: dest * 49 + t, pre, wb });
+                  continue;
+                }
+                if (hasLong) {
+                  const ref = entryRefCell(src, dest);
+                  if (ref === null || ref === src) continue; // 隣接は通常のずらしが担当する
+                  // 接近のずらしは、自駒を間のマス (ref) に置いた
+                  // 配置で通常のずらしの規則で計算する
+                  // (entryDispTargets)。爆で辺を破壊して接近する
+                  // 場合は、破壊後の盤面で判定する。
+                  const targets = entryDispTargets(pieces, wallsAfterBombMove(w1, src, dest, attrs), src, dest, attrs);
+                  if (!targets.length) continue;
+                  for (const t of targets)
+                    for (const wb of wsubsFor(dest, dest)) pushAct({ src, dest, disp: dest * 49 + t, pre, wb });
+                }
+                continue;
+              }
+              // 空きマス (またはその場) への移動。
+              // ver.2.7: 横走・縦走の駒でも、移動先で相駒に隣接した
+              // だけでは接敵にならないため、移動後のずらしは生成しない。
+              for (const wb of wsubsFor(dest, dest)) pushAct({ src, dest, disp: -1, pre, wb });
+            }
+            // 通常のずらし: 開始位置で隣接する相駒だけが対象。
+            // 全ての駒 (白駒を含む) に生成する。自駒の最終位置は
+            // 相駒のあったマス。
+            for (const opp of contactCells(w1, pieces, src, p, state.vents)) {
+              for (const t of dispTargets(pieces, w1, src, opp, attrs))
+                for (const wb of wsubsFor(opp, opp)) pushAct({ src, dest: opp, disp: opp * 49 + t, pre, wb });
+            }
+          }
+        }
+        if (excludeFoul) {
+          const f = acts.filter((a) => !isFoulWalls(actionWalls(state, a), state.vents));
+          if (f.length) return f;
+        }
+        return acts;
+      }
+
+      // 手を打った後の実効の壁 (反則判定用)。《爆壁》が実際に進んだ
+      // 時は、越えた辺のもともとあった壁を取り除いた状態で判定する
+      // (applyAction の壁破壊と同じ条件)。ずらしで相駒のあったマスへ
+      // 進む場合 (disp >= 0) も、実際に進むため同じ扱い。縦走・横走の
+      // 2マス移動では両方の辺を取り除く。合成 (disp === -2) の場合も、
+      // 破壊して進む先への合成として、受け手との間の辺の壁を
+      // 取り除いた状態で判定する。直線2マス先への合成では、与え手が
+      // 実際に進むのは間のマスまでだが、破壊の対象は受け手までの
+      // 間の2つの辺の両方である (ver.3.12)。
+      // 破壊は移動の処理であり、壁設置はその後の処理であるため、
+      // 破壊を適用してから a.wb (新たに作る壁) を重ねる。こうしないと、
+      // 破壊した辺へ新たに作った壁まで消えてしまう (ver.3.10)。
+      function actionWalls(state, a) {
+        const p = state.pieces.get(a.src);
+        let w = state.walls | a.pre;
+        if (p && ((p[2] >> BOMB) & 1) && a.dest !== a.src) {
+          w = wallsAfterBombMove(w, a.src, a.dest, p[2]);
+        }
+        return w | a.wb;
+      }
+
+      function settle(pieces, walls, vents, t0, t1) {
+        // 手番終了時の処理順序: ②呼吸点の接続更新
+        // ③活動不能領域の駒の除去 (①反則負けの仮判定は isFoulWalls が
+        // 最優先で行う)。呼吸点の接続更新は ver.2.12 の反復に従う:
+        // 孤立した呼吸点の消滅を、消滅する呼吸点がなくなるまで繰り返し、
+        // 最終的に生存する呼吸点だけが残る。消滅した呼吸点のマスは
+        // グラフから削除されず、機能だけが失われる。
+        const newVents = survivingVentsAfter(walls, vents);
+        const gone = [];
+        for (const v of VENT_CELLS)
+          if (ventHas(vents, v) && !ventHas(newVents, v)) gone.push(v);
+        // 活動可能な領域は、生存した呼吸点を含む連結成分だけである。
+        const { comp, vc } = components(walls, newVents);
+        // 反則負けが成立した手番 (全ての呼吸点が消滅した場合) では、
+        // 活動不能領域による駒の除去を得点に加算しない。
+        const allVentsGone = newVents === 0n;
+        const captured = [];
+        for (const cell of [...pieces.keys()])
+          if (vc[comp[cell]] === 0) {
+            const p = pieces.get(cell);
+            pieces.delete(cell);
+            captured.push({ cell, piece: p });
+            // ver.2.12 の得点: 活動不能領域で駒が取り除かれたら、その駒の
+            // 持ち主ではない陣営が1点ずつ得る。除去の原因や操作した
+            // 陣営には左右されない (自分の駒が除去されれば相手が得点し、
+            // 相手の駒が除去されれば自分が得点する)。
+            if (!allVentsGone) { if (p[0] === 0) t1++; else t0++; }
+          }
+        return { pieces, vents: newVents, t0, t1, captured, gone };
+      }
+
+      function applyAction(state, side, a) {
+        const pieces = new Map(state.pieces);
+        const p = pieces.get(a.src);
+        if (a.disp === -2) {
+          const r = pieces.get(a.dest);
+          pieces.set(a.dest, [r[0], r[1], r[2] | (1 << p[1]), r[3], r[4] | (1 << p[1])]);
+          // 跳走が与え手になる場合 (本人の裁定 2026-12-10、
+          // 正本 ver.3.14): 跳走は移動しない。受け手は、跳走から
+          // ナイトの動きで届くマスにいる味方に限る (受け手の範囲は
+          // moveDests のナイト候補と canSynth がそのまま決める。
+          // 1マス先の味方には与えられない)。与え手の跳走は元の
+          // マスに留まり、駒数は減らない。通常の合成との違いは、
+          // 与え手が受け手のマスへ移動しない点だけであり、その後の
+          // 壁設置は通常どおり (基準位置は跳走がいるマス)。
+          // そのため与え手の処理は通常の合成と共通でよい:
+          // 受け手が直線2マス先の場合だけ、与え手は元のマスに
+          // 留まらず、受け手へ1マス近づいた間のマスへ進んだ位置で
+          // 与える (縦走が2マス下の駒を選べば、縦走は1マス下へ降りる)。
+          // 跳走の受け手はナイトの先であり直線2マス先ではないため、
+          // synthMidCell は null を返し、跳走は元のマスに留まる。
+          const mid = synthMidCell(a.src, a.dest);
+          const giver = [p[0], p[1], p[2], 1, p[4] | (1 << r[1])];
+          if (mid !== null) { pieces.delete(a.src); pieces.set(mid, giver); }
+          else pieces.set(a.src, giver);
+        } else if (a.disp >= 0) {
+          // ずらし: 相駒がずらし先 (t) へ動き、自駒は
+          // 相駒のあったマス (a.dest === opp) へ移動する。
+          // 通常の駒のずらし (移動の代わり) でも、白駒の接近でも、
+          // 最終位置は同じく相駒のあったマス。
+          const opp = (a.disp / 49) | 0, t = a.disp % 49;
+          const e = pieces.get(opp);
+          pieces.delete(opp); pieces.delete(a.src);
+          pieces.set(t, e); pieces.set(a.dest, p);
+        } else if (a.dest !== a.src) {
+          pieces.delete(a.src); pieces.set(a.dest, p);
+        }
+        // 《爆壁》の壁破壊: 実際に進んだ時に、越えた辺のもともと
+        // あった壁を取り除く。隣接マスへの移動では越えた辺1枚、
+        // 縦走・横走の直線2マス移動では途中の辺と目的地の辺の
+        // 両方 (ver.3.8 の一般原則)。合成 (disp === -2) の場合も、
+        // 破壊して進む先への合成として辺の壁を取り除き、与え手は
+        // 留まる (本人の確定した解釈 2026-12-08)。直線2マス先への
+        // 合成では、与え手が実際に進むのは間のマスまでだが、爆を
+        // 持つ場合は間の2つの辺の壁を両方とも破壊する (ver.3.12)。
+        // 通常のずらしで進む時は間の辺に壁がない (接敵の条件)
+        // ため破壊は起きないが、爆壁が壁を破壊して相駒のマスへ
+        // 進むずらし (disp >= 0) では、実際にその壁を越えて進む
+        // ため破壊が起きる。
+        // 破壊は移動の処理であり、壁設置 (a.wb) はその後の処理で
+        // あるため、破壊を適用してから a.wb を重ねる。破壊した辺へ
+        // その出番の壁設置で新たに作った壁は消えない (ver.3.10)。
+        // 破壊で領域が繋がっても、消滅した呼吸点は復活しない
+        // (vents は settle で減る一方であり、ここでは戻さない)。
+        let walls2 = state.walls | a.pre;
+        if (a.dest !== a.src && ((p[2] >> BOMB) & 1)) {
+          walls2 = wallsAfterBombMove(walls2, a.src, a.dest, p[2]);
+        }
+        walls2 |= a.wb;
+        const s = settle(pieces, walls2, state.vents, state.t0, state.t1);
+        return {
+          state: { pieces: s.pieces, walls: walls2, vents: s.vents, t0: s.t0, t1: s.t1, turn: 1 - side },
+          captured: s.captured, gone: s.gone,
+        };
+      }
+
+      /* ---------- 硬直解消 (ver.3.5 第2部) ----------
+         線通路: 外周の呼吸点を結ぶ正方形の通り道。次の16マスが
+         この順に環状に隣り合う ((列,行) 表記)。
+         (2,2)→(3,2)→(4,2)→(5,2)→(6,2)→(6,3)→(6,4)→(6,5)→(6,6)
+         →(5,6)→(4,6)→(3,6)→(2,6)→(2,5)→(2,4)→(2,3)→(2,2)
+         LINE_EDGES は、その隣り合う2マスの間の扉16本。 */
+      const LINE_PATH = [8, 9, 10, 11, 12, 19, 26, 33, 40, 39, 38, 37, 36, 29, 22, 15];
+      const LINE_EDGES = LINE_PATH.map((c, i) => {
+        const nx = LINE_PATH[(i + 1) % LINE_PATH.length];
+        return edgeIdx(Math.min(c, nx), Math.max(c, nx));
+      });
+
+      // 追加発動条件 (ver.3.20、硬直解消b): F区間によらない発動。
+      // 既に区画を繋ぐ経路がないまま (区画が完全に切り離されている)、
+      // 両陣営の駒の数に差がない (同数) 時に発動する。分類の調べる順
+      // では一 (混ざっていない場合の決着) が先に判定され、硬直解消bは
+      // その決着が起きない場合 (両区画が混ざっている場合) に効く。
+      // 駒のある区画が2つ以上に分かれ、その全てで両陣営の駒が混ざって
+      // いることが、その形である。起こりうるのは5対5・4対4・3対3の
+      // 時のみで、この時、呼吸点は4つ以上生きている (条件ではなく、
+      // 物理的にそうなるという観察)。効果 (線通路上の壁の全除去) と
+      // 処理順序 (⑦) はF区間の場合と同じ。分類の一 (混ざっていない
+      // 二つの区画) の同数は、ここではなく反則負けで決着する
+      // (ver.3.18 の追加条件 (B) はこの分類に置き換えた)。
+      function mixedEqualRelease(walls, vents, pieces) {
+        if (!pieces || pieces.size === 0) return false;
+        const { comp } = components(walls, vents);
+        const counts = [0, 0];
+        const byComp = new Map(); // ci -> [count0, count1]
+        for (const [cell, p] of pieces) {
+          counts[p[0]]++;
+          const ci = comp[cell];
+          let c = byComp.get(ci);
+          if (!c) { c = [0, 0]; byComp.set(ci, c); }
+          c[p[0]]++;
+        }
+        if (counts[0] === 0 || counts[1] === 0) return false;
+        if (counts[0] !== counts[1]) return false; // 駒の数が同数であること
+        if (byComp.size < 2) return false; // 二つの区画に分かれていること
+        // 駒のある区画が全て混合であること (どちらも混ざっている)。
+        for (const c of byComp.values())
+          if (c[0] === 0 || c[1] === 0) return false;
+        return true;
+      }
+
+      // 硬直解消の発動判定と、発動後の壁を返す内部関数。
+      // 発動条件は次のいずれか: (A) F区間の条件 (下記)、または
+      // (B) 追加条件 mixedEqualRelease (ver.3.20、硬直解消b:
+      // 区画が完全に切り離され、どちらも混合で、駒の数が同数)。
+      // (A) F区間の条件: 生存呼吸点が4つまたは5つで、開いた扉の橋 (壁に
+      // すると連結が2つに分かれる扉) のうち、その橋を除くと生存
+      // 呼吸点が (2,2) または (3,2) に分かれるものが存在すること
+      // (正本のグループ分け: 4つ生存なら2つと2つ、5つ生存なら
+      // 3つと2つ)。加えて ver.3.5 第2部 3.(4): その扉を壁にした
+      // 時にできる二つの部屋 (生存呼吸点を含む2つの連結成分) が
+      // 両陣営で別れていること。各部屋に駒が1つ以上あり、各部屋
+      // の駒は全て一方の陣営のみで、二つの部屋の陣営が互いに
+      // 異なる場合に限る。どちらかの部屋に両陣営の駒が混ざって
+      // いる場合や、片方の部屋に駒が無い場合は、その扉では発動
+      // しない (別の扉で全条件を満たせば発動する)。加えて通路
+      // 条件: 橋となる扉が繋ぐ2マス (F) は通路でなければならず、
+      // その横側の4辺が全て壁であること (盤外へ向かう辺も壁と
+      // 数える)。横側が1辺でも開いている扉では発動しない。条件
+      // を満たし、かつ線通路上の扉に壁が1枚でもある場合に限り、
+      // 線通路上の壁を全て取り除いた壁を返す。それ以外は null。
+      function computeReleaseWalls(walls, vents, pieces) {
+        // (B) 追加条件 (ver.3.20、硬直解消b) を先に判定する。
+        let ok = mixedEqualRelease(walls, vents, pieces);
+        const alive = VENT_CELLS.filter((v) => ventHas(vents, v));
+        if (!ok && alive.length !== 4 && alive.length !== 5) return null;
+        // 通路条件の判定: 横側の辺 (x, y) に壁があるか。隣のマスが
+        // 盤の外になる辺は壁として数える。
+        const sideWall = (x, y) => {
+          if (x < 0 || x >= 49 || y < 0 || y >= 49) return true;
+          const xr = (x / N) | 0, xc = x % N, yr = (y / N) | 0, yc = y % N;
+          if (Math.abs(xr - yr) + Math.abs(xc - yc) !== 1) return true;
+          return wallHas(walls, edgeIdx(Math.min(x, y), Math.max(x, y)));
+        };
+        // (B) で発動が確定している場合は (A) F区間の走査を省く。
+        for (const [a, b, e] of ok ? [] : ALL_EDGES) {
+          if (wallHas(walls, e)) continue;
+          // 通路条件: F (a, b) の横側4辺が全て壁であること
+          const corridor = b === a + 1
+            ? sideWall(a - N, a) && sideWall(a, a + N) && sideWall(b - N, b) && sideWall(b, b + N)
+            : sideWall(a - 1, a) && sideWall(a, a + 1) && sideWall(b - 1, b) && sideWall(b, b + 1);
+          if (!corridor) continue;
+          const { comp } = components(walls | EBIT[e], vents);
+          const counts = new Map();
+          for (const v of alive) {
+            const ci = comp[v];
+            counts.set(ci, (counts.get(ci) || 0) + 1);
+          }
+          if (counts.size !== 2) continue;
+          const cs = [...counts.values()].sort((x, y) => x - y);
+          if (!((cs[0] === 2 && cs[1] === 2) || (cs[0] === 2 && cs[1] === 3))) continue;
+          // 条件 (4): 二つの部屋が両陣営で別れていること
+          if (!pieces) continue;
+          const roomIds = [...counts.keys()];
+          const roomSides = [];
+          let roomsOk = true;
+          for (const rid of roomIds) {
+            let side = -1, cnt = 0;
+            for (const [cell, p] of pieces) {
+              if (comp[cell] !== rid) continue;
+              cnt++;
+              if (side === -1) side = p[0];
+              else if (side !== p[0]) { roomsOk = false; break; }
+            }
+            if (!roomsOk) break;
+            if (cnt === 0) { roomsOk = false; break; }
+            roomSides.push(side);
+          }
+          if (!roomsOk) continue;
+          if (roomSides.length !== 2 || roomSides[0] === roomSides[1]) continue;
+          ok = true; break;
+        }
+        if (!ok) return null;
+        let w2 = walls, any = false;
+        for (const e of LINE_EDGES) if (wallHas(walls, e)) { w2 &= ~EBIT[e]; any = true; }
+        return any ? w2 : null;
+      }
+
+      // 硬直解消を state に適用する。戻り値は {state, released}。
+      // 発動時は線通路上の壁を全て取り除いた新しい state (駒・
+      // 呼吸点・得点・手番は不変) を返す。dangerMask と同じ要領で
+      // キャッシュを持ち、CPU探索で重くならないようにする。
+      // 判定は駒の配置と陣営にも依存する (ver.3.5 条件 (4)) ため、
+      // キャッシュのキーには駒の位置と陣営も含める。
+      const releaseCache = new Map();
+      function applyRelease(state) {
+        const pieceKey = state.pieces
+          ? [...state.pieces.entries()].sort((a, b) => a[0] - b[0]).map(([cell, p]) => cell + ":" + p[0]).join(",")
+          : "";
+        const key = state.walls.toString() + "|" + state.vents.toString() + "|" + pieceKey;
+        let newWalls = releaseCache.get(key);
+        if (newWalls === undefined) {
+          newWalls = computeReleaseWalls(state.walls, state.vents, state.pieces);
+          if (releaseCache.size > 4000) releaseCache.clear();
+          releaseCache.set(key, newWalls);
+        }
+        if (newWalls === null) return { state, released: false };
+        return {
+          state: { pieces: state.pieces, walls: newWalls, vents: state.vents, t0: state.t0, t1: state.t1, turn: state.turn },
+          released: true,
+        };
+      }
+
+      /* ---------- 初期配置 (エンジンと同じ基準) ---------- */
+      function mulberry(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function genWalls(pieces) {
+        // ver.2.12 の初期壁: 敵と隣接する場合はその間の扉に壁を設置する。
+        // 敵との最短経路が2歩の場合は、敵駒同士を結ぶ全ての最短経路に
+        // ついて、その経路上にある2本の扉を壁にする (中間マスが最短
+        // 経路上にある全ての場合を数えるため、複数の最短経路も全て
+        // 対象になる。同じ扉はビットの OR で1枚だけになる)。
+        let walls = 0n;
+        const cells = [...pieces.keys()];
+        for (let i = 0; i < cells.length; i++) {
+          const a = cells[i], sa = pieces.get(a)[0];
+          for (let j = i + 1; j < cells.length; j++) {
+            const b = cells[j];
+            if (pieces.get(b)[0] === sa) continue;
+            const d = MANH[a][b];
+            if (d === 1) walls |= EBIT[edgeIdx(Math.min(a, b), Math.max(a, b))];
+            else if (d === 2)
+              for (const [m] of NB[a])
+                if (MANH[m][b] === 1) {
+                  walls |= EBIT[edgeIdx(Math.min(a, m), Math.max(a, m))];
+                  walls |= EBIT[edgeIdx(Math.min(m, b), Math.max(m, b))];
+                }
+          }
+        }
+        return walls;
+      }
+      function generateBoard(rand) {
+        const all = Array.from({ length: 49 }, (_, i) => i);
+        const sample = (arr, k) => {
+          const c = arr.slice();
+          for (let i = c.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0;[c[i], c[j]] = [c[j], c[i]]; }
+          return c.slice(0, k);
+        };
+        for (let attempt = 0; attempt < 300; attempt++) {
+          let pieces = null;
+          // ver.2.12: 自軍の駒同士は4歩以上離れる。歩数は、壁を設置する
+          // 前の盤面で上下左右への移動を1歩として数えた最短歩数
+          // (マンハッタン距離。斜めは数えない)。4歩以上の条件を満たす
+          // 12駒の完全なランダム抽選は滅多に当たらないため、駒を1つ
+          // ずつ、自軍の既配置の駒と4歩以上離れた空きマスからランダムに
+          // 選んで置く貪欲な抽選で配置を作る (敵との距離には条件を
+          // 付けない。敵との近さは初期壁で処理する)。
+          for (let t = 0; t < 400 && !pieces; t++) {
+            const placedBySide = [[], []], used = new Set();
+            let ok = true;
+            for (const s of [0, 1]) {
+              const cands = sample(all, 49);
+              for (const cd of cands) {
+                if (placedBySide[s].length >= 6) break;
+                if (used.has(cd)) continue;
+                let good = true;
+                for (const o of placedBySide[s]) if (MANH[cd][o] < 4) { good = false; break; }
+                if (!good) continue;
+                placedBySide[s].push(cd); used.add(cd);
+              }
+              if (placedBySide[s].length < 6) { ok = false; break; }
+            }
+            if (ok) {
+              pieces = new Map();
+              placedBySide[0].forEach((cell, i) => pieces.set(cell, mkPiece(0, i)));
+              placedBySide[1].forEach((cell, i) => pieces.set(cell, mkPiece(1, i)));
+            }
+          }
+          if (!pieces) continue;
+          let walls = genWalls(pieces);
+          let success = false;
+          for (let rep = 0; rep < 500; rep++) {
+            const { comp, vc } = components(walls, VENT_MASK0);
+            let bad = -1;
+            for (const cell of pieces.keys()) {
+              const hasOpen = NB[cell].some(([, e]) => !wallHas(walls, e));
+              const ventBad = vc[comp[cell]] === 0;
+              if (!hasOpen || ventBad) { bad = cell; break; }
+            }
+            if (bad < 0) { success = true; break; }
+            const piece = pieces.get(bad); pieces.delete(bad);
+            const cands = all.filter((c) => !pieces.has(c));
+            for (let i = cands.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0;[cands[i], cands[j]] = [cands[j], cands[i]]; }
+            let placed = -1;
+            for (const cd of cands) {
+              let good = true;
+              // 移し先も、自軍の駒と4歩以上離れた空きマスに限る (ver.2.12)
+              for (const [c2, pp] of pieces) if (pp[0] === piece[0] && MANH[cd][c2] < 4) { good = false; break; }
+              if (good) { placed = cd; break; }
+            }
+            if (placed < 0) break;
+            pieces.set(placed, piece);
+            walls = genWalls(pieces);
+          }
+          if (success) return { pieces, walls };
+        }
+        return { pieces, walls: genWalls(pieces) };
+      }
+      function newGameState() {
+        const rand = mulberry((Date.now() ^ ((Math.random() * 1e9) | 0)) >>> 0);
+        const { pieces, walls } = generateBoard(rand);
+        return { pieces, walls, vents: VENT_MASK0, t0: 0, t1: 0, turn: 0 };
+      }
+
+      /* ============================================================
+         CPU
+         ============================================================ */
+      const dangerCache = new Map();
+      function dangerMask(walls, vents) {
+        const key = walls.toString() + "|" + vents.toString();
+        const hit = dangerCache.get(key);
+        if (hit) return hit;
+        // 橋 (bridge) を Tarjan の lowlink で求める
+        const idx = new Array(49).fill(-1), low = new Array(49).fill(0);
+        const bridges = []; // [u, v, edge]
+        let timer = 0;
+        const dfs = (u, parentEdge) => {
+          idx[u] = low[u] = timer++;
+          for (const [v, e] of NB[u]) {
+            if (wallHas(walls, e) || e === parentEdge) continue;
+            if (idx[v] >= 0) { low[u] = Math.min(low[u], idx[v]); continue; }
+            dfs(v, e);
+            low[u] = Math.min(low[u], low[v]);
+            if (low[v] > idx[u]) bridges.push([u, v, e]);
+          }
+        };
+        for (let s = 0; s < 49; s++) if (idx[s] < 0) dfs(s, -1);
+        const totalVents = VENT_CELLS.filter((v) => ventHas(vents, v)).length;
+        const danger = new Uint8Array(49);
+        for (const [u, v, e] of bridges) {
+          const sideCells = [], seen = new Set([u]);
+          const stack = [u];
+          while (stack.length) {
+            const cur = stack.pop(); sideCells.push(cur);
+            for (const [nb, ee] of NB[cur])
+              if (ee !== e && !wallHas(walls, ee) && !seen.has(nb)) { seen.add(nb); stack.push(nb); }
+          }
+          const sv = sideCells.filter((c) => VENT_SET.has(c) && ventHas(vents, c)).length;
+          if (sv <= 1) for (const c of sideCells) danger[c] = 1;
+          if (totalVents - sv <= 1) for (let c = 0; c < 49; c++) if (!seen.has(c)) danger[c] = 1;
+        }
+        if (dangerCache.size > 4000) dangerCache.clear();
+        dangerCache.set(key, danger);
+        return danger;
+      }
+
+      function bfsDist(walls, vents, comp, vc) {
+        const dist = new Array(49).fill(-1), dq = [];
+        for (const v of VENT_CELLS)
+          if (ventHas(vents, v) && vc[comp[v]] >= 2) { dist[v] = 0; dq.push(v); }
+        while (dq.length) {
+          const cur = dq.shift();
+          for (const [nb, e] of NB[cur])
+            if (dist[nb] < 0 && !wallHas(walls, e)) { dist[nb] = dist[cur] + 1; dq.push(nb); }
+        }
+        return dist;
+      }
+
+      function evaluateDesign(state, side, useReach) {
+        const { pieces, walls, vents, t0, t1, turn } = state;
+        if (vents === 0n) { const just = 1 - turn; return just === side ? -99999 : 99999; }
+        const w = winnerOf(pieces, t0, t1, 1 - turn);
+        if (w !== null) return w === side ? 99999 : -99999;
+        const taken = [t0, t1];
+        let score = (taken[side] - taken[1 - side]) * 1000 + (taken[side] ** 2 - taken[1 - side] ** 2) * 150;
+        const { comp, sizes, vc } = components(walls, vents);
+        const dist = bfsDist(walls, vents, comp, vc);
+        const danger = useReach ? dangerMask(walls, vents) : null;
+        // ver.2.7: 呼吸点の数そのものに対する両軍共通の定数加点は設けない
+        for (const [cell, p] of pieces) {
+          const attrs = p[2], d = dist[cell];
+          let m = -3 * (d >= 0 ? d : 10);
+          if (useReach && danger[cell]) m -= 120;
+          const na = popcnt8(attrs);
+          if (na >= 2) m += 25;
+          const hasMove2 = attrs & ((1 << DEF) | (1 << ARM));
+          const hasPush = attrs & ((1 << ATK) | (1 << CHG));
+          const hasWall = attrs & ((1 << CNT) | (1 << COR));
+          if (hasMove2 && hasPush) m += 30;
+          if (hasPush && hasWall) m += 30;
+          if (na >= 3) m += 15;
+          m += 0.4 * sizes[comp[cell]];
+          m -= 1.5 * MANH[cell][CENTER];
+          score += p[0] === side ? m : -m;
+        }
+        return score;
+      }
+
+      /* ---------- ハントモード (本人の裁定 2026-12-09) ----------
+         硬直解消が発動した後は、呼吸点を止める戦略を積極的に使う。
+         呼吸点の合計が3つ以下になれば硬直解消は発生しないため、
+         合計を3つ以下に持ち込む方向へ評価を傾ける。 */
+      function aliveVentCount(vents) {
+        let n = 0;
+        for (const v of VENT_CELLS) if (ventHas(vents, v)) n++;
+        return n;
+      }
+      function newLineWalls(beforeWalls, afterWalls) {
+        let n = 0;
+        for (const e of LINE_EDGES)
+          if (!wallHas(beforeWalls, e) && wallHas(afterWalls, e)) n++;
+        return n;
+      }
+      function evaluateHunt(state, side, useReach, huntActive) {
+        const base = evaluateDesign(state, side, useReach);
+        if (!huntActive) return base;
+        if (Math.abs(base) >= 90000) return base;
+        const n = aliveVentCount(state.vents);
+        if (n < 4) return base;
+        let score = base - 40 * n;
+        const danger = dangerMask(state.walls, state.vents);
+        let net = 0;
+        for (const [cell, p] of state.pieces)
+          if (danger[cell]) net += p[0] !== side ? 1 : -1;
+        let ndv = 0;
+        for (const v of VENT_CELLS)
+          if (ventHas(state.vents, v) && danger[v]) ndv++;
+        if (ndv && net !== 0) score += 40 * ndv * (net > 0 ? 1 : -1);
+        return score;
+      }
+
+      /* ---------- 塞ぎモード (本人の指示 2026-12-09、計測エンジン
+         maze_cpu18.py design_policy_fb6 と同一の数値) ----------
+         互いの駒が動かずに1往復が返ってきたら、壁で部屋を塞ぎに
+         向かう。検出は cpuTurn の手番開始時に行い (G.seal /
+         G.prevPos)、対局中は保持する (ハントと同じ扱い)。
+         塞ぎモード中の評価の変更:
+          (1) 線通路の扉に新しく壁を置く事への減点 (-30点/枚、
+              ハント側の項) は適用しない。
+          (2) 手の直接の結果への加点: 新しく置いた壁のうち、置いた
+              後の盤面で両端のマスが別の連結成分に分かれる壁
+              1枚あたり +60 点 (sealWallBonus)。
+          (3) 局面評価への追加項 (sealTerms):
+              ・相手の駒だけがいる連結成分: 相手駒1つあたり +25 点。
+              ・自分の駒だけがいる連結成分: 自駒1つあたり +15 点。
+              ・塞ぎポスト (開いた扉のうち橋になっている扉の両端の
+                マス) 上にいる自駒1つあたり +20 点。
+              ・自駒のいずれかから最も近い塞ぎポストまでの距離
+                (開いた扉を辿る BFS) 1歩あたり -4 点。 */
+      const SEAL_WALL_SPLIT = 60, SEAL_ISO_OPP = 25, SEAL_SAFE_ROOM = 15,
+        SEAL_ON_POST = 20, SEAL_DIST = 4;
+      const bridgeCache = new Map();
+      function bridgeEdges(walls) {
+        const key = walls.toString();
+        const hit = bridgeCache.get(key);
+        if (hit) return hit;
+        // 橋 (bridge) を Tarjan の lowlink で求める (dangerMask と同じ手法)
+        const idx = new Array(49).fill(-1), low = new Array(49).fill(0);
+        const bridges = []; // [u, v, edge]
+        let timer = 0;
+        const dfs = (u, parentEdge) => {
+          idx[u] = low[u] = timer++;
+          for (const [v, e] of NB[u]) {
+            if (wallHas(walls, e) || e === parentEdge) continue;
+            if (idx[v] >= 0) { low[u] = Math.min(low[u], idx[v]); continue; }
+            dfs(v, e);
+            low[u] = Math.min(low[u], low[v]);
+            if (low[v] > idx[u]) bridges.push([u, v, e]);
+          }
+        };
+        for (let s = 0; s < 49; s++) if (idx[s] < 0) dfs(s, -1);
+        if (bridgeCache.size > 4000) bridgeCache.clear();
+        bridgeCache.set(key, bridges);
+        return bridges;
+      }
+      function minDistToPosts(walls, pieces, side, posts) {
+        // 自駒のいずれかから最も近いポストまでの距離 (開いた扉の BFS)。
+        // 到達不能なら 20、自駒が無ければ null。
+        const dist = new Array(49).fill(-1), dq = [];
+        for (const [cell, p] of pieces)
+          if (p[0] === side) { dist[cell] = 0; dq.push(cell); }
+        if (!dq.length) return null;
+        let head = 0;
+        while (head < dq.length) {
+          const cur = dq[head++];
+          if (posts.has(cur)) return dist[cur];
+          for (const [nb, e] of NB[cur])
+            if (dist[nb] < 0 && !wallHas(walls, e)) { dist[nb] = dist[cur] + 1; dq.push(nb); }
+        }
+        return 20;
+      }
+      function sealTerms(state, side) {
+        const { comp } = components(state.walls, state.vents);
+        let score = 0;
+        const byComp = new Map();
+        for (const [cell, p] of state.pieces) {
+          const ci = comp[cell];
+          let cc = byComp.get(ci);
+          if (!cc) { cc = [0, 0]; byComp.set(ci, cc); }
+          cc[p[0]]++;
+        }
+        for (const cc of byComp.values()) {
+          const own = cc[side], opp = cc[1 - side];
+          if (opp > 0 && own === 0) score += SEAL_ISO_OPP * opp;
+          else if (own > 0 && opp === 0) score += SEAL_SAFE_ROOM * own;
+        }
+        const bridges = bridgeEdges(state.walls);
+        if (bridges.length) {
+          const posts = new Set();
+          for (const [a, b] of bridges) { posts.add(a); posts.add(b); }
+          let onPost = 0;
+          for (const [cell, p] of state.pieces)
+            if (p[0] === side && posts.has(cell)) onPost++;
+          score += SEAL_ON_POST * onPost;
+          const d = minDistToPosts(state.walls, state.pieces, side, posts);
+          if (d !== null) score -= SEAL_DIST * d;
+        }
+        return score;
+      }
+      function evaluateSeal(state, side, useReach, huntActive, sealActive) {
+        const v = evaluateHunt(state, side, useReach, huntActive);
+        if (sealActive && Math.abs(v) < 90000) return v + sealTerms(state, side);
+        return v;
+      }
+      function sealWallBonus(beforeWalls, afterState) {
+        // 新しく置かれた壁のうち、置いた後の盤面で実際に部屋を
+        // 分けた壁 (両端のマスが別の連結成分) の数への加点。
+        const { comp } = components(afterState.walls, afterState.vents);
+        let n = 0;
+        for (const [a, b, e] of ALL_EDGES)
+          if (!wallHas(beforeWalls, e) && wallHas(afterState.walls, e) && comp[a] !== comp[b]) n++;
+        return SEAL_WALL_SPLIT * n;
+      }
+
+      const openDegree = (walls, cell) => NB[cell].reduce((n, [, e]) => n + (wallHas(walls, e) ? 0 : 1), 0);
+
+      function patternFlags(state, side, action, post, captured) {
+        const flags = new Set();
+        if (post.vents !== 0n && winnerOf(post.pieces, post.t0, post.t1, side) === side) return flags;
+        const ownCap = captured.filter((c) => c.piece[0] === side).length;
+        const oppCap = captured.filter((c) => c.piece[0] !== side).length;
+        const { src, dest, disp } = action;
+        const preCellOf = [];
+        const synthMid = disp === -2 ? synthMidCell(src, dest) : null;
+        for (const [cell, p] of post.pieces) {
+          if (p[0] !== side) continue;
+          // 直線2マス先への合成では与え手は間のマスへ進んでいるため、
+          // その駒の手前位置は src に戻して比べる
+          const pc = synthMid !== null && cell === synthMid ? src
+            : (disp !== -2 && cell === dest && src !== dest ? src : cell);
+          preCellOf.push([cell, pc]);
+        }
+        const preDanger = dangerMask(state.walls, state.vents);
+        const postDanger = dangerMask(post.walls, post.vents);
+        for (const [cell, pc] of preCellOf) {
+          if (postDanger[cell] && !preDanger[pc]) {
+            if (oppCap === 0) flags.add(pc === src && cell !== pc ? "B_mover_reach" : "B_wall_reach");
+            break;
+          }
+        }
+        for (const [cell, pc] of preCellOf) {
+          const postD = openDegree(post.walls, cell);
+          if (postD <= 2 && openDegree(state.walls, pc) >= 3 && oppCap === 0) {
+            const isMover = pc === src && cell !== pc;
+            flags.add(isMover ? "C_mover_strangle" : "C_wall_strangle");
+            if (postD <= 1 && !isMover) flags.add("C_wall_deg1");
+          }
+        }
+        return flags;
+      }
+
+      function isMissedCaptureWait(state, side, action) {
+        if (!(action.src === action.dest && action.disp === -1 && action.pre === 0n && action.wb === 0n)) return false;
+        for (const a of legalActions(state, side, true)) {
+          if (a.src === action.src && a.dest === action.dest && a.disp === action.disp && a.pre === action.pre && a.wb === action.wb) continue;
+          const r = applyAction(state, side, a);
+          if (r.captured.some((c) => c.piece[0] !== side)) return true;
+        }
+        return false;
+      }
+
+      function isMoverDeg1(state, side, action, post, captured) {
+        if (post.vents !== 0n && winnerOf(post.pieces, post.t0, post.t1, side) === side) return false;
+        if (captured.some((c) => c.piece[0] !== side)) return false;
+        if (action.disp === -2 || action.dest === action.src) return false;
+        const preD = openDegree(state.walls, action.src);
+        const postD = openDegree(state.walls, action.dest); // 原典どおり手番前の壁で数える
+        return postD <= 1 && preD >= 3;
+      }
+
+      const FORBID = new Set(["B_mover_reach", "B_wall_reach", "C_wall_deg1"]);
+      const BEAM_PRE = 48, BEAM = 15;
+
+      function chooseCpuMove(state, side, rand, huntActive, sealActive) {
+        let acts = legalActions(state, side, true);
+        if (!acts.length) acts = legalActions(state, side, false);
+        const opp = 1 - side;
+        const scoredAll = [];
+        for (const a of acts) {
+          const r = applyAction(state, side, a);
+          if (r.state.vents !== 0n && winnerOf(r.state.pieces, r.state.t0, r.state.t1, side) === side) return a;
+          const flags = patternFlags(state, side, a, r.state, r.captured);
+          let bad = false;
+          for (const f of flags) if (FORBID.has(f)) { bad = true; break; }
+          if (!bad && isMissedCaptureWait(state, side, a)) bad = true;
+          if (!bad && isMoverDeg1(state, side, a, r.state, r.captured)) bad = true;
+          // 探索中の盤面の更新にも⑦硬直解消を含める (正本 第3部):
+          // 反則 (vents が 0) でも通常勝敗 (winnerOf が null でない)
+          // でもない結果は、評価に使う盤面を硬直解消適用後のものに
+          // 差し替える。禁じ手の判定 (patternFlags 等) は従来どおり
+          // 手の直接の結果 (r.state) で行う。
+          let st = r.state;
+          if (st.vents !== 0n && winnerOf(st.pieces, st.t0, st.t1, side) === null)
+            st = applyRelease(st).state;
+          // 塞ぎモード中は線通路への壁設置の減点を適用しない (maze_cpu18 と同一)
+          const lw = huntActive && !sealActive ? newLineWalls(state.walls, r.state.walls) : 0;
+          const swb = sealActive ? sealWallBonus(state.walls, r.state) : 0;
+          scoredAll.push({ a, st, bad, lw, swb });
+        }
+        const kept = scoredAll.filter((x) => !x.bad);
+        const pool = kept.length ? kept : scoredAll;
+        const scored = pool.map((x) => ({ v: evaluateSeal(x.st, side, false, huntActive, sealActive) - 30 * x.lw + x.swb, a: x.a, st: x.st, lw: x.lw, swb: x.swb }));
+        scored.sort((x, y) => y.v - x.v);
+        const beam = scored.slice(0, BEAM_PRE).map((x) => ({ v: evaluateSeal(x.st, side, true, huntActive, sealActive) - 30 * x.lw + x.swb, a: x.a, st: x.st, lw: x.lw, swb: x.swb }));
+        beam.sort((x, y) => y.v - x.v);
+        let best = null, bestVal = null;
+        for (const cand of beam.slice(0, BEAM)) {
+          let oppBestSt = null, oppBestVal = null;
+          for (const oa of legalActions(cand.st, opp, false)) {
+            const r2 = applyAction(cand.st, opp, oa);
+            // 相手の応手の結果にも⑦硬直解消を含める (正本 第3部)
+            let st2 = r2.state;
+            if (st2.vents !== 0n && winnerOf(st2.pieces, st2.t0, st2.t1, opp) === null)
+              st2 = applyRelease(st2).state;
+            const v = evaluateSeal(st2, opp, false, huntActive, sealActive);
+            if (oppBestVal === null || v > oppBestVal) { oppBestVal = v; oppBestSt = st2; }
+          }
+          let val = oppBestSt ? evaluateSeal(oppBestSt, side, true, huntActive, sealActive) : cand.v;
+          val -= 30 * cand.lw;
+          val += cand.swb;
+          val += rand() * 0.01;
+          if (bestVal === null || val > bestVal) { bestVal = val; best = cand.a; }
+        }
+        return best || pool[0].a;
+      }
+
+      /* ---------- 膠着回避: 盤面が動かない時のCPUの集中方針 ----------
+         引き分けの規定は設けない (正本 ver.2.13)。その代わり、
+         膠着はCPU側の問題として扱う: 駒の除去も呼吸点の消滅もない手が
+         STALE_LIMIT 手 (両軍合わせて。10往復分) 続いたら、CPUは自分の
+         駒の中からランダムに1つを注目駒に選び、膠着が解けるまで、その
+         駒で相手の駒を取る事に集中する。注目駒は base で記録し、取られる
+         などして盤上から消えたら選び直す。除去か呼吸点の消滅が起きた
+         時点で通常の思考に戻る (G.stale / G.focusBase の更新は
+         noteProgress が行う)。 */
+      const STALE_LIMIT = 20;
+      function chooseCpuFocusMove(state, side, rand, huntActive, sealActive) {
+        const opp = 1 - side;
+        let focusCell = null, focusBase = null;
+        if (G && G.focusBase !== null && G.focusBase !== undefined) {
+          for (const [cell, p] of state.pieces)
+            if (p[0] === side && p[1] === G.focusBase) { focusCell = cell; focusBase = p[1]; break; }
+        }
+        if (focusCell === null) {
+          const mine = [];
+          for (const [cell, p] of state.pieces) if (p[0] === side) mine.push(cell);
+          if (!mine.length) return null;
+          focusCell = mine[(rand() * mine.length) | 0];
+          focusBase = state.pieces.get(focusCell)[1];
+          if (G) G.focusBase = focusBase;
+        }
+        let acts = legalActions(state, side, true).filter((a) => a.src === focusCell);
+        if (!acts.length) acts = legalActions(state, side, false).filter((a) => a.src === focusCell);
+        if (!acts.length) return null;
+        let best = null, bestVal = null;
+        for (const a of acts) {
+          const r = applyAction(state, side, a);
+          if (r.state.vents !== 0n && winnerOf(r.state.pieces, r.state.t0, r.state.t1, side) === side) return a;
+          // 探索中の盤面の更新にも⑦硬直解消を含める (正本 第3部):
+          // 反則でも通常勝敗でもない結果は、評価に使う盤面を
+          // 硬直解消適用後のものに差し替える。
+          let stR = r.state;
+          if (stR.vents !== 0n && winnerOf(stR.pieces, stR.t0, stR.t1, side) === null)
+            stR = applyRelease(stR).state;
+          // 塞ぎモード中は線通路への壁設置の減点を適用しない (通常思考と同一)
+          const lwF = huntActive && !sealActive ? newLineWalls(state.walls, r.state.walls) : 0;
+          const swbF = sealActive ? sealWallBonus(state.walls, r.state) : 0;
+          let v = evaluateSeal(stR, side, true, huntActive, sealActive) - 30 * lwF + swbF;
+          // 実際に相手の駒を取る手を最優先し、呼吸点を消す手も前進として評価する
+          v += r.captured.filter((c) => c.piece[0] === opp).length * 5000;
+          v += r.gone.length * 400;
+          // 取れない手では、注目駒を最も近い相手の駒へ迫らせる
+          let fpos = null;
+          for (const [cell, p] of stR.pieces)
+            if (p[0] === side && p[1] === focusBase) { fpos = cell; break; }
+          if (fpos !== null) {
+            let dmin = 99;
+            for (const [cell, p] of stR.pieces)
+              if (p[0] === opp) dmin = Math.min(dmin, MANH[fpos][cell]);
+            if (dmin < 99) v -= dmin * 60;
+          }
+          v += rand() * 0.01;
+          if (bestVal === null || v > bestVal) { bestVal = v; best = a; }
+        }
+        return best;
+      }
+
+      /* ============================================================
+         UI
+         ============================================================ */
+      const $ = (id) => document.getElementById(id);
+      const boardEl = $("board");
+      const gridEl = $("grid"), wallLayer = $("wallLayer"), edgeLayer = $("edgeLayer");
+      const actionBar = $("actionBar"), logBox = $("logBox");
+      const pieceInfoEl = $("pieceInfo");
+      const menuRestartBtnEl = $("menuRestartBtn");
+      const turnLabel = $("turnLabel");
+
+      const ATTR_INFO = [
+        { tag: "赤", cls: "red", text: "接敵時、相手を四方へ最大2マス押し出せる" },
+        { tag: "赤", cls: "red", text: "接敵時、相手を四方＋斜めへ1マス押し出せる" },
+        { tag: "白", cls: "white", text: "縦2マス・横1マスまで動ける（途中の駒は飛び越せない）" },
+        { tag: "白", cls: "white", text: "横2マス・縦1マスまで動ける（途中の駒は飛び越せない）" },
+        { tag: "黒", cls: "black", text: "移動後に壁を0〜2枚置ける" },
+        { tag: "黒", cls: "black", text: "移動前に壁を0〜1枚置ける（移動後と合わせて合計2枚まで。《双壁》と合成しても合計2枚まで）" },
+      ];
+      const coord = (cell) => "(" + ((cell % N) + 1) + "," + (((cell / N) | 0) + 1) + ")";
+
+      let G = null;
+      // 駒の編集の編成: 交換駒の base (6=爆壁, 7=跳走) -> 入れ替えた元の
+      // 駒の base (0〜5)、未使用なら null。各交換駒は1つまで。
+      // 編成は対称: プレイヤーが入れ替えた駒は、相手の同じ駒も同じ
+      // 種類に入れ替わる (両軍の編成は常に同じになる)。
+      let formation = { 6: null, 7: null };
+      function applyFormation(state) {
+        for (const sp of [BOMB, JUMP]) {
+          const rb = formation[sp];
+          if (rb === null || rb === undefined) continue;
+          for (const [cell, p] of state.pieces)
+            if (p[1] === rb) state.pieces.set(cell, mkPiece(p[0], sp));
+        }
+      }
+      function resetGame() {
+        const startState = newGameState();
+        applyFormation(startState);
+        G = {
+          state: startState,
+          phase: "select", // select | pre | move | disp | wall | cpu | over
+          sel: null, pre: 0n, dest: null, disp: null,
+          wallSel: new Set(), dests: [], dispList: [],
+          dispOpps: [], dispOpp: null, dispStage: null,
+          entryOpps: [], dispKind: null, pendingFinalDest: null,
+          contacts: [], // 参照マスに隣接する相駒 (判定は先壁を置いた後の盤面)
+          plies: 0, log: [], result: null,
+          stale: 0, focusBase: null, // 膠着の記録 (駒の除去も呼吸点の消滅もない手の連続数と、集中方針の注目駒)
+          hunt: false, prevLineWalls: null, // ハントモードの記録 (硬直解消の痕跡の検出用)
+          seal: false, prevPos: null, // 塞ぎモードの記録 (前回のCPU手番開始時の全駒の位置)
+          cpuRand: mulberry((Date.now() ^ 0x9e3779b9) >>> 0),
+        };
+        bgmNewGame();
+        addLog("対局開始。あなたの先手です。緑があなた、赤がCPUです。");
+        render();
+      }
+      function addLog(text) {
+        G.log.unshift({ n: G.plies, text });
+        if (G.log.length > 30) G.log.pop();
+        logBox.innerHTML = G.log.map((l) => "<div><span class='lt'>" + l.n + "手</span>" + l.text + "</div>").join("");
+        logBox.scrollTop = 0; // 最新の手が先頭に来るので、新規追加時は一番上へ戻す
+      }
+      function moverPiece(state, a) { return state.pieces.get(a.src); }
+      // その手で「爆」の性質により壁が1枚でも破壊されるかどうか
+      // (隣接・直線2マス・接近・合成の全てを wallsAfterBombMove で
+      // 一括判定する。ナイトの着地では壁は壊れないため false になる)。
+      function bombBrokeAnyWall(wallsBefore, a, p) {
+        if (!p || !((p[2] >> BOMB) & 1)) return false;
+        if (a.dest === null || a.dest === undefined || a.dest === a.src) return false;
+        const w = wallsBefore | a.pre;
+        return wallsAfterBombMove(w, a.src, a.dest, p[2]) !== w;
+      }
+      function describeMove(stateBefore, a, captured, gone, who) {
+        const p = moverPiece(stateBefore, a);
+        const nm = "《" + pieceName(p) + "》";
+        let s = who + "：" + nm + " ";
+        if (a.pre) s += "移動前に壁を1枚置き、";
+        if (a.disp === -2) {
+          const r = stateBefore.pieces.get(a.dest);
+          const mid = synthMidCell(a.src, a.dest);
+          if (mid !== null) s += coord(a.src) + "→" + coord(mid) + " へ進み、";
+          s += "《" + pieceName(r) + "》へ能力を与えて合成した。";
+          if (p[1] === JUMP) s += "跳走は移動せず、元のマスに留まった。";
+          if (bombBrokeAnyWall(stateBefore.walls, a, p)) s += "壁を破壊した。";
+        } else if (a.disp >= 0) {
+          const opp = (a.disp / 49) | 0, t = a.disp % 49;
+          const e = stateBefore.pieces.get(opp);
+          s += "《" + pieceName(e) + "》を " + coord(opp) + " から " + coord(t) + " へ押し出し、";
+          if (a.dest !== a.src) s += coord(a.src) + "→" + coord(a.dest) + "（相手のいたマス）へ進んだ。";
+          else s += "相手のいたマスへ進んだ。";
+          if (bombBrokeAnyWall(stateBefore.walls, a, p)) s += "壁を破壊して進んだ。";
+          else if ((p[2] >> JUMP) & 1 && a.dest !== a.src && wallBetween(stateBefore.walls, a.src, a.dest)) s += "壁を跳び越えて進んだ。";
+          else if ((p[2] >> JUMP) & 1 && isKnightMove(a.src, a.dest)) s += "ナイトの動きで跳んで進んだ。";
+        } else if (a.dest !== a.src) {
+          s += coord(a.src) + "→" + coord(a.dest) + " へ移動した。";
+          if (bombBrokeAnyWall(stateBefore.walls, a, p)) s += "壁を破壊して進んだ。";
+          else {
+            for (const [nb, e] of NB[a.src])
+              if (nb === a.dest && wallHas(stateBefore.walls, e)) {
+                if ((p[2] >> JUMP) & 1) s += "壁を跳び越えた。";
+              }
+          }
+          if ((p[2] >> JUMP) & 1 && isKnightMove(a.src, a.dest)) s += "ナイトの動きで跳んだ。";
+        } else {
+          s += "その場で待機した。";
+        }
+        let nw = 0; for (let i = 0; i < 84; i++) if ((a.wb >> BigInt(i)) & 1n) nw++;
+        if (a.disp !== -2 && nw) s += "壁を" + nw + "枚置いた。";
+        if (a.disp === -2 && nw) s += "壁を" + nw + "枚置いた。";
+        if (gone.length) s += "呼吸点が" + gone.length + "つ消滅した。";
+        for (const c of captured)
+          s += (c.piece[0] === 0 ? "あなたの" : "CPUの") + "《" + pieceName(c.piece) + "》が呼吸を失い取り除かれた。";
+        return s;
+      }
+
+      /* ---------- 描画 ---------- */
+      function currentDanger() { return dangerMask(G.state.walls, G.state.vents); }
+      function render() {
+        const st = G.state;
+        // スコア
+        $("scoreMe").textContent = st.t0;
+        $("scoreCpu").textContent = st.t1;
+        let nv = 0; for (const v of VENT_CELLS) if (ventHas(st.vents, v)) nv++;
+        $("scoreVent").textContent = nv;
+        $("turnCount").textContent = G.plies + "手目";
+        turnLabel.textContent = ""; turnLabel.className = "turn me";
+
+        const danger = currentDanger();
+        // 確定前の描画位置: 手が確定するまで G.state は更新されないため、
+        // 移動先が既に決まっているフェイズでは、行動中の駒を元のマスでは
+        // なく決まった移動先 (G.dest) に描く。さもないと、壁候補だけが
+        // 移動後の位置の四方に出て、駒のいないマスの四方に壁が建つように
+        // 見えてしまう。合成 (disp === -2) では原則として駒は元の
+        // マスに残る (壁の起点も従来どおり G.sel) が、受け手が直線
+        // 2マス先の場合だけは、選んだ時点で与え手が受け手へ1マス
+        // 近づいた間のマスに描く (壁の起点もそのマスになる)。
+        // 状態そのものは変えないので、「選び直す」で戻れば表示も
+        // 自然に元に戻る。
+        // 壁フェイズでずらし済みの場合も同種に、押し出された相駒を
+        // ずらし先のマスに描く。
+        // 白駒の接近でずらし先を選ぶ間は、自駒は相駒に隣接したマス
+        // (1マス近づいた間のマス = G.dest の接敵位置P) に描き、
+        // 相駒は自分のマスに描く。通常のずらしでは自駒は元のマス
+        // (接敵位置P) に描かれる。自駒は相駒のマスへは被さらない。
+        const dispPos = new Map(); // 表示マス -> { p, src }
+        {
+          const showMoved = (G.phase === "wall" || G.phase === "disp") &&
+            G.sel !== null && G.dest !== null && G.dest !== undefined &&
+            G.dest !== G.sel && G.disp !== -2;
+          const synthMid = (G.phase === "wall" && G.disp === -2 &&
+            G.sel !== null && G.dest !== null && G.dest !== undefined)
+            ? synthMidCell(G.sel, G.dest) : null;
+          const dispOppCell = (G.phase === "wall" && typeof G.disp === "number" && G.disp >= 0)
+            ? ((G.disp / 49) | 0) : null;
+          const dispTargetCell = dispOppCell !== null ? (G.disp % 49) : null;
+          for (const [cell, p] of st.pieces) {
+            let dc = cell;
+            if (showMoved && cell === G.sel) dc = G.dest;
+            else if (synthMid !== null && cell === G.sel) dc = synthMid;
+            else if (dispTargetCell !== null && cell === dispOppCell) dc = dispTargetCell;
+            dispPos.set(dc, { p, src: cell });
+          }
+        }
+        // 暗いマス: 壁のない辺で辿れる領域の中に、残っている呼吸点が
+        // 1つもない領域のマス。現在の盤面 (壁・呼吸点) から毎回判定する。
+        const boardComp = components(st.walls, st.vents);
+        gridEl.innerHTML = "";
+        for (let cell = 0; cell < 49; cell++) {
+          const d = document.createElement("div");
+          const r = (cell / N) | 0, c = cell % N;
+          d.className = "cell " + ((r + c) % 2 ? "cb" : "ca") + (VENT_SET.has(cell) ? " vent" : "") + (VENT_SET.has(cell) && !ventHas(st.vents, cell) ? " dead" : "") + (boardComp.vc[boardComp.comp[cell]] === 0 ? " dark" : "");
+          if (VENT_SET.has(cell)) { const vm = document.createElement("span"); vm.className = "ventmark"; d.appendChild(vm); }
+          // 移動先候補に駒がある場合 (合成相手の自軍駒・接近や壁越し接敵の対象の相駒) は、
+          // 点が駒の円盤に隠れて見えなくなるため、押し出し先候補と同じく
+          // 駒の外周に光る輪 (onpiece) で示す。《爆壁》が壁の向こうの自軍駒へ
+          // 合成する時や《跳走》が壁を越えた先の自軍駒へ合成する時も、
+          // 対象はこの輪で初めて目に見えるようになる。
+          if (G.dests.includes(cell) && G.phase === "move") { const dd = document.createElement("span"); dd.className = "destdot" + (dispPos.has(cell) ? " onpiece" : ""); d.appendChild(dd); }
+          if (G.dispList.includes(cell) && (G.phase === "disp" || G.phase === "move")) { const dd = document.createElement("span"); dd.className = "destdot" + (dispPos.has(cell) ? " onpiece" : ""); d.appendChild(dd); }
+          const ent = dispPos.get(cell);
+          const p = ent ? ent.p : undefined;
+          if (p) {
+            const b = document.createElement("button");
+            b.className = "piece " + (p[0] === 0 ? "me" : "cpu") + (ent.src === G.sel ? " sel" : "") + (danger[cell] ? " dangerp" : "");
+            b.setAttribute("aria-label", (p[0] === 0 ? "あなたの駒 " : "CPUの駒 ") + pieceName(p));
+            b.appendChild(makeRing(p));
+            const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = NICK[p[1]];
+            b.appendChild(nm);
+            if (popcnt8(p[2]) > 1) {
+              const at = document.createElement("span"); at.className = "attrs";
+              at.textContent = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => (p[2] >> i) & 1).map((i) => NAMES[i][0]).join("");
+              b.appendChild(at);
+            }
+            b.addEventListener("click", () => onCellTap(cell));
+            d.appendChild(b);
+          } else {
+            const b = document.createElement("button");
+            b.className = "cellbtn"; b.setAttribute("aria-label", "マス " + coord(cell));
+            b.addEventListener("click", () => onCellTap(cell));
+            d.appendChild(b);
+          }
+          gridEl.appendChild(d);
+        }
+        // 壁
+        wallLayer.innerHTML = "";
+        const drawWall = (e, cls) => {
+          const bar = document.createElement("div");
+          bar.className = "wallbar " + (cls || "");
+          if (e < 42) { // 縦の壁 (左右の辺): idx = r*6+c → (r,c)-(r,c+1)
+            const r = (e / 6) | 0, c = e % 6;
+            bar.style.left = "calc(" + ((c + 1) * 100 / 7) + "% - 2.5px)";
+            bar.style.top = (r * 100 / 7) + "%";
+            bar.style.width = "5px"; bar.style.height = (100 / 7) + "%";
+          } else {
+            const k = e - 42, r = (k / 7) | 0, c = k % 7;
+            bar.style.top = "calc(" + ((r + 1) * 100 / 7) + "% - 2.5px)";
+            bar.style.left = (c * 100 / 7) + "%";
+            bar.style.height = "5px"; bar.style.width = (100 / 7) + "%";
+          }
+          wallLayer.appendChild(bar);
+        };
+        for (let e = 0; e < 84; e++) if (wallHas(st.walls, e)) drawWall(e, "");
+        if (G.phase === "pre" && G.pre) { for (let e = 0; e < 84; e++) if ((G.pre >> BigInt(e)) & 1n) drawWall(e, "preview"); }
+        if (G.phase === "wall") for (const e of G.wallSel) drawWall(e, "preview");
+        renderEdges();
+        renderActions();
+        renderPieceInfo();
+      }
+
+      function edgeTargetsFor(cell, wallsRef) {
+        return NB[cell].filter(([, e]) => !wallHas(wallsRef, e)).map(([nb, e]) => ({ nb, e }));
+      }
+      function renderEdges() {
+        edgeLayer.innerHTML = "";
+        let targets = [], active = null;
+        // 合成の壁の起点: 原則は与え手の元のマス (G.sel) だが、受け手が
+        // 直線2マス先の場合は与え手が1マス近づいた間のマスが起点になる
+        const wallBase = () => {
+          if (G.disp !== -2) return G.dest;
+          const mid = synthMidCell(G.sel, G.dest);
+          return mid !== null ? mid : G.sel;
+        };
+        if (G.phase === "pre" && G.sel !== null) { targets = edgeTargetsFor(G.sel, G.state.walls); active = "pre"; }
+        if (G.phase === "wall") {
+          const base = wallBase();
+          // 壁設置の候補は、破壊を適用した後の盤面を基準に作る
+          // (ver.3.10)。爆で壊して入ったマスの「入ってきた辺」を
+          // はじめ、破壊によって開いた扉のうち基準位置の四方に
+          // 含まれるものは候補に入る。縦走・横走の2マス移動で
+          // 両方の辺を破壊した場合は、目的地の後ろの辺も入る。
+          // 合成では、隣接する受け手との間の辺が対象で、直線
+          // 2マス先の受け手の場合は間の2辺とも対象になる
+          // (ver.3.12)。基準位置は間のマスのため、2辺目はその
+          // 四方に含まれ、候補に入る。
+          let wEff = G.state.walls | G.pre;
+          const wp = G.state.pieces.get(G.sel);
+          if (wp && ((wp[2] >> BOMB) & 1) && G.dest !== null && G.dest !== undefined && G.dest !== G.sel) {
+            wEff = wallsAfterBombMove(wEff, G.sel, G.dest, wp[2]);
+          }
+          targets = edgeTargetsFor(base, wEff); active = "wall";
+        }
+        if (!targets.length) { edgeLayer.style.display = "none"; return; }
+        edgeLayer.style.display = "block";
+        for (const { nb, e } of targets) {
+          const b = document.createElement("button");
+          b.className = "edget" + (active === "wall" && G.wallSel.has(e) ? " on" : "");
+          const r1 = (Math.min(active === "pre" ? G.sel : wallBase(), nb) / N) | 0;
+          const a = active === "pre" ? G.sel : wallBase();
+          const ar = (a / N) | 0, ac = a % N, br = (nb / N) | 0, bc = nb % N;
+          b.style.left = ((ac + bc + 1) * 100 / 14) + "%";
+          b.style.top = ((ar + br + 1) * 100 / 14) + "%";
+          b.setAttribute("aria-label", "壁の候補");
+          b.addEventListener("click", () => onEdgeTap(e));
+          edgeLayer.appendChild(b);
+        }
+      }
+
+      function renderActions() {
+        actionBar.innerHTML = "";
+        const mk = (label, fn, cls) => {
+          const b = document.createElement("button");
+          b.className = "btn " + (cls || ""); b.textContent = label;
+          b.addEventListener("click", fn); actionBar.appendChild(b); return b;
+        };
+        if (G.phase === "over" && G.result) {
+          const rb = document.createElement("button");
+          rb.type = "button";
+          rb.className = "resultbox" + (G.result.w === 1 ? " lose" : "");
+          rb.setAttribute("aria-label", G.result.text + "。再戦：新しい対局を始める");
+          const rt = document.createElement("span");
+          rt.className = "result-text";
+          rt.textContent = G.result.text;
+          rb.appendChild(rt);
+          const rem = document.createElement("span");
+          rem.className = "result-rematch";
+          rem.textContent = "再戦";
+          rb.appendChild(rem);
+          rb.addEventListener("click", () => { resetGame(); });
+          actionBar.appendChild(rb);
+        } else if (G.phase === "pre") {
+          mk("先壁なしで進む", () => { G.pre = 0n; enterMovePhase(); }, "primary grow");
+          mk("選び直す", cancelSelection, "");
+        } else if (G.phase === "move") {
+          mk("選び直す", cancelSelection, "grow");
+        } else if (G.phase === "disp") {
+          // ずらし先を選ぶ間は「押し出さない」ボタンを表示しない
+          // (接近・通常のどちらのずらしでも)。接敵したのに
+          // 押し出さないのはパスと同じであり認められない、という
+          // 本人の確定に基づく。ボタンは「選び直す」だけとし、その
+          // 動作は従来の「押し出さない」と同じく、駒の選択を保った
+          // まま移動先の選択へ戻る (skipDisp)。通常の駒のずらしの
+          // 任意性は、選び直して移動や待機を選ぶことで保たれる。
+          mk("選び直す", skipDisp, "grow");
+        } else if (G.phase === "wall") {
+          const maxPost = postMaxFor();
+          mk("選び直す", cancelSelection, "");
+          const confirmBtn = mk("決定（壁 " + G.wallSel.size + "/" + maxPost + "枚）", confirmWall, "primary grow");
+          const foul = isFoulWalls(actionWalls(G.state, { src: G.sel, dest: G.dest, disp: G.disp, pre: G.pre, wb: wallSelBits() }), G.state.vents);
+          if (foul) {
+            confirmBtn.disabled = true;
+          }
+        }
+        // ボタンが無いフェイズではバー自体を畳み、無駄な空白を作らない
+        actionBar.style.display = actionBar.children.length ? "" : "none";
+      }
+      function renderPieceInfo() {
+        const cell = G.sel;
+        if (cell === null || G.phase === "cpu" || G.phase === "over") { pieceInfoEl.style.display = "none"; return; }
+        const p = G.state.pieces.get(cell);
+        if (!p) { pieceInfoEl.style.display = "none"; return; }
+        pieceInfoEl.style.display = "block";
+        let html = "<h3>《" + pieceName(p) + "》" + (p[0] === 0 ? "（あなた）" : "（CPU）") + "</h3>";
+        for (let i = 0; i < 6; i++)
+          if ((p[2] >> i) & 1)
+            html += "<div><span class='tag " + ATTR_INFO[i].cls + "'>" + ATTR_INFO[i].tag + "</span><b>" + NAMES[i] + "</b>：" + ATTR_INFO[i].text + "</div>";
+        if ((p[2] >> BOMB) & 1) html += "<div><span class='tag neutral'>性質</span><b>爆壁</b>：壁のある先へも移動でき、その壁を破壊して進む。壁の向こうに駒がある場合もそのマスへ進め、自軍なら合成、相手なら接敵として扱い、通常のずらしの規則でずらす（自分のマス自体には止まれず、自分のマスを通り抜けた真っ直ぐ後ろへも置ける）。《縦走》や《横走》の能力も併せ持つ場合は、接敵のための接近では、間の2つの辺の壁を破壊できる（両方の辺に壁がある場合は、両方とも破壊する）。直線2マス先の自軍の駒への合成でも、与え手になれる駒が「爆」の性質を持つ場合は同じく破壊できる。ただし横＋爆・縦＋爆のように合成で能力を得た駒は、与え手にはなれない（受け手にはなれる）。破壊と移動は1回の移動行動として処理する。破壊された壁は復活しない（自動では戻らないという意味で、壁設置によって新たに壁を作ることは妨げない）。破壊によって開いた扉は通常の開いた扉として扱い、その出番の壁設置で、壁設置の基準位置の四方にその扉が含まれる場合はそこに新たに壁を作れる。消滅した呼吸点は復活しないが、活動不能領域のマスは壁の破壊によって活動可能に戻ることがある。</div>";
+        if ((p[2] >> JUMP) & 1) html += "<div><span class='tag neutral'>性質</span><b>跳走</b>：" + (popcnt8(p[2]) === 1 ? "跳の性質だけを持つ基本の跳走は、四方1マスの移動ができません（1マス先の味方にも相手にも何もできません）。移動はナイトの動きだけです。" : "合成で別の性質を得ているため、四方1マスの移動が使え、移動先との間に壁があっても、壁を壊さずに越えて移動できます（壁は残る）。") + "ナイトの動き（縦2マス・横1マス、または横2マス・縦1マスのL字8方向）ができ、途中の壁や駒に関係なく跳べる（着地の判定は跳び越えと同じ）。ナイトの着地に相手の駒がいる場合は相手の駒をずらせるが、壁がある方向には相手の駒を移動できない（ずらし先が1つも無い相手の駒は着地の対象に選べない）。自軍の駒のいる先は通常の合成判定。活動不能領域へは移動できない。「爆」の性質を併せ持つ場合は、縦横の移動では跳び越えずに壁を破壊して進み、ナイトの動きでは壁を破壊せずそのまま跳ぶ。接敵した時のずらしは通常どおりで、後ろに壁が無ければその後ろへ相手の駒を移動させられる。まだ合成されていない跳走が与え手になる場合は特殊で、跳走は移動せず、受け手はナイトの動きで届くマスにいる味方に限り、与え手の跳走は移動せず元のマスに留まります（壁設置は通常どおり）。合成で別の性質を得た跳走は、与え手にはなれません。</div>";
+        if (p[3]) html += "<div>この駒は既に能力を与えたため、合成で与えることも受けることもできません。</div>";
+        else if (p[2] !== (1 << p[1])) html += "<div>この駒は合成で能力を得ているため、合成の与え手にはなれません（受け手にはなれます）。</div>";
+        pieceInfoEl.innerHTML = html;
+      }
+
+      /* ---------- ヒットストップと出来事SE (表現層のみ。ルールには触れない) ----------
+         駒を取る・ずらす・壁を破壊する等の衝撃のある手では、解決の瞬間に
+         盤面へ衝撃の輪と小さな揺れを出し、次の進行を僅かに遅らせて
+         一瞬だけ動きを止める。長さは最大でも150ms程度に抑え、
+         操作のテンポを損なわない範囲にする。 */
+      const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      function impactOf(before, a, r) {
+        const cells = [];
+        let ms = 0;
+        if (a.disp >= 0) { cells.push(a.disp % 49); ms = Math.max(ms, 85); } // ずらし先
+        const p = before.pieces.get(a.src);
+        if (p && a.disp !== -2 && bombBrokeAnyWall(before.walls, a, p)) { cells.push(a.dest); ms = Math.max(ms, 110); } // 壁の破壊 (直線2マスの両辺破壊を含む)
+        for (const c of r.captured) cells.push(c.cell); // 取られた駒のマス
+        if (r.captured.length) ms = Math.max(ms, r.captured.length >= 2 ? 150 : 120);
+        return { cells: [...new Set(cells)], ms: reduceMotion ? 0 : ms };
+      }
+      function showImpactFx(cells) {
+        if (!cells || !cells.length) return;
+        if (!reduceMotion) {
+          boardEl.classList.remove("impact");
+          void boardEl.offsetWidth;
+          boardEl.classList.add("impact");
+          setTimeout(() => boardEl.classList.remove("impact"), 220);
+        }
+        for (const cell of cells) {
+          const fx = document.createElement("div");
+          fx.className = "impactfx";
+          fx.style.left = (((cell % N) + 0.5) * 100 / 7) + "%";
+          fx.style.top = ((((cell / N) | 0) + 0.5) * 100 / 7) + "%";
+          boardEl.appendChild(fx);
+          setTimeout(() => fx.remove(), 400);
+        }
+      }
+      /* ---------- 硬直解消のポップアップ (演出のみ。処理は待たずに確定する) ---------- */
+      let releasePopupTimer = null;
+      function showReleasePopup() {
+        const el = $("releasePopup");
+        if (!el) return;
+        el.classList.add("show");
+        if (releasePopupTimer) clearTimeout(releasePopupTimer);
+        releasePopupTimer = setTimeout(() => { el.classList.remove("show"); releasePopupTimer = null; }, 2000);
+      }
+      // 手番終了時の⑦硬直解消: ①〜⑥で決着しなかった場合 (checkEnd が
+      // false を返した後) に限り判定し、発動したら盤面を差し替え、
+      // ログに残してポップアップを表示する。
+      function applyReleaseTurn() {
+        const rel = applyRelease(G.state);
+        if (!rel.released) return;
+        G.state = rel.state;
+        addLog("硬直解消が起こり、線通路上の壁が全て取り除かれた。");
+        showReleasePopup();
+      }
+
+      // 手の解決に合わせた出来事SE。移動・ずらし・合成・跳躍・壁破壊・
+      // 壁設置・駒取りを聞き分けられるようにし、認知負荷を下げる。
+      function playActionSe(before, a, r) {
+        const p = before.pieces.get(a.src);
+        let crossed = false, broke = false;
+        if (p && a.disp !== -2 && a.dest !== a.src) {
+          if (bombBrokeAnyWall(before.walls, a, p)) broke = true; // 直線2マスの両辺破壊も含む
+          for (const [nb, e] of NB[a.src])
+            if (nb === a.dest && wallHas(before.walls, e)) {
+              if (!((p[2] >> BOMB) & 1) && ((p[2] >> JUMP) & 1)) crossed = true;
+            }
+          // ナイトの動きは壁を破壊せずに跳ぶため、跳躍の音にする
+          if ((p[2] >> JUMP) & 1 && isKnightMove(a.src, a.dest)) crossed = true;
+        }
+        if (a.disp === -2) playSe("synth");
+        else if (a.disp >= 0) playSe("push");
+        else if (crossed) playSe("jump");
+        else playSe("move");
+        if (broke) setTimeout(() => playSe("break"), 50);
+        let nw = 0; const wbAll = a.pre | a.wb;
+        for (let i = 0; i < 84; i++) if ((wbAll >> BigInt(i)) & 1n) nw++;
+        if (nw > 0) setTimeout(() => playSe("wall"), 70);
+        if (r.captured.length) setTimeout(() => playSe("cap"), 90);
+      }
+
+      /* ---------- 手番の操作 ---------- */
+      function postMaxFor() {
+        const p = G.state.pieces.get(G.sel);
+        const hasCnt = (p[2] >> CNT) & 1, hasCor = (p[2] >> COR) & 1;
+        const maxpost = hasCnt ? 2 : 1;
+        return hasCor ? Math.min(maxpost, 2 - (G.pre ? 1 : 0)) : maxpost;
+      }
+      function wallSelBits() { let w = 0n; for (const e of G.wallSel) w |= EBIT[e]; return w; }
+      function cancelSelection() {
+        if (G.phase === "cpu" || G.phase === "over") return;
+        G.sel = null; G.pre = 0n; G.dest = null; G.disp = null;
+        G.wallSel = new Set(); G.dests = []; G.dispList = [];
+        G.dispOpps = []; G.dispOpp = null; G.dispStage = null;
+        G.entryOpps = []; G.dispKind = null; G.pendingFinalDest = null;
+        G.contacts = [];
+        G.phase = "select";
+        render();
+      }
+      function onCellTap(cell) {
+        if (G.phase === "cpu" || G.phase === "over") return;
+        const st = G.state;
+        if (G.phase === "select" || G.phase === "pre") {
+          const p = st.pieces.get(cell);
+          if (p && p[0] === 0) selectPiece(cell);
+          return;
+        }
+        if (G.phase === "move") {
+          // 白駒の接近・《爆壁》の壁越し接敵: 相手の駒のマス
+          const eo = G.entryOpps.find((x) => x.cell === cell);
+          if (eo) { startDispTarget(eo, "entry"); return; }
+          // 通常の駒: 隣接する相手の駒をタップすると、移動の代わりにずらす
+          const o = G.dispOpps.find((x) => x.cell === cell);
+          if (o) { startDispTarget(o, "normal"); return; }
+          if (G.dests.includes(cell)) { chooseDest(cell); return; }
+          const p = st.pieces.get(cell);
+          if (p && p[0] === 0) selectPiece(cell);
+          return;
+        }
+        if (G.phase === "disp") {
+          if (!G.dispList.includes(cell)) return;
+          chooseDisp(cell);
+          return;
+        }
+      }
+      function selectPiece(cell) {
+        const p = G.state.pieces.get(cell);
+        playSe("select");
+        G.sel = cell; G.pre = 0n; G.dest = null; G.disp = null; G.wallSel = new Set(); G.dispList = [];
+        G.dispOpps = []; G.dispOpp = null; G.dispStage = null;
+        G.entryOpps = []; G.dispKind = null; G.pendingFinalDest = null;
+        // 隣接する相駒は暫定的に求め、enterMovePhase で先壁適用後に再計算する。
+        G.contacts = contactCells(G.state.walls, G.state.pieces, cell, p, G.state.vents);
+        if ((p[2] >> COR) & 1 && NB[cell].some(([, e]) => !wallHas(G.state.walls, e))) {
+          G.phase = "pre"; G.dests = [];
+        } else {
+          enterMovePhase();
+        }
+        render();
+      }
+      function enterMovePhase() {
+        const st = G.state, p = st.pieces.get(G.sel);
+        const w1 = st.walls | G.pre;
+        const attrs = p[2];
+        const hasLong = ((attrs >> DEF) & 1) || ((attrs >> ARM) & 1);
+        const hasBomb = ((attrs >> BOMB) & 1) === 1;
+        const hasJump = ((attrs >> JUMP) & 1) === 1;
+        // 接敵とずらし先の判定は先壁を置いた後の盤面 (w1) で行う。
+        G.contacts = contactCells(w1, st.pieces, G.sel, p, st.vents);
+        // 裁定 (2026-12-09): 白駒であっても、接敵しない単なる
+        // 1マス移動は可能。直線2マス先に相手がいて接近が成立する
+        // 配置でも、間のマスは通常の移動先として提示する (除外
+        // しない)。接近しての接敵は、相手のマスを選ぶ手として
+        // 下の entryOpps で別に提示する。
+        const raw = moveDests(w1, st.pieces, G.sel, p, st.vents);
+        G.dests = [];
+        G.entryOpps = [];
+        G.dispOpps = [];
+        for (const dest of raw) {
+          if (dest === G.sel) { G.dests.push(dest); continue; }
+          const occ = st.pieces.get(dest);
+          if (!occ) { G.dests.push(dest); continue; }
+          if (occ[0] === 0) { if (canSynth(p, occ)) G.dests.push(dest); continue; }
+          // 相手の駒のマスは移動先にならない。例外は、白駒の接近
+          // (軸方向の直線2マス先) と、《爆壁》の壁越し接敵だけである
+          // (どちらも、ずらし先がある場合のみ提示する)。
+          // 隣接する相手の駒は、どの駒も下の通常のずらしで扱う。
+          // 合成済みの《跳走》の属性を持つ駒が相手の駒をずらす場合も
+          // 通常のずらしとして扱い、壁の向こうの相手の駒も、下の
+          // 通常のずらし対象 (dispOpps) として選べる (contactCells が
+          // 壁越しの接敵を返す)。基本の跳走は1マス先の相手に何も
+          // できないため、contactCells は空を返し、dispOpps にも
+          // 隣接する相手は入らない。
+          if (hasJump && isKnightMove(G.sel, dest)) {
+            // ナイトの着地に相手の駒がいる場合 (ver.3.11《跳走》):
+            // 着地の判定は跳び越えと同じで、ずらし先がある場合のみ
+            // 選べる。ずらし先の判定は legalActions のナイト分岐と
+            // 同じ (自駒が元のマスにいる配置で dispTargets を使う)。
+            // 選択中は自駒を元のマスに描くため ref は開始位置。
+            const targets = dispTargets(st.pieces, w1, G.sel, dest, attrs);
+            if (targets.length) { G.entryOpps.push({ cell: dest, piece: occ, targets, ref: G.sel }); G.dests.push(dest); }
+            continue;
+          }
+          const bombCross = hasBomb && wallBetween(w1, G.sel, dest);
+          if (bombCross) {
+            // 《爆壁》の壁越し接敵は通常のずらしの規則でずらす:
+            // 相駒は自駒のマスには止まれず、自駒を通り抜けた
+            // 真っ直ぐ後ろ (自分の後ろ) が候補になる。壊した壁を
+            // 取り除いた盤面で、元の配置のまま判定する
+            // (legalActions の爆壁の壁越し接敵と同じ計算)。
+            const wEntry = wallsAfterBombCross(w1, G.sel, dest, attrs);
+            const targets = dispTargets(st.pieces, wEntry, G.sel, dest, attrs);
+            if (targets.length) { G.entryOpps.push({ cell: dest, piece: occ, targets, ref: G.sel }); G.dests.push(dest); }
+            continue;
+          }
+          if (hasLong) {
+            const ref = entryRefCell(G.sel, dest);
+            if (ref === null || ref === G.sel) continue; // 隣接は通常のずらしが担当する
+            // 接近のずらしは、自駒を間のマス (ref) に置いた配置で
+            // 通常のずらしの規則で計算する (entryDispTargets)。
+            // 爆で辺を破壊して接近する場合は、破壊後の盤面で判定する。
+            const targets = entryDispTargets(st.pieces, wallsAfterBombMove(w1, G.sel, dest, attrs), G.sel, dest, attrs);
+            if (targets.length) { G.entryOpps.push({ cell: dest, piece: occ, targets, ref }); G.dests.push(dest); }
+          }
+        }
+        // 通常のずらし対象: 開始位置で隣接する相駒 (全ての駒共通。
+        // ずらし先がある場合のみ提示する)。
+        for (const opp of G.contacts) {
+          const q = st.pieces.get(opp);
+          if (!q) continue;
+          const targets = dispTargets(st.pieces, w1, G.sel, opp, attrs);
+          if (targets.length) G.dispOpps.push({ cell: opp, piece: q, targets });
+        }
+        G.dispList = G.dispOpps.map((o) => o.cell).concat(G.entryOpps.map((o) => o.cell));
+        G.dispStage = null; G.dispOpp = null; G.dispKind = null; G.pendingFinalDest = null;
+        G.phase = "move";
+        render();
+      }
+      function chooseDest(cell) {
+        const st = G.state, p = st.pieces.get(G.sel);
+        G.dest = cell;
+        const occ = cell !== G.sel ? st.pieces.get(cell) : undefined;
+        if (occ && occ[0] === 0) { // 合成
+          G.disp = -2; enterWallPhase();
+          return;
+        }
+        // ver.3.1: 移動した手番では、どの駒もずらせない。
+        // 移動先で相手の駒に隣接しても接敵にならない (接敵は、
+        // 白駒が直線2マス先の相駒へ接近する時と、全ての駒が移動の
+        // 代わりにその場で隣接する相駒をずらす時にだけ成立する)。
+        // そのため空きマス (またはその場) への移動では、ずらしは
+        // 提示せず、そのまま壁設置へ進む。
+        G.disp = -1;
+        enterWallPhase();
+      }
+      function startDispTarget(o, kind) {
+        G.dispKind = kind || G.dispKind || "normal";
+        G.pendingFinalDest = o.cell; // ずらした後の自駒の最終位置 = 相駒のあったマス
+        if (G.dispKind === "entry") {
+          // 接近・壁越し接敵: G.dest には接敵位置P (壁越し接敵なら
+          // 開始位置、接近なら間のマス) を保持する。ずらし先を選ぶ
+          // 間、自駒はこのP (相駒に隣接したマス) に描かれる。
+          // ずらし先が決まれば、chooseDisp が G.dest を相駒のあった
+          // マス (最終位置) へ確定させる。
+          G.dest = (o.ref !== undefined && o.ref !== null) ? o.ref : G.sel;
+        }
+        G.dispStage = "target"; G.dispOpp = o.cell;
+        G.dispList = o.targets;
+        G.phase = "disp";
+        if (G.dispKind === "entry") {
+        } else {
+        }
+        render();
+      }
+      function chooseDisp(cell) {
+        G.disp = G.dispOpp * 49 + cell;
+        // ずらした後、自駒は相駒のあったマスへ移動する。
+        // 壁設置はそのマスの四方から判定する (renderEdges / postMaxFor は
+        // G.dest を起点にするため、ここで最終位置へ確定させる)。
+        G.dest = G.pendingFinalDest !== null && G.pendingFinalDest !== undefined ? G.pendingFinalDest : G.dispOpp;
+        enterWallPhase();
+      }
+      function skipDisp() {
+        // ずらしを取りやめる場合: 駒の選択を保ったまま、移動先の
+        // 選択へ戻る (ずらし先を選ぶ前なら取りやめられる)。
+        G.disp = null; G.dispOpp = null; G.dispStage = null;
+        G.dispKind = null; G.pendingFinalDest = null; G.dest = null;
+        enterMovePhase();
+      }
+      function enterWallPhase() {
+        G.phase = "wall"; G.wallSel = new Set();
+        const maxPost = postMaxFor();
+        render();
+      }
+      function onEdgeTap(e) {
+        if (G.phase === "pre") {
+          G.pre = EBIT[e];
+          playSe("wall");
+          enterMovePhase();
+          return;
+        }
+        if (G.phase === "wall") {
+          if (G.wallSel.has(e)) { G.wallSel.delete(e); playSe("unwall"); }
+          else {
+            if (G.wallSel.size >= postMaxFor()) return;
+            G.wallSel.add(e);
+            playSe("wall");
+          }
+          render();
+        }
+      }
+      // 膠着の記録: 駒の除去も呼吸点の消滅もない手が続いた数を数える。
+      // どちらか起きたら数え直し、集中方針の注目駒も解除する。
+      function noteProgress(r) {
+        if (r.captured.length || r.gone.length) { G.stale = 0; G.focusBase = null; }
+        else G.stale++;
+      }
+      function confirmWall() {
+        const a = { src: G.sel, dest: G.dest, disp: G.disp, pre: G.pre, wb: wallSelBits() };
+        if (isFoulWalls(actionWalls(G.state, a), G.state.vents)) return; // ボタン側で無効化済み
+        const before = G.state;
+        const r = applyAction(before, 0, a);
+        G.state = r.state; G.plies++;
+        noteProgress(r);
+        addLog(describeMove(before, a, r.captured, r.gone, "あなた"));
+        playActionSe(before, a, r);
+        const impact = impactOf(before, a, r);
+        G.sel = null; G.dests = []; G.dispList = []; G.wallSel = new Set(); G.pre = 0n;
+        G.dispOpps = []; G.dispOpp = null; G.dispStage = null; G.contacts = [];
+        G.entryOpps = []; G.dispKind = null; G.pendingFinalDest = null; G.dest = null; G.disp = null;
+        if (checkEnd(0)) { render(); showImpactFx(impact.cells); return; }
+        applyReleaseTurn(); // ⑦硬直解消 (決着しなかった場合のみ)
+        bgmJudgeMode(); // 出番の区切りでのみ状況判定する
+        G.phase = "cpu";
+        render();
+        showImpactFx(impact.cells);
+        // ヒットストップ: 衝撃のある手ではCPUの手番開始を少しだけ遅らせ、その間を止めて見せる
+        setTimeout(cpuTurn, 60 + impact.ms);
+      }
+      function checkEnd(justSide) {
+        const st = G.state;
+        if (st.vents === 0n) { // 反則負け (動かした側の負け)
+          endGame(1 - justSide, "全ての呼吸点が消滅したため、反則負けです。", "foul");
+          return true;
+        }
+        const w = winnerOf(st.pieces, st.t0, st.t1, justSide);
+        if (w !== null) {
+          endGame(w, w === 0 ? "相手の駒を" + st.t0 + "つ取るか全滅させました。" : "あなたの駒が" + st.t1 + "つ取られるか全滅しました。");
+          return true;
+        }
+        // ver.3.20 の分類: ④通常勝敗の次は、二つの区画に閉じられて
+        // いる場合の決着を調べる (区画は2つまで)。
+        // 一、駒が混ざっていない場合: 陣営ごとの駒数が同数なら、
+        // 区画を閉じた陣営 (その手を打った側) の反則負け (逃亡扱い)。
+        // 差があるなら、どちらが閉じたかに関係なく、数が多い側の
+        // 封殺勝ち。
+        // 二、二つの区画がどちらも混ざっている場合: 単なる試合の
+        // 続行 (決着しない)。駒数が同数の時は⑦硬直解消bに委ねる。
+        // 三、片方だけが混合の場合: 封殺の条件 (sealWinner) を調べる。
+        // 四、それ以外は戦闘中 (決着しない)。
+        // 人間の手番・CPUの手番のどちらでも同じ判定。
+        if (isSeparated(st.pieces, st.walls, st.vents)) {
+          const counts = [0, 0];
+          for (const p of st.pieces.values()) counts[p[0]]++;
+          if (counts[0] !== counts[1]) {
+            const sw = counts[0] > counts[1] ? 0 : 1;
+            endGame(sw, "行き来できなくなったため、残った駒の数（あなた " + counts[0] + " 駒・CPU " + counts[1] + " 駒）で数が多い側の封殺が成立しました。", "seal");
+          } else {
+            endGame(1 - justSide, "行き来できなくなったため、同数（" + counts[0] + " 駒ずつ）につき、区画を閉じた側の反則負け（逃亡扱い）で決着しました。", "foul");
+          }
+          return true;
+        }
+        // 分類の三の封殺勝ちの決着: sealWinner の条件 (単独側5で
+        // 混合側が相手4つと自軍1つ、または相手3つと自軍1つ。単独側4で
+        // 混合側が相手3つと自軍2つ、または相手3つと自軍1つ) を満たせば、
+        // 無条件で数が多い側の勝ち。混合側の陣営は駒が減ることは
+        // あっても増えることはなく、逆転はできないため。
+        const seal = sealWinner(st.pieces, st.walls, st.vents);
+        if (seal) {
+          const sw = seal.winner;
+          endGame(sw, "片側だけの空間に " + seal.pure + " 駒が残り、混合側の相手の駒は " + seal.opp + " 駒のため、相手は4駒取りに届かず封殺が成立しました。", "seal");
+          return true;
+        }
+        return false;
+      }
+      function endGame(w, why, kind) {
+        G.phase = "over";
+        bgmSetMode("ending"); // 決着後は終了後曲が優先される
+        // 勝ち方で表示を変える: 通常は「あなたの勝ち」、封殺なら
+        // 「あなたの封殺勝ち」、反則負けによる決着なら敗者の側を
+        // 名指して「あなたの反則負け」または「CPUの反則負け」とする。
+        const winText = kind === "seal" ? (w === 0 ? "あなたの封殺勝ち" : "CPUの封殺勝ち")
+          : kind === "foul" ? (w === 0 ? "CPUの反則負け" : "あなたの反則負け")
+          : (w === 0 ? "あなたの勝ち" : "CPUの勝ち");
+        // 終局後の勝敗は、盤面下の操作バー (「選び直す」ボタンが
+        // 出る位置) にボックスとして表示する (renderActions が出す)。
+        G.result = { text: winText, w: w };
+        addLog(winText + "。" + why);
+        playSe(w === 0 ? "win" : "lose");
+      }
+      // 「最初から」はメニュー内 (音量の行の右端) に置く。タップで
+      // 対局を最初から始め、メニューは閉じる (CPU思考中は受け付けない)。
+      menuRestartBtnEl.addEventListener("click", () => {
+        if (G && G.phase !== "cpu") { resetGame(); setMenuOpen(false); }
+      });
+      function cpuTurn() {
+        if (G.phase !== "cpu") return;
+        const before = G.state;
+        // ハントモードの判定を、手番開始時点の盤面で更新する:
+        // 前回までに線通路の壁が消えていれば硬直解消が発動した痕跡
+        // としてモードに入り、対局中は保持する。硬直の構造が現に
+        // 成立している場合もモードに入る。
+        const lineNow = new Set(LINE_EDGES.filter((e) => wallHas(before.walls, e)));
+        if (G.prevLineWalls !== null && G.prevLineWalls !== undefined) {
+          for (const e of G.prevLineWalls) if (!lineNow.has(e)) { G.hunt = true; break; }
+        }
+        G.prevLineWalls = lineNow;
+        if (!G.hunt && applyRelease(before).released) G.hunt = true;
+        const huntActive = !!G.hunt && aliveVentCount(before.vents) >= 4;
+        // 塞ぎモードの判定を、手番開始時点の盤面で更新する:
+        // 盤上の全ての駒の位置 (マス・陣営・base) を記録し、前回の
+        // CPU手番開始時の記録と比較する。1往復の間に両陣営のどの駒も
+        // 位置が変わっていなければモードに入り、対局中は保持する。
+        // 壁の設置だけ・その場待機・その場の合成は位置を変えないため
+        // 「動いた」うちに入らない。判定は盤面の公開情報のみ。
+        const posKey = [...before.pieces.entries()]
+          .map(([cell, p]) => cell + "," + p[0] + "," + p[1]).sort().join("|");
+        if (G.prevPos !== null && G.prevPos !== undefined && posKey === G.prevPos) G.seal = true;
+        G.prevPos = posKey;
+        const sealActive = !!G.seal;
+        // 膠着が STALE_LIMIT 手続いたら、通常の思考ではなく集中方針で指す
+        const a = (G.stale >= STALE_LIMIT ? chooseCpuFocusMove(before, 1, G.cpuRand, huntActive, sealActive) : null) || chooseCpuMove(before, 1, G.cpuRand, huntActive, sealActive);
+        const r = applyAction(before, 1, a);
+        G.state = r.state; G.plies++;
+        noteProgress(r);
+        addLog(describeMove(before, a, r.captured, r.gone, "CPU"));
+        playActionSe(before, a, r);
+        const impact = impactOf(before, a, r);
+        if (checkEnd(1)) { render(); showImpactFx(impact.cells); return; }
+        applyReleaseTurn(); // ⑦硬直解消 (決着しなかった場合のみ)
+        bgmJudgeMode(); // 出番の区切りでのみ状況判定する
+        if (impact.ms > 0) {
+          // ヒットストップ: 衝撃の瞬間はフェイズを cpu のままにして
+          // 操作を受け付けず、止まった盤面を見せてから手番を返す
+          render();
+          showImpactFx(impact.cells);
+          setTimeout(() => {
+            if (!G || G.phase !== "cpu") return;
+            G.phase = "select";
+            render();
+          }, impact.ms);
+          return;
+        }
+        G.phase = "select";
+        render();
+      }
+
+      /* ============================================================
+         音響: BGMはミュート中で開始。ボタンは案内文ボックスの右端に埋め込み。
+         音量は GainNode 経由 (iOS対策)。SEはオシレータ合成。
+         BGMは『25クエスト』と同じ手法: 通常プレイリスト12曲＋
+         状況曲プール（有利4曲／不利6曲）＋終了後曲。通常曲は開始時に
+         ランダムに選び、曲が終わったら別の曲をランダムに選んで次へ
+         進む（同じ曲はループしない）。状況曲はモードが変わるたびに
+         プールからランダムに1曲選び、モードが続く間は同じ曲を
+         ループで維持する。場面切替は GainNode のクロスフェードで行う。
+         ============================================================ */
+      const bgmEl = $("bgm"), muteBtn = $("muteBtn");
+      let audioCtx = null, bgmGain = null, seGain = null, muted = true;
+      let seVolume = 0.5; // SE音量 (デフォルト50%、⚙️メニューで調整可)
+      function ensureAudio() {
+        if (audioCtx) { if (audioCtx.state === "suspended") audioCtx.resume(); return; }
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = audioCtx.createMediaElementSource(bgmEl);
+          bgmGain = audioCtx.createGain(); bgmGain.gain.value = 0;
+          src.connect(bgmGain); bgmGain.connect(audioCtx.destination);
+          seGain = audioCtx.createGain(); seGain.gain.value = seVolume; seGain.connect(audioCtx.destination);
+        } catch (e) { audioCtx = null; }
+      }
+      function rampGain(g, to, sec) {
+        if (!g || !audioCtx) return;
+        const t = audioCtx.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(to, t + sec);
+      }
+
+      /* ---------- BGM（25クエストと同じ運び） ---------- */
+      // 通常プレイリスト（11曲）
+      const BGM_PLAYLIST = [
+        "assets/bgm-normal01.mp3",
+        "assets/bgm-normal02.mp3",
+        "assets/bgm-normal03.mp3",
+        "assets/bgm-normal04.mp3",
+        "assets/bgm-normal05.mp3",
+        "assets/bgm-normal06.mp3",
+        "assets/bgm-normal07.mp3",
+        "assets/bgm-normal08.mp3",
+        "assets/bgm-normal10.mp3",
+        "assets/bgm-normal11.mp3",
+        "assets/bgm-normal12.mp3"
+      ];
+      // 状況曲プール: モードが変わるたびにランダムに1曲選び、モードが続く間は同じ曲を維持する
+      const BGM_ADV_POOL = [
+        "assets/bgm-adv1.mp3",
+        "assets/bgm-adv2.mp3",
+        "assets/bgm-adv3.mp3",
+        "assets/bgm-adv4.mp3"
+      ];
+      const BGM_DIS_POOL = [
+        "assets/bgm-dis1.mp3",
+        "assets/bgm-dis2.mp3",
+        "assets/bgm-dis3.mp3",
+        "assets/bgm-dis4.mp3",
+        "assets/bgm-dis5.mp3",
+        "assets/bgm-dis6.mp3"
+      ];
+      const BGM_MODE_SRC = {
+        ending: "assets/bgm-ending.mp3"
+      };
+      let bgmModeSrc = null; // 有利／不利モードで現在選ばれている曲（モード変更時にだけ選び直す）
+      let bgmVolume = 0.10; // BGM音量 (デフォルト10%、⚙️メニューで調整可)
+      let bgmMode = "normal"; // normal|advantage|disadvantage|ending
+      let bgmIndex = Math.floor(Math.random() * BGM_PLAYLIST.length); // 通常モードで再生中のプレイリスト位置
+      let bgmFadeTimer = null;
+      function bgmPickModeSrc(mode) {
+        if (mode === "advantage") return BGM_ADV_POOL[Math.floor(Math.random() * BGM_ADV_POOL.length)];
+        if (mode === "disadvantage") return BGM_DIS_POOL[Math.floor(Math.random() * BGM_DIS_POOL.length)];
+        return null;
+      }
+      function bgmCurrentSrc() {
+        if (bgmMode === "normal") return BGM_PLAYLIST[bgmIndex];
+        if (bgmMode === "ending") return BGM_MODE_SRC.ending;
+        if (!bgmModeSrc) bgmModeSrc = bgmPickModeSrc(bgmMode);
+        return bgmModeSrc;
+      }
+      function bgmApplySrc() {
+        const src = bgmCurrentSrc();
+        if (bgmEl.getAttribute("src") !== src) bgmEl.src = src;
+        // 通常曲はループしない（終わったら次の曲へ進む）。
+        // 有利／不利／終了曲は従来どおりループする。
+        bgmEl.loop = bgmMode !== "normal";
+      }
+      // 通常曲が終わったら、同じ曲の繰り返しにならないよう、
+      // 現在の曲とは別の通常曲をランダムに選んで次へ進む。
+      bgmEl.addEventListener("ended", () => {
+        if (bgmMode !== "normal") return; // ループ対象のモードでは ended は発生しない
+        if (BGM_PLAYLIST.length > 1) {
+          let next = bgmIndex;
+          while (next === bgmIndex) next = Math.floor(Math.random() * BGM_PLAYLIST.length);
+          bgmIndex = next;
+        }
+        bgmApplySrc();
+        if (muted) return;
+        bgmEl.volume = 1;
+        const pr = bgmEl.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      });
+      function bgmPlayNow() {
+        bgmApplySrc();
+        bgmEl.volume = 1;
+        const pr = bgmEl.play();
+        if (pr && pr.catch) pr.catch(() => {});
+        rampGain(bgmGain, bgmVolume, 0.35);
+      }
+      // 場面切替のクロスフェード: フェードアウトしてから src を差し替え、フェードインする。
+      function bgmCrossfade() {
+        if (bgmFadeTimer) clearTimeout(bgmFadeTimer);
+        rampGain(bgmGain, 0, 0.4);
+        bgmFadeTimer = setTimeout(() => {
+          bgmFadeTimer = null;
+          if (muted) { bgmApplySrc(); return; }
+          bgmPlayNow();
+        }, 420);
+      }
+      // モード切替: 変わった時だけ曲を切り替える。ミュート中は鳴らさず src だけ差し替え、
+      // 解除時に現在のモードの曲が鳴る。
+      function bgmSetMode(mode) {
+        if (mode === bgmMode) return;
+        bgmMode = mode;
+        bgmModeSrc = bgmPickModeSrc(mode);
+        if (muted || !audioCtx || !bgmGain) { bgmApplySrc(); return; }
+        bgmCrossfade();
+      }
+      // 新しい対局: 通常モードへ戻し、開始曲をプレイリストからランダムに選ぶ。
+      function bgmNewGame() {
+        bgmMode = "normal";
+        bgmModeSrc = null;
+        bgmIndex = Math.floor(Math.random() * BGM_PLAYLIST.length);
+        if (muted || !audioCtx || !bgmGain) { bgmApplySrc(); return; }
+        bgmCrossfade();
+      }
+      // 状況判定（出番の区切りでのみ呼ぶ）。不利を先に確認し、不利が優先される。
+      // 不利 = 自分の駒が残り3つ。有利 = それ以外で、相手の駒が残り3つ。
+      // 決着後は endGame が "ending" を優先させるため、ここでは判定しない。
+      function bgmCountPieces(side) {
+        let n = 0;
+        for (const p of G.state.pieces.values()) if (p[0] === side) n++;
+        return n;
+      }
+      function bgmJudgeMode() {
+        if (!G || G.phase === "over") return;
+        let mode = "normal";
+        if (bgmCountPieces(0) === 3) mode = "disadvantage";
+        else if (bgmCountPieces(1) === 3) mode = "advantage";
+        bgmSetMode(mode);
+      }
+      bgmApplySrc(); // 初期表示: ランダムに選んだ開始曲をセットしておく（ミュート中なので鳴らない）
+
+      muteBtn.addEventListener("click", () => {
+        ensureAudio();
+        muted = !muted;
+        muteBtn.classList.toggle("muted", muted);
+        muteBtn.querySelectorAll(".wv").forEach((p) => { p.style.opacity = muted ? "0.25" : "1"; });
+        if (muted) {
+          if (bgmFadeTimer) { clearTimeout(bgmFadeTimer); bgmFadeTimer = null; }
+          rampGain(bgmGain, 0, 0.35);
+          setTimeout(() => { if (muted) bgmEl.pause(); }, 380);
+        } else {
+          // ミュート解除: 通常モードの時はプレイリストの次の曲へ進めてから再生する。
+          // 優勢・劣勢・終了後の時は、そのモードの曲をそのまま再生する（曲送りしない）。
+          if (bgmMode === "normal") bgmIndex = (bgmIndex + 1) % BGM_PLAYLIST.length;
+          bgmApplySrc();
+          bgmEl.volume = 1;
+          const pr = bgmEl.play();
+          if (pr && pr.catch) pr.catch(() => { muted = true; muteBtn.classList.add("muted"); });
+          rampGain(bgmGain, bgmVolume, 0.35);
+        }
+      });
+      let lastSe = {};
+      function playSe(kind) {
+        if (muted || !audioCtx || !seGain) return;
+        const now = performance.now();
+        if (lastSe[kind] && now - lastSe[kind] < 80) return;
+        lastSe[kind] = now;
+        const t = audioCtx.currentTime;
+        const mkTone = (freq, dur, type, vol, when, freqEnd) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t + when);
+          if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + when + dur);
+          g.gain.setValueAtTime(0, t + when);
+          g.gain.linearRampToValueAtTime(vol, t + when + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + when + dur);
+          o.connect(g); g.connect(seGain);
+          o.start(t + when); o.stop(t + when + dur + 0.05);
+        };
+        if (kind === "move") mkTone(520, 0.09, "triangle", 0.25, 0);
+        else if (kind === "select") mkTone(660, 0.05, "triangle", 0.1, 0);
+        else if (kind === "wall") { mkTone(170, 0.08, "triangle", 0.26, 0); mkTone(95, 0.09, "sine", 0.2, 0); }
+        else if (kind === "unwall") mkTone(140, 0.05, "triangle", 0.11, 0);
+        else if (kind === "push") { mkTone(280, 0.13, "sawtooth", 0.09, 0, 130); mkTone(200, 0.12, "triangle", 0.13, 0, 110); }
+        else if (kind === "break") { mkTone(120, 0.1, "square", 0.15, 0, 60); mkTone(75, 0.13, "triangle", 0.2, 0.02); }
+        else if (kind === "jump") mkTone(300, 0.11, "triangle", 0.15, 0, 620);
+        else if (kind === "synth") { mkTone(587, 0.12, "triangle", 0.16, 0); mkTone(880, 0.16, "triangle", 0.13, 0.07); }
+        else if (kind === "cap") { mkTone(196, 0.16, "square", 0.18, 0); mkTone(392, 0.12, "triangle", 0.2, 0.05); }
+        else if (kind === "win") { mkTone(523, 0.14, "triangle", 0.25, 0); mkTone(659, 0.14, "triangle", 0.25, 0.12); mkTone(784, 0.22, "triangle", 0.25, 0.24); }
+        else if (kind === "lose") { mkTone(330, 0.16, "triangle", 0.22, 0); mkTone(262, 0.24, "triangle", 0.22, 0.14); }
+      }
+
+      /* ---------- ⚙️メニュー（音量調整） ---------- */
+      const menuBtn = $("menuBtn"), menuPanel = $("menuPanel");
+      const bgmVolEl = $("bgmVol"), seVolEl = $("seVol");
+      const bgmVolVal = $("bgmVolVal"), seVolVal = $("seVolVal");
+      function setMenuOpen(open) {
+        menuPanel.hidden = !open;
+        menuBtn.classList.toggle("open", open);
+        menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      menuBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setMenuOpen(menuPanel.hidden);
+      });
+      menuPanel.addEventListener("click", (ev) => { ev.stopPropagation(); });
+      document.addEventListener("click", () => { if (!menuPanel.hidden) setMenuOpen(false); });
+      document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !menuPanel.hidden) setMenuOpen(false); });
+      bgmVolEl.addEventListener("input", () => {
+        bgmVolume = bgmVolEl.value / 100;
+        bgmVolVal.textContent = bgmVolEl.value + "%";
+        if (!muted && bgmGain) rampGain(bgmGain, bgmVolume, 0.1);
+      });
+      seVolEl.addEventListener("input", () => {
+        seVolume = seVolEl.value / 100;
+        seVolVal.textContent = seVolEl.value + "%";
+        if (seGain) seGain.gain.value = seVolume;
+      });
+      // SEバーを離した時に試聴音を鳴らす（ミュート中は鳴らない）
+      seVolEl.addEventListener("change", () => { playSe("move"); });
+      // 駒の編集: 《爆壁》《跳走》は、押すと入れ替え先 (自分の駒) の候補が出て、
+      // 選ぶと切り替わる。各1つまでで、入れ替えた元の駒は編集に戻せる。
+      // 編成は対称で、相手の同じ駒も同じ種類に入れ替わる。
+      // 「これで新しく始める」は現在の編成で対局を新しく始める。
+      const SPECIALS = [
+        { base: BOMB, name: "爆壁", desc: "壁のある先へも移動でき、その壁を破壊して進みます。壁の向こうに駒がある場合もそのマスへ進め、自軍なら合成、相手なら接敵としてずらします。《縦走》や《横走》の能力も併せ持つ場合は、接敵のための接近では、間の2つの辺の壁を破壊できます（両方の辺に壁がある場合は、両方とも破壊します）。直線2マス先の自軍の駒への合成でも、与え手になれる駒が「爆」の性質を持つ場合は同じく破壊できます。ただし横＋爆・縦＋爆のように合成で能力を得た駒は、与え手にはなれません（受け手にはなれます）。破壊と移動は1回の移動行動として処理します。破壊された壁は復活しません（自動では戻らないという意味であり、壁設置によって新たに壁を作ることを妨げません）。破壊によって開いた扉は通常の開いた扉として扱い、その出番の壁設置で、壁設置の基準位置の四方にその扉が含まれる場合はそこに新たに壁を作れます。消滅した呼吸点は、壁を破壊しても復活しませんが、活動不能領域のマスは壁の破壊によって活動可能に変えられます。" },
+        { base: JUMP, name: "跳走", desc: "跳の性質だけを持つ基本の跳走は、四方1マスの移動ができません（1マス先の味方にも相手にも何もできません）。移動はナイトの動き（縦2マス・横1マス、または横2マス・縦1マスのL字8方向）だけで、途中の壁や駒に関係なく跳べます。ナイトの着地に相手の駒がいる場合は、従来どおり壁がなく駒もない場所へ1マスずらせます（ずらし先が1つも無い相手の駒は着地の対象に選べません）。自軍の駒がいる場合は通常の合成判定を行います。活動不能領域へは移動できません。他の駒と合成して別の性質を得ると四方1マスの移動が使えるようになり、その場合は移動先との間に壁があっても、壁を壊さずに越えて移動できます（壁は破壊されず残ります）。「爆」の性質を併せ持つ場合は、縦横の移動では跳び越えずに壁を破壊して進み、ナイトの動きでは壁を破壊せずそのまま跳びます。接敵した時のずらしは通常どおりで、跳走の後ろに壁が無ければ、その後ろへ相手の駒を移動させられます。まだ合成されていない跳走が与え手になる場合の合成は特殊で、跳走は移動しません。受け手は、跳走からナイトの動きで届くマスにいる味方に限ります（1マス先の味方には与えられません）。与えると、受け手が「跳」を得て、与え手の跳走は移動せず元のマスに留まります（駒数は減りません）。その後の壁設置は通常どおりです。合成で別の性質を得た跳走は、与え手にはなれません。" },
+      ];
+      let editChoosing = null; // 入れ替え先を選んでいる交換駒の base (6/7)、なければ null
+      function renderEditBox() {
+        const box = $("editSpecials");
+        if (!box) return;
+        box.innerHTML = "";
+        for (const sp of SPECIALS) {
+          const other = sp.base === BOMB ? JUMP : BOMB;
+          const otherName = other === BOMB ? "爆壁" : "跳走";
+          const cur = formation[sp.base];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "edit-special" + (editChoosing === sp.base ? " choosing" : "");
+          const nm = document.createElement("span");
+          nm.textContent = "《" + sp.name + "》";
+          const note = document.createElement("span");
+          note.className = "edit-note";
+          note.textContent = cur === null || cur === undefined ? "未使用" : "《" + NICK[cur] + "》と入れ替え中";
+          btn.appendChild(nm); btn.appendChild(note);
+          btn.addEventListener("click", () => {
+            editChoosing = editChoosing === sp.base ? null : sp.base;
+            renderEditBox();
+          });
+          box.appendChild(btn);
+          const d = document.createElement("p");
+          d.className = "edit-special-desc";
+          d.textContent = sp.desc;
+          box.appendChild(d);
+          if (editChoosing === sp.base) {
+            const row = document.createElement("div");
+            row.className = "edit-targets";
+            for (let b = 0; b < 6; b++) {
+              const chip = document.createElement("button");
+              chip.type = "button";
+              chip.className = "edit-chip";
+              if (formation[sp.base] === b) {
+                chip.textContent = "《" + NICK[b] + "》に戻す";
+                chip.addEventListener("click", () => { formation[sp.base] = null; editChoosing = null; renderEditBox(); });
+              } else if (formation[other] === b) {
+                chip.textContent = "《" + NICK[b] + "》（《" + otherName + "》使用中）";
+                chip.disabled = true;
+              } else {
+                chip.textContent = "《" + NICK[b] + "》と入れ替え";
+                chip.addEventListener("click", () => { formation[sp.base] = b; editChoosing = null; renderEditBox(); });
+              }
+              row.appendChild(chip);
+            }
+            const cancel = document.createElement("button");
+            cancel.type = "button";
+            cancel.className = "edit-chip";
+            cancel.textContent = "やめる";
+            cancel.addEventListener("click", () => { editChoosing = null; renderEditBox(); });
+            row.appendChild(cancel);
+            box.appendChild(row);
+          }
+        }
+      }
+      renderEditBox();
+      const editRestartBtn = $("editRestartBtn");
+      if (editRestartBtn) editRestartBtn.addEventListener("click", () => {
+        if (G && G.phase === "cpu") return;
+        setMenuOpen(false);
+        resetGame();
+        render();
+      });
+      // 一括: 《先壁》→《爆壁》への置き換えだけを編成に反映し、そのまま
+      // 新しい対局を始める。編成は formation を直接書き換えるだけなので、
+      // 各交換駒1つまで・同じ駒の二重使用なしという既存の規則は保たれ、
+      // 《跳走》は使わない (対称の適用は applyFormation)。
+      // summary 内のボタンなので、開閉のトグルは止める。
+      const editBulkBtn = $("editBulkBtn");
+      if (editBulkBtn) editBulkBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (G && G.phase === "cpu") return;
+        formation[BOMB] = COR;
+        formation[JUMP] = null;
+        editChoosing = null;
+        renderEditBox();
+        setMenuOpen(false);
+        resetGame();
+        render();
+      });
+
+      resetGame();
+      render();
+    </script>
+  </body>
+</html>

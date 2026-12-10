@@ -1,0 +1,3575 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>刻響盤</title>
+    <style>
+      :root {
+        --bg: #0b0e12;
+        --panel: #161b21;
+        --panel2: #1e252e;
+        --line: #39434f;
+        --ink: #e9e6dd;
+        --ink-dim: #a9b2bc;
+        --amber: #d9a441;
+        --amber-dim: #8a6a2c;
+        --red: #e0483e;
+        --white-stone: #f0ede4;
+        --black-stone: #23242a;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0; height: 100%; min-height: 100%; overflow: hidden;
+        background: var(--bg); color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      .hidden { display: none !important; }
+
+      .corner-btns {
+        position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; z-index: 60;
+        display: flex; flex-direction: row; gap: 8px;
+      }
+      .corner-btn {
+        width: 44px; height: 44px; border-radius: 10px;
+        background: rgba(22,27,33,.92); border: 1px solid var(--line);
+        color: var(--ink); font-size: 20px; line-height: 1;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .corner-btn svg { width: 24px; height: 24px; display: block; }
+      .corner-btn:active { background: var(--panel2); }
+
+      /* タイトル画面はスクロールなしの固定表示。タイトル画像（1280×1952）は元の幅基準の
+         大きさ・比率のまま（幅＝表示領域の幅から左右の余白16pxを引いた分を基準とし、
+         高さが表示領域を超える画面では高さ側に収まる幅が上限）、上部の余白は置かず、
+         画像の上端を表示領域の上端に付ける。画像全体のタップで対戦を開始する。
+         左上の歯車・ミュートのアイコンは固定表示で盤の左上に重なるのが正しい位置
+         （本人のスクリーンショットで確定）。盤をアイコンの下まで下げてはならない */
+      #title-screen {
+        height: 100dvh; overflow: hidden; display: flex; align-items: flex-start; justify-content: center;
+      }
+      .title-board {
+        position: relative; flex: none;
+        width: min(calc(100vw - 16px), calc(100dvh * 1280 / 1952));
+        aspect-ratio: 1280 / 1952;
+        container-type: inline-size;
+        border: none; border-radius: 0; overflow: hidden; background: #0d0a07;
+        cursor: pointer;
+      }
+      /* タイトル画面だけの見せ方の石（対戦の状態とは無関係）。タップは盤へ通す */
+      .title-stones { pointer-events: none; }
+      /* タイトル画像は対戦画面の盤画像と同じ寸法・構図なので、木箱オーバーレイの位置も
+         対戦画面と同じ基本位置（.box-cpu / .box-me）をそのまま使う */
+      .big-btn {
+        background: var(--amber); color: #1a1405; border: none; border-radius: 8px;
+        font-size: 18px; font-weight: 700; padding: 14px 34px; letter-spacing: .12em;
+      }
+      .big-btn:active { filter: brightness(1.1); }
+      .ghost-btn {
+        background: transparent; color: var(--ink); border: 1px solid var(--line);
+        border-radius: 8px; font-size: 15px; padding: 11px 22px;
+      }
+
+      /* 対戦画面もスクロールなしの固定表示。盤は上部の余白を置かず表示領域の
+         上端に付け、メッセージ行と操作ボタンは盤のイラストに重ねず、その下に
+         分けた領域へ置く */
+      #game-screen {
+        height: 100dvh; overflow: hidden; position: relative;
+        display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      }
+      /* 盤と、その下の表示・操作の領域をまとめる縦の列。幅の基準は盤の寸法
+         （タイトル画面と同一）で、高さ側は下の領域の分（190px）を差し引いた
+         高さに収まる幅を上限にする */
+      .game-col {
+        display: flex; flex-direction: column; flex: none;
+        width: min(calc(100vw - 16px), calc((100dvh - 190px) * 1280 / 1952));
+      }
+      .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-dim); }
+      .chip b { color: var(--ink); font-size: 14px; }
+      .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; }
+      .dot.r { background: var(--red); box-shadow: inset 0 -2px 3px rgba(0,0,0,.4); }
+      .dot.w { background: var(--white-stone); border: 1px solid #9a958a; }
+      .dot.b { background: var(--black-stone); border: 1px solid #6d7280; }
+
+      /* ===== 盤面：決定版イメージの上に石を重ねる ===== */
+      .board-wrap {
+        position: relative; flex: none;
+        /* 幅は .game-col の寸法に従う（元の幅基準：幅＝表示領域の幅から
+           左右の余白16pxを引いた分。高さが表示領域を超える画面では、下の
+           表示・操作の領域の分を差し引いた高さに収まる幅が上限）で、
+           縦横比は画像のまま。
+           盤上の石・カゴ・木箱・カロンの目・コツは全て盤に対する割合で置かれるため、
+           盤に追随してずれずに表示される。
+           container-type は、盤上の石などの大きさを盤の幅に比例させる（cqw）ための指定 */
+        width: 100%;
+        aspect-ratio: 1280 / 1952;
+        container-type: inline-size;
+        border: none; border-radius: 0; overflow: hidden;
+        background: #0d0a07;
+      }
+      /* メッセージ行と操作ボタンの領域：盤のイラストの下に分けて置く
+         （イラストの上には重ねない） */
+      .hud {
+        width: 100%; flex: none; padding-top: 8px;
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .hud .message-line { width: 100%; margin: 0; }
+      .hud .turn-controls { width: 100%; margin: 0; }
+      /* 背の低い画面では下の領域の要素を詰める */
+      @media (max-height: 720px) {
+        .message-line { min-height: 22px; font-size: 14px; padding: 2px 6px; }
+        .tc-btn { font-size: 13px; padding: 8px 10px; }
+      }
+      .board-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+      .zone {
+        position: absolute; transform: translate(-50%, -50%);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 3px; pointer-events: none; z-index: 3;
+      }
+      .zone .stones { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; max-width: 155px; max-width: 31cqw; align-items: center; }
+      /* 盤上の石は鉱石の欠片の透過素材で表示する（個数が目で数えられる形を維持）。
+         大きさは盤幅500px時点の46pxを基準に、盤の幅へ比例させる（cqw。非対応環境ではpx値が残る） */
+      .zone .stones .stone {
+        width: 46px; height: 46px; width: 9.2cqw; height: 9.2cqw; object-fit: contain; flex: none;
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.78));
+      }
+      /* カゴ（黒石用）：動画透過素材の冒頭フレーム（直立したカゴ）を切り出した
+         静止画（assets/basket-frame.png。脚付きの台に載った、中に石は描かれて
+         いない空の籠）だけを使い、六角の脇に左右対称に
+         置く：自分の黒石の六角（右下）では六角の右側、カロンの黒石の六角
+         （左上）では六角の左側（置き場ごとの寄せは .basket-slot 側）。
+         倒れた姿の絵やアニメーション再生は使わず、カゴは常に
+         この静止画のまま表示する。大きさも自分＝19.8cqw、カロン＝15.6cqwで
+         場面によらず変わらない（幅は従来のまま。高さは絵の縦横比に従う）。
+         絵は前後に切り分けて重ねる（後ろ側＝口の奥と向こう側の縁、前側＝
+         口の手前の縁から下の本体）。切り分け線は口の手前の縁の稜線（素材から
+         実測した、画像の縦 約17%〜32% を結ぶ楕円弧。口の中心は画像の横約49%・
+         縦約18%）。
+         黒石が入る時は、この前後の層の間（.basket-drop）へ石を口の真上から
+         落とす：石はまっすぐ落ち、口の輪の下側の弧を越えた部分から手前の層に
+         隠れて、消えるまで中へ入る。配給で石が出る時はカゴは動かず、石は
+         六角側に現れる。入り終わった黒石はカゴの上には残さない */
+      .basket { position: relative; display: block; width: 99px; width: 19.8cqw; max-width: 81%; margin-top: 3px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+      #hex-cpu-black .basket { width: 78px; width: 15.6cqw; }
+      .basket .basket-img { display: block; width: 100%; height: auto; }
+      .basket .basket-img-back { position: relative; z-index: 1; clip-path: polygon(0% 0%, 100% 0%, 100% 16%, 84% 18.5%, 66% 28.4%, 50% 32%, 34% 29%, 16% 19.3%, 0% 17%); }
+      .basket .basket-img-front { position: absolute; inset: 0; z-index: 3; clip-path: polygon(0% 17%, 16% 19.3%, 34% 29%, 50% 32%, 66% 28.4%, 84% 18.5%, 100% 16%, 100% 100%, 0% 100%); }
+      /* カゴの中に入った石は見せないのが正しい姿で、個数は状態側で数える。
+         入る瞬間の落下だけを .basket-drop の層に出す */
+      .basket-stones {
+        position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 80%;
+        display: flex; flex-wrap: wrap; gap: 1px; justify-content: center; z-index: 1; pointer-events: none;
+      }
+      .basket-stones .stone { width: 33px; height: 33px; width: 6.6cqw; height: 6.6cqw; object-fit: contain; flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+      #hex-cpu-black .basket-stones .stone { width: 27px; height: 27px; width: 5.4cqw; height: 5.4cqw; }
+      /* 黒石が入る落下の層：カゴの前後の層の間（z-index 2）に置く。石は口の
+         真上からまっすぐ落ちてきて、輪の下側の弧を越えた分から手前の層に
+         隠れていき、最後は消える。石の幅はカゴの幅の46%（口の内側の幅
+         約51%に収まる大きさで、盤上の石とカゴの幅の比とも一致する）。
+         落下量は新しい絵の縦横比（高さ＝幅の約1.63倍）に合わせてあり、
+         石の中心が口の中心（縦約18%）へ届いてから沈みながら消える */
+      .basket-drop { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+      .basket-drop .drop-stone {
+        position: absolute; left: 50%; top: 0; width: 46%; aspect-ratio: 1; object-fit: contain;
+        opacity: 0; will-change: transform, opacity;
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.78));
+        animation: basket-drop-in .62s cubic-bezier(.45,.02,.75,.55) both;
+      }
+      @keyframes basket-drop-in {
+        0% { transform: translate(-50%, -170%); opacity: 0; }
+        10% { opacity: 1; }
+        72% { transform: translate(-50%, 14%); opacity: 1; }
+        100% { transform: translate(-50%, 42%); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .basket-drop .drop-stone { animation-duration: .01s; }
+      }
+      /* 石が取り除かれた時に残像が縮みながら消える軽い演出 */
+      .ghost-stone {
+        position: absolute; width: 46px; height: 46px; width: 9.2cqw; height: 9.2cqw; object-fit: contain;
+        transform: translate(-50%, -50%); z-index: 6; pointer-events: none;
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.78));
+        animation: stone-out .5s ease-out forwards;
+      }
+      @keyframes stone-out {
+        from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        to { opacity: 0; transform: translate(-50%, -50%) scale(.35); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ghost-stone { animation-duration: .01s; }
+      }
+      /* 六角の中心位置（決定版イメージ 1280×1952 に対する割合） */
+      .z-cpu-white { left: 50%; top: 34.6%; }
+      .z-cpu-black { left: 29%; top: 40.6%; }
+      .z-cpu-score { left: 71%; top: 40.6%; }
+      .z-my-score  { left: 23%; top: 61.3%; }
+      /* 下・右下・中央のゾーン寸法は土台画像の六角の外形（実測）に合わせる。ハイライトの六角形が絵に重なるため */
+      .z-my-black  { left: 77%; top: 62.8%; width: 38.3%; height: 19.5%; }
+      .z-my-white  { left: 49.7%; top: 73.8%; width: 42.5%; height: 25.2%; }
+      button.zone {
+        pointer-events: auto; background: transparent; border: none; padding: 0; cursor: pointer;
+      }
+      /* タップ可能な六角のハイライトは四角い枠ではなく、土台画像の六角の輪郭そのものに沿わせる。
+         六角形の塗り＋輪郭を描いたSVGをゾーン全体に引き伸ばして重ねる（頂点座標は各ゾーンの実測値） */
+      button.zone.tappable::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background-repeat: no-repeat; background-size: 100% 100%; opacity: .95;
+      }
+      #hex-center.tappable::after {
+        background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='36,5 67,5 94,43 67,90 36,90 6,43' fill='rgba(217,164,65,0.13)' stroke='%23d9a441' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+      }
+      #hex-my-white.tappable::after {
+        background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='29,5 73,5 95,40 73,76 29,76 5,40' fill='rgba(217,164,65,0.13)' stroke='%23d9a441' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+      }
+      #hex-my-black.tappable::after {
+        background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='25,6 79,6 95,41 79,75 25,75 5,41' fill='rgba(217,164,65,0.13)' stroke='%23d9a441' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+      }
+      /* 中央板（予約盤）：金属の横線は画像側にあり、上半分＝カロン、下半分＝あなた */
+      .z-center { left: 49.5%; top: 50.4%; width: 44.8%; height: 21.2%; }
+      .resv {
+        position: absolute; left: 50%; transform: translate(-50%, -50%); width: 82%;
+        display: flex; align-items: center; gap: 3px; font-size: 11px;
+        flex-wrap: wrap; justify-content: center; pointer-events: none;
+      }
+      .resv-cpu { top: 24%; }
+      .resv-me  { top: 76%; }
+      .resv .stone { width: 38px; height: 38px; width: 7.6cqw; height: 7.6cqw; object-fit: contain; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.78)); }
+      /* 木箱（透過素材）：左上＝カロン、右下＝あなた。画像の箱の位置に重ねる。
+         石が箱の中に「入っている」ように見せるため、箱の絵を3層に分けて重ねる：
+         奥側（蓋と内側）→ 石 → 手前の壁。奥側と手前の壁は同じ絵の切り分け（clip-path）で、
+         切り分けの線は水平な直線ではなく、箱の口元の稜線そのものに沿わせる。
+         口元より上に出た分だけが石として覗き、口元から下は手前の壁に隠れる。
+         石は盤上の石と同じ透過素材をそのまま使い、石の後ろに矩形などの下地は置かない。
+         箱全体の影は .boxspot 側の drop-shadow で付け、切り分けの継ぎ目に影が出ないようにする */
+      .boxspot {
+        position: absolute; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+        filter: drop-shadow(0 3px 5px rgba(0,0,0,.55));
+      }
+      .boxspot .box-back { position: relative; z-index: 1; width: 100%; display: block; }
+      .boxspot .box-front { position: absolute; inset: 0; z-index: 4; width: 100%; display: block; }
+      /* 自分の木箱の口元：素材（343×388）から実測した手前の稜線そのものに沿わせる。
+         左端（5.2%, 56.8%）→ 中央の角柱の上端（48%, 76%）→ 右端（87.2%, 59.8%）の折れ線で、
+         両端は同じ高さのまま画像の端まで伸ばす。奥側と手前は同じ稜線で切り分けるため、
+         石は稜線から上だけが覗き、稜線より下は手前の壁に隠れる（輪郭の外へも出ない） */
+      .box-me .box-back  { clip-path: polygon(0% 0%, 100% 0%, 100% 59.8%, 87.2% 59.8%, 48% 76%, 5.2% 56.8%, 0% 56.8%); }
+      .box-me .box-front { clip-path: polygon(0% 56.8%, 5.2% 56.8%, 48% 76%, 87.2% 59.8%, 100% 59.8%, 100% 100%, 0% 100%); }
+      /* カロンの木箱の口元：開口は右端にだけあり、蝶番の線（50%）→ 右の角柱の上端（57%）
+         → 右の壁の上端（63%）へ下がる稜線で切り分ける */
+      .box-cpu .box-back  { clip-path: polygon(0% 0%, 100% 0%, 100% 63%, 85% 57%, 0% 50%); }
+      .box-cpu .box-front { clip-path: polygon(0% 50%, 85% 57%, 100% 63%, 100% 100%, 0% 100%); }
+      /* 左上の六角はカロンの木箱より手前に来る：盤画像そのものを六角の輪郭で切り抜いて
+         木箱の上に重ねる（同じ絵・同じ位置なので、木箱と重なる部分だけが六角に隠れる）。
+         輪郭は盤画像（1280×1952）の実測：上辺 y=34.9%、左の頂点 (14.5%, 40.1%)、
+         右の頂点 (40.0%, 40.1%)、下辺 y=45.0%。重なり部分で縁が欠けないよう僅かに外へ広げる。
+         六角の上の石やカゴ（.zone）は DOM 順で後に来るため、この上に描かれる */
+      .hex-patch {
+        position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+        z-index: 3; pointer-events: none;
+        clip-path: polygon(19% 34.7%, 34.9% 34.7%, 40.1% 40.1%, 34.9% 45.1%, 19% 45.1%, 14.3% 40.1%);
+      }
+      .box-cpu { left: 15.5%; top: 30.3%; width: 21%; }
+      /* 自分の木箱は現行の1.3倍（幅26%→33.8%）。盤内に収まり、右下・下の六角の操作を妨げないよう中心を少し左下へ寄せる */
+      .box-me  { left: 83%;   top: 81%; width: 33.8%; }
+      /* 木箱の中身は数字ではなく、石そのものを並べて数えられる形で示す。
+         石は開口部の中（奥側と手前の壁の間）に低く座らせ、縁から上だけが覗く形にする。
+         台座の帯は置かず、石の影は箱の内側へ落とす */
+      .box-stones {
+        position: absolute; z-index: 3; left: 50%; top: 35%; transform: translateX(-50%);
+        width: 78%; display: flex; flex-wrap: wrap; gap: 0;
+        align-items: flex-start; justify-content: center;
+      }
+      /* 木箱の中の石も、盤上の石と全く同じ大きさ（9.2cqw）に統一する。
+         置く場所によって石の大きさは変えない。タイトル画面・対戦画面の両方、
+         自分の木箱・カロンの木箱の両方にこの指定が効く */
+      .box-stones .stone {
+        width: 46px; height: 46px; width: 9.2cqw; height: 9.2cqw; object-fit: contain; flex: none;
+        position: relative; margin: 0 -0.55cqw;
+        filter: drop-shadow(0 3px 2px rgba(0,0,0,.72));
+      }
+      /* 木箱へ入る石の落下演出：上から落ちて、箱の中で小さく跳ねて止まる。
+         止まる位置と傾きは石ごとに CSS変数（--dx / --dy / --rot）で少しずつ変える。
+         物理演算は使わず、キーフレームの形だけで近づける */
+      .box-stones .stone.drop-in { animation: stone-drop .56s ease-out both; animation-delay: var(--drop-delay, 0s); }
+      @keyframes stone-drop {
+        0% { transform: translate(var(--dx, 0%), -190%) rotate(calc(var(--rot, 0deg) * 2.2)); opacity: 0; }
+        12% { opacity: 1; }
+        58% { transform: translate(var(--dx, 0%), var(--dy, 0%)) rotate(var(--rot, 0deg)); }
+        74% { transform: translate(var(--dx, 0%), calc(var(--dy, 0%) - 26%)) rotate(var(--rot, 0deg)); }
+        88% { transform: translate(var(--dx, 0%), calc(var(--dy, 0%) + 5%)) rotate(var(--rot, 0deg)); }
+        100% { transform: translate(var(--dx, 0%), var(--dy, 0%)) rotate(var(--rot, 0deg)); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .box-stones .stone.drop-in { animation-duration: .01s; animation-delay: 0s; }
+      }
+      /* カロンの木箱の中身は隠し情報：石は一切見せない。タイトル画面・対戦画面とも、
+         通常の並べ方でも物理演算（.phys）でも、石の層そのものを出さないことで、
+         覗き見えも輪郭の外へのはみ出しも起きない形にする */
+      .box-cpu .box-stones, .box-cpu .box-stones.phys { display: none !important; }
+      /* タイトル画面だけ：自分の木箱の赤石2つは、共通位置（top:35%）では蓋の付け根に
+         乗って見え、空洞が空のままになるため、タイトル側でのみ空洞の中へ下げる。
+         石の下部が口元の稜線より下へ入り、稜線から上だけが覗く
+         「箱の中に入っている」見え方にする。対戦画面は共通位置のまま */
+      .title-board .box-me .box-stones { top: 46%; }
+      /* 物理演算が使える環境では、木箱の中身の層（.phys）を箱全体に広げ、石を
+         物理世界の座標（箱に対する割合）で絶対配置する。石の大きさは従来どおり
+         .box-stones .stone の 9.2cqw のまま（置く場所で変えない）。
+         物理が使えない環境では .phys が付かず、従来の並べ方（上の定義）のままになる */
+      .boxspot .box-stones.phys {
+        left: 0; top: 0; width: 100%; height: 100%; transform: none; display: block;
+      }
+      .boxspot .box-stones.phys .stone {
+        position: absolute; left: 0; top: 0; margin: 0; will-change: transform;
+      }
+      /* ===== 盤の六角の物理演算の層（第3段階）=====
+         六角ごとに1つ置く演出専用の層。石はこの層の中だけで物理で落ち、
+         六角の形に沿った見えない壁で外へ出ない。石の大きさは盤上の石と
+         同じ 9.2cqw に統一する（置く場所で変えない）。層はタップを通す */
+      .hexpit {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        z-index: 4; pointer-events: none;
+      }
+      /* 六角の内側の余白：物理層は六角の外形より少しだけ小さくし、石が
+         境界線（六角の縁・金属の枠）へ入り込まない範囲でだけ動くようにする。
+         層を小さくすると石の静止位置・落下範囲も一緒に内側へ寄り、
+         六角そのものの位置や大きさは変わらない */
+      .hp-white { width: 34cqw; height: 26.5cqw; }
+      .hp-black { width: 30.5cqw; height: 23cqw; }
+      .hp-recv  { width: 29cqw; height: 22cqw; }
+      .hp-resv  { width: 34cqw; height: 14cqw; }
+      #pit-resv1 { top: 25%; }
+      #pit-resv0 { top: 75%; }
+      .hexpit .stone {
+        position: absolute; left: 0; top: 0; margin: 0;
+        width: 46px; height: 46px; width: 9.2cqw; height: 9.2cqw; object-fit: contain; flex: none;
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.78)); will-change: transform;
+      }
+      .hexpit .ruby-gem { position: absolute; left: 0; top: 0; margin: 0; }
+      /* タイトル画面のカゴ：対戦画面と全く同じカゴを、両方の黒石の六角に置く。
+         素材は動画由来の直立フレームの静止画（assets/basket-frame.png）だけで、
+         組み立ても対戦画面の
+         basketHTML と同じ前後の層＋空の .basket-drop に揃える。イラスト由来の
+         古い籠の絵は
+         タイトル画面にも残さない。タイトル側のカゴは空で石は出さず、カゴの
+         アニメーションもタイトル画面では一切再生しない（落下を出す
+         spawnBasketSink は対戦画面の六角だけを対象にする）。
+         カロン側の小さめ寸法は対戦画面では ID セレクタ（#hex-cpu-black）で受けるため、
+         タイトル側でも同じ値をここで受ける。位置は対戦画面と同じ考え方で、
+         両側とも六角の脇に左右対称に置く（.basket-slot の共通の寄せ）。
+         タイトル側のカゴは見せ方だけのもので、物理演算は無い（タップは盤へ通す） */
+      .title-board .z-cpu-black .basket { width: 78px; width: 15.6cqw; }
+      .title-board .z-cpu-black .basket-stones .stone { width: 27px; height: 27px; width: 5.4cqw; height: 5.4cqw; }
+      /* タイトルの文字の一番上の層：文字はタイトル画像（title-board.webp）に焼き込まれているため、
+         画像から文字だけを切り出した透過素材（assets/title-text.png。元の画像の
+         x 318〜927px / y 645〜838px の範囲で、文字の輪郭そのまま）を、元の位置・大きさのまま
+         盤の一番最後に重ねる。カゴなどが文字に重なっても、文字が常に最前面に出る。
+         下に焼き込まれた文字と画素単位で重なるため、二重には見えない */
+      .title-text-top {
+        position: absolute; left: 24.8438%; top: 33.043%; width: 47.6563%;
+        z-index: 20; pointer-events: none; display: block;
+      }
+      /* カゴだけを差し替えるための入れ物。
+         置き場は六角の脇へ寄せる：自分の六角（右下）では六角の右側へ、カロンの
+         六角（左上）では六角の左側へ。縦方向はどちらのカゴも六角の中心より
+         少し上へ寄せる（-3.5cqw）：カゴが六角と同じ高さにあると、配給で
+         出てくる黒石がその六角ではなく下の六角へ転がっていくように読めて
+         しまうため、口元が自分の六角の面の上寄りに来る高さにする。
+         タイトル画面のカゴも同じ入れ物を使うため、両画面で位置が一致する */
+      .basket-slot { display: flex; flex-direction: column; align-items: center; }
+      .z-my-black .basket-slot { transform: translate(9.2cqw, -3.5cqw); }
+      .z-cpu-black .basket-slot { transform: translate(-7.5cqw, -3.5cqw); }
+
+      /* ===== 演出部品レイヤー（カロンの目・コツ）=====
+         盤画像の上に重ねる独立部品。位置・大きさは全て盤画像（1280×1952）に対する割合で指定し、
+         部品ごとに単独で差し替え・調整できるようにしてある。
+         土台画像側は、元の目とコツを周囲の質感で補って消してある。 */
+      .chara-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+      /* カロンの目：仮面の画面に映る黒い楕円2つ。実測位置＝中心 (46.64%, 15.11%) と (53.04%, 15.11%)、
+         大きさ＝幅26px・高さ80px（画像比で 2.03% × 4.10%）。視線はこの部品全体の transform で動かす */
+      .charon-eyes { position: absolute; inset: 0; transition: transform .38s ease; }
+      .charon-eyes .eye {
+        position: absolute; width: 2.1%; height: 4.1%; top: 13.06%;
+        background: #060607; border-radius: 50%;
+        transition: transform .12s ease;
+      }
+      .charon-eyes .eye-l { left: 45.59%; }
+      .charon-eyes .eye-r { left: 51.99%; }
+      /* 反応（目の形）：驚き＝大きく、細め＝予約を取られた時。瞬きは最後に置いて最優先にする */
+      .charon-eyes.surprised .eye { transform: scale(1.32, 1.24); transition-duration: .1s; }
+      .charon-eyes.narrow .eye { transform: scale(1.06, .42); }
+      .charon-eyes.blinking .eye { transform: scale(1, .07); transition-duration: .06s; }
+      /* 頷きの代用：目全体が小さく上下する（カロン本体は土台画像に残したまま） */
+      .charon-eyes.nodding { animation: eyes-nod .62s ease; }
+      @keyframes eyes-nod {
+        0% { transform: translateY(0); } 35% { transform: translateY(.55%); }
+        65% { transform: translateY(.18%); } 100% { transform: translateY(0); }
+      }
+      /* コツ：切り分けた透過素材（assets/kotsu.png、285×234）を元の場所に重ねる。
+         実測の左上＝(888px, 459px) → left 69.375% / top 23.514%、幅 22.266%。
+         外側（.kotsu-wrap）が跳ね、内側（img）が呼吸の揺れを担当し、別々に調整できる */
+      .kotsu-wrap { position: absolute; left: 69.375%; top: 23.514%; width: 22.266%; transform-origin: 50% 92%; }
+      /* 逃げている間は呼吸の揺れを止める（逃げの動きそのものは JS 側の計算が担当する） */
+      .kotsu-wrap.fleeing { will-change: transform; }
+      .kotsu-wrap.fleeing img { animation-play-state: paused; }
+      .kotsu-wrap img {
+        display: block; width: 100%; height: auto;
+        animation: kotsu-breath 3.4s ease-in-out infinite alternate;
+        transform-origin: 50% 94%;
+      }
+      @keyframes kotsu-breath {
+        from { transform: translateY(0) scale(1, 1); }
+        to { transform: translateY(-1.5%) scale(1, 1.016); }
+      }
+      .kotsu-wrap.hop { animation: kotsu-hop .58s ease; }
+      @keyframes kotsu-hop {
+        0% { transform: translateY(0) scale(1, 1); }
+        32% { transform: translateY(-9%) scale(.98, 1.03); }
+        55% { transform: translateY(0) scale(1.04, .94); }
+        74% { transform: translateY(-3.2%) scale(1, 1.01); }
+        100% { transform: translateY(0) scale(1, 1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .kotsu-wrap img { animation: none; }
+        .kotsu-wrap.hop { animation-duration: .01s; }
+        .charon-eyes, .charon-eyes .eye { transition-duration: .01s; }
+        .charon-eyes.nodding { animation-duration: .01s; }
+      }
+
+      .message-line { min-height: 24px; text-align: center; font-size: 15px; padding: 4px 8px; color: var(--ink); }
+      /* 「設置をやり直す」「ターン終了」などのボタンの並びは、盤の下の
+         表示・操作の領域（.hud）の中に置く */
+      .turn-controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 2px 0 0; }
+      .turn-controls:empty { display: none; }
+      .tc-btn {
+        background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
+        border-radius: 8px; font-size: 14px; padding: 10px 14px; line-height: 1.4;
+        /* 狭い画面ではボタンが横に並んで行数を抑え、固定表示の高さに収まるようにする */
+        flex: 1 1 140px;
+      }
+      .tc-btn:active { border-color: var(--amber); }
+      .tc-btn.tc-main { background: var(--amber); color: #1a1405; border-color: var(--amber); font-weight: 700; }
+
+      .overlay {
+        position: fixed; inset: 0; background: rgba(4,6,8,.72); z-index: 50;
+        display: flex; align-items: flex-end; justify-content: center; padding: 0;
+      }
+      .sheet {
+        background: var(--panel); border: 1px solid var(--line); border-bottom: none;
+        border-radius: 14px 14px 0 0; width: min(100vw, 560px); max-height: 86dvh;
+        overflow: hidden; padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+      }
+      /* メニュー表示時だけ：ミュートボタンを歯車の右隣へ移して左上が1段になった分
+         （ボタン44px＋間隔8px＝52px）、パネルの上端をその1段分だけ上へ詰める。
+         シートは下端固定で max-height が上端の位置を決めるため、その分を高さへ足す */
+      .overlay.menu-open .sheet { max-height: calc(86dvh + 52px); }
+      .sheet h2 { margin: 0 0 10px; font-size: 18px; }
+      .sheet h3 { margin: 16px 0 6px; font-size: 15px; color: var(--amber); }
+      .sheet p, .sheet li { font-size: 14px; line-height: 1.75; color: var(--ink); }
+      .sheet ul { padding-left: 20px; margin: 6px 0; }
+      .event-list { list-style: none; padding: 0; margin: 8px 0 14px; }
+      .event-list li {
+        padding: 8px 10px; background: var(--panel2); border-radius: 6px; margin-bottom: 6px;
+        display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      }
+      .opt-btn {
+        display: block; width: 100%; text-align: left; background: var(--panel2);
+        border: 1px solid var(--line); color: var(--ink); border-radius: 8px;
+        padding: 12px 14px; font-size: 15px; margin-bottom: 8px; line-height: 1.5;
+      }
+      .opt-btn small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 2px; }
+      .opt-btn:active { border-color: var(--amber); }
+      .opt-btn:disabled { opacity: .45; }
+      .stepper-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+      .stepper-row .s-label { width: 86px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+      .stepper { display: flex; align-items: center; }
+      .stepper button {
+        width: 40px; height: 40px; font-size: 19px; background: var(--panel2); color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      .stepper button:first-child { border-radius: 8px 0 0 8px; }
+      .stepper button:last-child { border-radius: 0 8px 8px 0; }
+      .stepper .s-val {
+        width: 52px; height: 40px; display: flex; align-items: center; justify-content: center;
+        border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+        font-size: 17px; font-weight: 700; background: #10141a;
+      }
+      .stepper-row .s-have { color: var(--ink-dim); font-size: 12.5px; }
+      .sheet .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+      .sheet .actions .big-btn { flex: 1; padding: 12px 10px; font-size: 16px; }
+      .sheet .actions .ghost-btn { flex: 1; }
+      .win-text { font-size: 24px; font-weight: 700; text-align: center; margin: 8px 0 4px; }
+      .win-text.win { color: var(--amber); }
+      .win-text.lose { color: var(--bad); }
+      .slider-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 14px; }
+      .slider-row label { width: 74px; flex: none; }
+      .slider-row input[type="range"] { flex: 1; accent-color: var(--amber); }
+      .slider-row .vol-val { width: 40px; text-align: right; color: var(--ink-dim); font-size: 13px; }
+      .menu-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+      .menu-row .ghost-btn { flex: 1; }
+      .rules-scroll p { font-size: 13.5px; margin: 6px 0; line-height: 1.7; }
+      .stat-rows p { margin: 6px 0; font-size: 14px; line-height: 1.8; }
+      .stat-rows .sname { font-weight: 700; margin-right: 6px; }
+
+      /* ===== カロンの吹き出し（口元から、台詞の文だけ） =====
+         仮面の下部（口元あたり）から出る吹き出し。目は上部、コツは右側にいるため、
+         吹き出しは中央やや左に置き、しっぽを口元へ向ける。台詞が無い時は出さない */
+      .charon-speech {
+        position: absolute; left: 44%; top: 30.4%; transform: translateX(-50%); z-index: 6;
+        max-width: 46%; background: #f5f1e6; color: #221d12; border-radius: 12px;
+        padding: 8px 12px; font-size: 13.5px; line-height: 1.55; text-align: center;
+        box-shadow: 0 4px 14px rgba(0,0,0,.45); pointer-events: none;
+      }
+      .charon-speech::before {
+        content: ""; position: absolute; left: 63%; top: -7px; transform: translateX(-50%);
+        border: 8px solid transparent; border-bottom-color: #f5f1e6; border-top: 0;
+      }
+      /* カロンの姿のタップ領域：仮面と体の範囲（盤画像に対する割合）だけを覆う透明なボタン。
+         コツ（右側）やカロンの木箱（左側）、下の六角には重ならない。吹き出しより下の層に置く */
+      .charon-tap {
+        position: absolute; left: 50%; top: 19%; transform: translate(-50%, -50%);
+        width: 34%; height: 24%; z-index: 5;
+        background: transparent; border: none; padding: 0; cursor: pointer;
+      }
+      /* コツのタップ領域：コツの姿の範囲（.kotsu-wrap と同じ位置・大きさ）だけを覆う透明なボタン。
+         素材は枠いっぱいに描かれているため、この矩形がそのまま姿の範囲になる。
+         カロン（左隣）や下の六角とは重ならない。逃げている間は disabled にして判定を消し、
+         元の場所に判定を残さない（下の部品の操作も妨げない） */
+      .kotsu-tap {
+        position: absolute; left: 69.375%; top: 23.514%; width: 22.266%; aspect-ratio: 285 / 234;
+        z-index: 5; background: transparent; border: none; padding: 0; cursor: pointer;
+      }
+      .kotsu-tap:disabled { pointer-events: none; cursor: default; }
+      /* ルビー（整形された赤い宝石。通常の粗い鉱石の石とは形で区別する） */
+      .ruby-gem {
+        width: 34px; height: 34px; width: 6.8cqw; height: 6.8cqw; display: inline-block; flex: none;
+        background: radial-gradient(circle at 35% 28%, #ffb3a3, #d21f2c 55%, #7d0d18);
+        clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+        filter: drop-shadow(0 2px 3px rgba(0,0,0,.78));
+      }
+
+      /* ===== タイトル画面のロードマップ入口 =====
+         タイトル画像全体のタップ（対戦開始）と競合しない独立ボタン。
+         ⚙️とミュート（左上）にも重ならない右下に置く */
+      .roadmap-btn {
+        position: fixed; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 60;
+        background: rgba(22,27,33,.94); color: var(--amber); border: 1px solid var(--amber-dim);
+        border-radius: 10px; font-size: 15px; font-weight: 700; letter-spacing: .08em;
+        padding: 13px 20px;
+      }
+      .roadmap-btn:active { background: var(--panel2); }
+
+      /* ===== タイトル画面の「つづきから」入口 =====
+         対戦の途中経過のセーブがある時だけ出す。ロードマップ入口（右下）と
+         重ならないよう左下に置く。セーブが無ければ出さない */
+      .continue-btn {
+        position: fixed; left: 12px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 60;
+        background: rgba(22,27,33,.94); color: var(--ink); border: 1px solid var(--line);
+        border-radius: 10px; font-size: 14px; font-weight: 700; letter-spacing: .04em;
+        padding: 13px 18px; max-width: calc(100vw - 200px); text-align: left; line-height: 1.45;
+      }
+      .continue-btn:active { background: var(--panel2); }
+
+      /* ===== ロードマップ画面 =====
+         ロードマップ画面だけは画面の中をスクロールできるようにし、地図の下の方まで
+         届く形にする。他の画面（タイトル・対戦・メニューなど）は従来どおり
+         スクロールなしの固定表示のまま。
+         見出し行（タイトルへ戻る・「ロードマップ」・セーブを消して最初から）は、
+         左上の歯車・ミュートのアイコン列（上端 max(10px, safe-area) ＋ 高さ44px）と
+         重ならないよう、その列の下から始める（タイトル画面の盤と同じ下げ方）。
+         画面が狭くて1行に収まらない時はボタンが次の行へ回り、見出しの文字が
+         途中で折り返さないようにする */
+      #map-screen { height: 100dvh; overflow-x: hidden; overflow-y: auto; padding: calc(max(10px, env(safe-area-inset-top, 0px)) + 56px) 10px calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      .map-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 560px; margin: 0 auto 6px; }
+      .map-head .map-title { flex: 1; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: .22em; white-space: nowrap; }
+      .map-head .ghost-btn { padding: 9px 14px; font-size: 13.5px; }
+      .map-progress { max-width: 560px; margin: 0 auto 10px; text-align: center; color: var(--ink-dim); font-size: 13px; line-height: 1.6; }
+      .map-progress b { color: var(--amber); }
+      .map-grid { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+      .map-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+      .map-row.center-row { display: flex; justify-content: center; }
+      .map-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+      .map-cell .link { width: 2px; height: 13px; background: #4a4234; border-radius: 1px; }
+      .lane-head { font-size: 11.5px; font-weight: 700; text-align: center; padding-bottom: 2px; }
+      .mnode {
+        width: 56px; height: 62px; border: none; padding: 6px 4px; position: relative;
+        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+        display: flex; align-items: center; justify-content: center; text-align: center;
+        font-size: 10.5px; line-height: 1.3; color: #fff; background: #555; cursor: default;
+      }
+      .mnode .mini-label { pointer-events: none; }
+      /* マス種類ごとの見た目（種類ごとに独立した部品として差し替えられるよう、種類別クラスで分ける） */
+      .mnode.kind-battle { background: linear-gradient(160deg, #8a6844, #654a2c); }
+      .mnode.kind-enhance.ab-kantsu { background: linear-gradient(160deg, #c0453a, #8e2f27); }
+      .mnode.kind-enhance.ab-jusou { background: linear-gradient(160deg, #eceae2, #a9adb5); color: #23252b; }
+      .mnode.kind-enhance.ab-kuro { background: linear-gradient(160deg, #2e3a58, #151b2d); }
+      .mnode.kind-enhance.ab-shumatsu { background: linear-gradient(160deg, #e6ba55, #a97c22); color: #241a02; }
+      .mnode.stage2::after {
+        content: ""; position: absolute; inset: 7px; pointer-events: none;
+        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+        background: rgba(255,255,255,.20);
+      }
+      .mnode.kind-talk { background: linear-gradient(160deg, #5d7d43, #3d5527); font-size: 13px; font-weight: 700; }
+      .mnode.kind-charon_variant { background: linear-gradient(160deg, #7d6248, #57402a); filter: drop-shadow(0 0 5px rgba(168,120,255,.95)); }
+      .mnode.kind-secret { background: linear-gradient(160deg, #171b26, #0a0d14); color: #6d7688; }
+      /* 未到達で伏せたマス：形と大きさは通常のマスのまま、中身（種類・名前・段階）は見せない */
+      .mnode.kind-fogged { background: linear-gradient(160deg, #262c36, #14181f); color: #69727f; }
+      .mnode-wide.fogged { background: linear-gradient(160deg, #262c36, #14181f); color: #69727f; letter-spacing: .3em; }
+      .map-cell.fogged .mcap { color: #565f6d; }
+      .mnode.kind-start { background: linear-gradient(160deg, #4c5a68, #2e3947); font-weight: 700; }
+      .mnode-wide {
+        width: 168px; height: 46px; border: none; border-radius: 8px; cursor: default;
+        background: linear-gradient(to bottom, #7d5c36 0 46%, #b9bec6 46% 54%, #644628 54% 100%);
+        color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .14em;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mnode.mini { width: 40px; height: 45px; font-size: 9px; padding: 4px 2px; }
+      .branch-pair { display: flex; gap: 5px; }
+      .mcap { font-size: 10px; color: var(--ink-dim); text-align: center; line-height: 1.35; max-width: 84px; }
+      .map-cell.current .mcap { color: var(--amber); font-weight: 700; }
+      .map-cell.current .mnode, .map-cell.current .mnode-wide {
+        filter: drop-shadow(0 0 7px rgba(217,164,65,.95)) drop-shadow(0 0 2px rgba(217,164,65,.9));
+        animation: map-glow 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes map-glow {
+        from { filter: drop-shadow(0 0 4px rgba(217,164,65,.65)); }
+        to { filter: drop-shadow(0 0 10px rgba(217,164,65,1)); }
+      }
+      button.mnode.next, button.mnode-wide.next {
+        cursor: pointer; animation: map-next 1.8s ease-in-out infinite alternate;
+      }
+      @keyframes map-next {
+        from { filter: brightness(1) drop-shadow(0 0 2px rgba(240,237,228,.25)); }
+        to { filter: brightness(1.22) drop-shadow(0 0 7px rgba(240,237,228,.55)); }
+      }
+      .mnode.unlocked { filter: brightness(1.28) saturate(1.15); }
+      .enh-badge {
+        position: absolute; top: -4px; right: 2px; z-index: 2; background: var(--amber); color: #1a1405;
+        font-size: 9.5px; font-weight: 700; border-radius: 8px; padding: 1px 6px; pointer-events: none;
+      }
+      .map-cell { position: relative; }
+      .map-legend { max-width: 560px; margin: 14px auto 0; color: var(--ink-dim); font-size: 12px; line-height: 1.8; }
+      @media (prefers-reduced-motion: reduce) {
+        .map-cell.current .mnode, button.mnode.next { animation-duration: .01s; }
+      }
+
+      @media (min-width: 700px) {
+        .overlay { align-items: center; padding: 20px; }
+        .sheet { border-radius: 14px; border-bottom: 1px solid var(--line); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="corner-btns">
+      <button class="corner-btn" id="btn-menu" aria-label="メニュー">⚙️</button>
+      <button class="corner-btn" id="btn-mute" aria-label="ミュート切り替え"></button>
+    </div>
+
+    <section id="title-screen">
+      <div class="title-board" id="title-board" role="button" aria-label="対戦をはじめる" title="対戦をはじめる">
+        <img class="board-img" src="assets/title-board.webp" alt="予約盤（中央板）のすぐ上に「刻響盤」の文字だけがあるタイトル画像。宇宙船の船内。金属の机の上に、六角形6枚と中央板1枚でできた木の盤が置かれている。左下の六角に赤石2つ、予約盤のカロン側に赤石1つと黒石1つ、下の六角に白石1つ、右下の六角と左上の六角には空のカゴが置かれ、自分の木箱の中には赤石2つが入っている。中央板の真ん中には金属の横線が入り、両側には木箱が置かれている。向かいには緑のフードを着て白箔のフルフェイスの仮面をつけたカロンが座り、傍らに小さな相棒コツがいる。" />
+        <div class="boxspot box-cpu"><img class="box-back" src="assets/box-cpu.png" alt="" /><img class="box-front" src="assets/box-cpu.png" alt="" /></div>
+        <div class="boxspot box-me"><img class="box-back" src="assets/box-me.png" alt="" /><span class="box-stones title-stones" id="title-box-stones" aria-hidden="true"><img class="stone" src="assets/ore-red-4.png" alt="" style="--dx:-6%;--dy:2%;--rot:-8deg;transform:translate(-6%,2%) rotate(-8deg);z-index:1" /><img class="stone" src="assets/ore-red-5.png" alt="" style="--dx:6%;--dy:-2%;--rot:7deg;transform:translate(6%,-2%) rotate(7deg);z-index:2" /></span><img class="box-front" src="assets/box-me.png" alt="" /></div>
+        <img class="hex-patch" src="assets/title-board.webp" alt="" aria-hidden="true" />
+        <div class="zone z-cpu-black title-stones" aria-hidden="true"><span class="basket-slot"><span class="basket bk-cpu"><span class="basket-stones"></span><img class="basket-img basket-img-back" src="assets/basket-frame.png" alt="" /><img class="basket-img basket-img-front" src="assets/basket-frame.png" alt="" aria-hidden="true" /><span class="basket-drop" aria-hidden="true"></span></span></span></div>
+        <div class="zone z-my-score title-stones" aria-hidden="true"><span class="stones"><img class="stone" src="assets/ore-red-1.png" alt="" /><img class="stone" src="assets/ore-red-2.png" alt="" /></span></div>
+        <div class="zone z-center title-stones" aria-hidden="true"><span class="resv resv-cpu"><img class="stone" src="assets/ore-red-3.png" alt="" /><img class="stone" src="assets/ore-black-1.png" alt="" /></span></div>
+        <div class="zone z-my-white title-stones" aria-hidden="true"><span class="stones"><img class="stone" src="assets/ore-white-6.png" alt="" /></span></div>
+        <div class="zone z-my-black title-stones" aria-hidden="true"><span class="basket-slot me"><span class="basket bk-me"><span class="basket-stones"></span><img class="basket-img basket-img-back" src="assets/basket-frame.png" alt="" /><img class="basket-img basket-img-front" src="assets/basket-frame.png" alt="" aria-hidden="true" /><span class="basket-drop" aria-hidden="true"></span></span></span></div>
+        <img class="title-text-top" src="assets/title-text.png" alt="" aria-hidden="true" />
+      </div>
+      <button class="roadmap-btn" id="btn-roadmap">ロードマップ</button>
+      <button class="continue-btn hidden" id="btn-continue">つづきから</button>
+    </section>
+
+    <section id="map-screen" class="hidden">
+      <div class="map-head">
+        <button class="ghost-btn" id="map-back">← タイトル</button>
+        <span class="map-title">ロードマップ</span>
+        <button class="ghost-btn" id="map-reset">セーブを消して最初から</button>
+      </div>
+      <p class="map-progress" id="map-progress"></p>
+      <div class="map-grid" id="map-grid"></div>
+      <p class="map-legend">光っているマスが、次に進めるマスです。対戦に勝つと1マス進みます。強化マスで勝つと、その能力が早い進行から使えるようになります（あなた側だけ）。見えている範囲のすぐ上の行だけが伏せてあり、その先のマスはまだ出てきません。進むにつれて、次の行まで見えるようになります。</p>
+    </section>
+
+    <section id="game-screen" class="hidden">
+      <div class="game-col">
+      <div class="board-wrap" id="board">
+        <img class="board-img" src="assets/board.webp" alt="" />
+        <div class="chara-layer" aria-hidden="true">
+          <div class="charon-eyes" id="charon-eyes"><span class="eye eye-l"></span><span class="eye eye-r"></span></div>
+          <span class="kotsu-wrap" id="kotsu-wrap"><img src="assets/kotsu.png" alt="" /></span>
+        </div>
+        <div class="charon-speech hidden" id="charon-speech" role="status"></div>
+        <button class="charon-tap" id="charon-tap" aria-label="カロン"></button>
+        <button class="kotsu-tap" id="kotsu-tap" aria-label="コツ"></button>
+        <div class="boxspot box-cpu"><img class="box-back" src="assets/box-cpu.png" alt="カロンの木箱" /><span class="box-stones" id="box-cpu-stones"></span><img class="box-front" src="assets/box-cpu.png" alt="" /></div>
+        <div class="boxspot box-me"><img class="box-back" src="assets/box-me.png" alt="あなたの木箱" /><span class="box-stones" id="box-me-stones"></span><img class="box-front" src="assets/box-me.png" alt="" /></div>
+        <img class="hex-patch" src="assets/board.webp" alt="" aria-hidden="true" />
+        <div class="zone z-cpu-white" id="hex-cpu-white"><span class="hexpit hp-white" id="pit-whex1"></span></div>
+        <div class="zone z-cpu-black" id="hex-cpu-black"><span class="hexpit hp-black" id="pit-bhex1"></span><span class="basket-slot" id="bslot1"></span></div>
+        <div class="zone z-cpu-score" id="hex-cpu-none"><span class="hexpit hp-recv" id="pit-recv1"></span></div>
+        <button class="zone z-center" id="hex-center" aria-label="予約盤"><span class="hexpit hp-resv" id="pit-resv1"></span><span class="hexpit hp-resv" id="pit-resv0"></span><span class="resv resv-cpu" id="resv-slot1"></span><span class="resv resv-me" id="resv-slot0"></span></button>
+        <div class="zone z-my-score" id="hex-my-none"><span class="hexpit hp-recv" id="pit-recv0"></span></div>
+        <button class="zone z-my-black" id="hex-my-black" aria-label="自分の黒石の六角"><span class="hexpit hp-black" id="pit-bhex0"></span><span class="basket-slot" id="bslot0"></span></button>
+        <button class="zone z-my-white" id="hex-my-white" aria-label="自分の白石の六角"><span class="hexpit hp-white" id="pit-whex0"></span></button>
+      </div>
+      <div class="hud">
+        <p class="message-line" id="message-line"></p>
+        <div class="turn-controls" id="turn-controls"></div>
+      </div>
+      </div>
+    </section>
+
+    <div class="overlay hidden" id="overlay">
+      <div class="sheet" id="sheet"></div>
+    </div>
+
+    <audio id="audio-a" preload="auto"></audio>
+    <audio id="audio-b" preload="auto"></audio>
+
+    <script>
+      "use strict";
+      // ===== ENGINE-START =====
+      var COLORS = ["r", "w", "b"];
+      // 能力の解放進行（設定表の段階列）。レベル（解放済み段階）が上がるほど使える進行が早まる。
+      // BATTLE_ENH は対戦開始時に UI 側が設定する {side: {ability: level}} で、強化は労働者側だけに効く。
+      var ABILITY_PROG = { kantsu: [3, 2, 1], jusou: [3, 2, 1], kuro: [3, 2, 1], shumatsu: [4, 3, 2] };
+      var BATTLE_ENH = { 0: {}, 1: {} };
+      function abilityReady(s, side, ab) {
+        var lv = (BATTLE_ENH[side] && BATTLE_ENH[side][ab]) || 0;
+        if (lv > 2) lv = 2;
+        return s.prog >= ABILITY_PROG[ab][lv];
+      }
+      function emptyCounts() { return { r: 0, w: 0, b: 0 }; }
+      function newPlayer() {
+        return {
+          box: emptyCounts(),
+          received: 0,
+          rubyReceived: 0,
+          whiteHex: 0,
+          blackHex: 0,
+          basket: 0,
+          reservation: null
+        };
+      }
+      function newGame() {
+        var s = {
+          bag: { r: 3, w: 2, b: 2 },
+          players: [newPlayer(), newPlayer()],
+          turn: 1,
+          prog: 1,
+          progUps: 0,
+          winner: null,
+          // ルビーと敗北宣言の設定値（通常対戦の値。条件変更対戦では開始時に上書きする）
+          rubyNext: 26,
+          rubyInterval: 4,
+          rubyUses: 0,
+          concessionTurn: 48
+        };
+        // 開始時の配布：初期袋（赤3・白2・黒2の計7個）をフルで持ち、1つずつランダムに引いて
+        // 互いの木箱へ入れる。抽選は配給と同じ drawOne（その時点の袋の中身の比率に
+        // 応じた抽選）を使い、2つ目の引きは1つ目を引いた後の袋から行う。
+        // 配布後の袋は5個で、石の総数（7個）は変わらない。
+        for (var i = 0; i < 2; i++) {
+          var c = drawOne(s, Math.random);
+          if (c) s.players[i].box[c]++;
+        }
+        return s;
+      }
+      function progForTurn(turn) {
+        if (turn <= 4) return 1;
+        if (turn <= 10) return 2;
+        var p = 3 + Math.floor((turn - 11) / 8);
+        return p > 4 ? 4 : p;
+      }
+      function resvStones(resv) { return resv ? resv.r + resv.w + resv.b : 0; }
+      function totalStones(s) {
+        var t = s.bag.r + s.bag.w + s.bag.b;
+        for (var i = 0; i < 2; i++) {
+          var p = s.players[i];
+          t += p.box.r + p.box.w + p.box.b + p.received + p.whiteHex + p.blackHex + p.basket + resvStones(p.reservation);
+        }
+        return t;
+      }
+      // 進行ごとの石の総数（ver.2.29）：進行1=7、進行2=10、進行3=13、進行4=16。
+      // 初期袋7個（赤3・白2・黒2）に、進行が上がるたび袋へ追加されるセット
+      // （赤・白・黒 各1個＝計3個）が progUps 回分加わる。色ごとの最終総数は赤6・白5・黒5。
+      // ルビーはこの総数の外（7番目の赤石）で、totalStones でも数えない。
+      function expectedTotal(s) { return 7 + 3 * s.progUps; }
+      function bagTotal(s) { return s.bag.r + s.bag.w + s.bag.b; }
+      function drawOne(s, rng) {
+        var total = bagTotal(s);
+        if (total <= 0) return null;
+        var x = Math.floor(rng() * total), c;
+        for (var i = 0; i < 3; i++) {
+          c = COLORS[i];
+          if (x < s.bag[c]) { s.bag[c]--; return c; }
+          x -= s.bag[c];
+        }
+        return null;
+      }
+      function checkProgression(s, events) {
+        // 進行が上がる時は、待機分から石のセット（赤・白・黒 各1個＝計3個）を袋へ追加する。
+        // 3回上がると色ごとの総数は赤6・白5・黒5（計16個）になる。
+        var p = progForTurn(s.turn);
+        while (s.prog < p) {
+          s.prog++; s.progUps++;
+          s.bag.r++; s.bag.w++; s.bag.b++;
+          if (events) events.push({ kind: "prog", text: "進行が " + s.prog + " に上がった。" });
+        }
+      }
+      function stoneName(c) { return c === "r" ? "赤石" : c === "w" ? "白石" : "黒石"; }
+      function countsText(cnt) {
+        var parts = [];
+        for (var i = 0; i < 3; i++) { if (cnt[COLORS[i]] > 0) parts.push(stoneName(COLORS[i]) + "×" + cnt[COLORS[i]]); }
+        return parts.length ? parts.join("・") : "なし";
+      }
+      function doStartPhase(s, side, events) {
+        var me = s.players[side], op = s.players[1 - side];
+        var resv = me.reservation;
+        if (!resv) return;
+        me.reservation = null;
+        if (resv.type === "red") {
+          op.received += resv.r;
+          // ルビーは通常の赤石の数には含めない（石の総数の数え方の外）。得点としては赤石1つ分に数える
+          if (resv.ruby) op.rubyReceived = (op.rubyReceived || 0) + 1;
+          s.bag.w += resv.w; s.bag.b += resv.b;
+          var mixedParts = [];
+          if (resv.w > 0) mixedParts.push("白石×" + resv.w);
+          if (resv.b > 0) mixedParts.push("黒石×" + resv.b);
+          events.push({ kind: "resolve-red", side: side, n: resv.r, mixed: resv.b,
+            text: "赤石×" + resv.r + " が相手の得点の六角へ届いた" + (mixedParts.length ? "（混ざっていた" + mixedParts.join("・") + " は石袋に戻った）" : "") + "。" });
+          if (op.received + (op.rubyReceived || 0) >= 3) s.winner = side;
+        }
+        // 《黒の終わり》は即時解決になったため、開始フェイズに解決される予約は赤石の単位だけ。
+      }
+      function doDrawPhase(s, side, events, rng) {
+        var me = s.players[side];
+        if (me.basket > 0) {
+          // カゴの黒石が六角へ移るのは、六角の石でそのまま見えるため、
+          // 出来事の文字としては出さない
+          me.blackHex += me.basket; me.basket = 0;
+        }
+        var got = emptyCounts(), want = s.prog;
+        for (var i = 0; i < want; i++) {
+          var c = drawOne(s, rng);
+          if (!c) break;
+          me.box[c]++; got[c]++;
+        }
+        var gotN = got.r + got.w + got.b;
+        if (gotN > 0) events.push({ kind: "draw", side: side, text: "石袋から " + countsText(got) + " が木箱へ配られた。" });
+        else events.push({ kind: "draw", side: side, text: "石袋は空で、配給はなかった。" });
+      }
+      // 除去価格（確定式）: 払うのは一方の色だけ。
+      // 白石で取るなら 白石「1＋単位の中の黒石の数」、黒石で取るなら 黒石「1＋単位の中の白石の数」。
+      function whiteRemoveCost(resv) {
+        if (!resv || resv.type !== "red") return 1;
+        return 1 + resv.b;
+      }
+      function blackRemoveCost(resv) {
+        if (!resv || resv.type !== "red") return 1;
+        return 1 + resv.w;
+      }
+      function whiteCostText(resv) { return "白石×" + whiteRemoveCost(resv); }
+      function blackCostText(resv) { return "黒石×" + blackRemoveCost(resv); }
+      function anyRedReservation(s) {
+        return (s.players[0].reservation && s.players[0].reservation.type === "red") ||
+               (s.players[1].reservation && s.players[1].reservation.type === "red");
+      }
+      function removeReservation(s, side, events, byText) {
+        var op = s.players[1 - side];
+        var resv = op.reservation; if (!resv) return;
+        op.reservation = null;
+        s.bag.r += resv.r; s.bag.w += resv.w; s.bag.b += resv.b;
+        events.push({ kind: "remove", side: side, text: byText });
+      }
+      // 設置フェイズで選べる配置（1出番に1回だけ）。
+      function legalPlacements(s, side) {
+        var me = s.players[side], acts = [];
+        if (!me.reservation) {
+          if (me.box.r >= 1) acts.push({ kind: "placeRed", label: "赤石の予約" });
+          if (abilityReady(s, side, "kantsu") && me.box.r >= 1 && me.box.b >= 1) acts.push({ kind: "placeRed", mixed: true, label: "貫通撃" });
+          if (abilityReady(s, side, "jusou") && me.box.r >= 1 && me.box.w >= 1) acts.push({ kind: "placeRed", mixedW: true, label: "重槍装備" });
+          if (abilityReady(s, side, "shumatsu") && me.box.r >= 1 && me.box.w >= 1 && me.box.b >= 1) acts.push({ kind: "placeRed", doomsday: true, label: "終末の到来" });
+          if (abilityReady(s, side, "kuro") && me.box.w >= 1 && me.box.b >= 1) acts.push({ kind: "placeKuro", label: "黒の終わり" });
+        }
+        if (me.box.w >= 1) acts.push({ kind: "placeWhite", label: "白石の配置" });
+        if (me.box.b >= 1) acts.push({ kind: "basket", label: "黒石の仕込み" });
+        return acts;
+      }
+      // フリーアクションで選べる、相手の予約単位へのアプローチ。
+      // 木箱は設置フェイズのもの。フリーアクションでは盤にある石を使う：
+      // 白石の除去コストは下の六角に置いた白石から、黒石の除去コストは使用可能な黒石から払う。
+      function legalFreeActions(s, side) {
+        var me = s.players[side], op = s.players[1 - side], acts = [];
+        if (op.reservation && me.whiteHex >= whiteRemoveCost(op.reservation)) acts.push({ kind: "useWhite", label: "白石で予約を取り除く" });
+        if (me.blackHex >= 1 && anyRedReservation(s)) {
+          if (op.reservation && me.blackHex >= blackRemoveCost(op.reservation)) acts.push({ kind: "useBlackRemove", label: "黒石で予約を取り除く" });
+          if (op.whiteHex >= 1) acts.push({ kind: "useBlackBreak", label: "黒石で相手の白石を壊す" });
+        }
+        return acts;
+      }
+      function legalActions(s, side) {
+        return legalPlacements(s, side).concat(legalFreeActions(s, side));
+      }
+      function applyAction(s, side, a, events) {
+        var me = s.players[side], op = s.players[1 - side];
+        if (a.kind === "placeRed") {
+          var rr, rw, bb;
+          if (a.doomsday) { rr = 1; rw = 1; bb = 1; }
+          else {
+            rr = Math.min(a.r || 0, me.box.r);
+            rw = a.mixedW ? Math.min(a.w || 0, me.box.w) : 0;
+            bb = a.mixed ? Math.min(a.b || 0, me.box.b) : 0;
+          }
+          rr = Math.min(rr, me.box.r, 3); rw = Math.min(rw, me.box.w); bb = Math.min(bb, me.box.b);
+          me.box.r -= rr; me.box.w -= rw; me.box.b -= bb;
+          if (a.doomsday) {
+            // 《終末の到来》は即時解決：予約の単位にはならず、出した赤は得点にならない。
+            // 出した3つと、取り除いた相手の使用可能な白石・黒石は全て石袋に戻る。
+            s.bag.r += rr; s.bag.w += rw; s.bag.b += bb;
+            var rmW = op.whiteHex, rmB = op.blackHex;
+            if (rmW > 0 || rmB > 0) {
+              op.whiteHex = 0; op.blackHex = 0;
+              s.bag.w += rmW; s.bag.b += rmB;
+              var rmParts = [];
+              if (rmW > 0) rmParts.push("白石×" + rmW);
+              if (rmB > 0) rmParts.push("黒石×" + rmB);
+              events.push({ kind: "act", side: side, se: "remove", instant: true, text: "《終末の到来》が即時に解決された。相手の使用可能な " + rmParts.join("・") + " を全て取り除いた。出した赤・白・黒と取り除いた石は全て石袋に戻った（出した赤は得点にならない）。カゴの中の黒石と木箱の石は残った。" });
+            } else {
+              events.push({ kind: "act", side: side, se: "remove", instant: true, text: "《終末の到来》が即時に解決された。相手に使用可能な白石・黒石はなかった。出した赤・白・黒は全て石袋に戻った（出した赤は得点にならない）。" });
+            }
+          } else {
+            me.reservation = { type: "red", r: rr, w: rw, b: bb };
+            var abName = bb > 0 ? "貫通撃" : rw > 0 ? "重槍装備" : "";
+            events.push({ kind: "act", side: side, se: "place", text: "予約盤に " + countsText({ r: rr, w: rw, b: bb }) + " を置いた" + (abName ? "（" + abName + "）" : "") + "。" });
+          }
+        } else if (a.kind === "placeKuro") {
+          // 《黒の終わり》は即時解決：予約盤の単位として残らず、得点にもならない。
+          // 置いたその場で、合計−1個まで相手の黒石を取り除く（使用可能な黒石から、次にカゴ）。
+          // 出した白・黒と取り除かれた黒石は、その時点で全て石袋に戻る。
+          var ww = Math.min(a.w || 0, me.box.w), kb = Math.min(a.b || 0, me.box.b);
+          me.box.w -= ww; me.box.b -= kb;
+          var nRem = (ww + kb) - 1, removedK = 0;
+          if (nRem > 0) {
+            var fromHexK = Math.min(nRem, op.blackHex);
+            op.blackHex -= fromHexK; removedK += fromHexK; nRem -= fromHexK;
+            var fromBasketK = Math.min(nRem, op.basket);
+            op.basket -= fromBasketK; removedK += fromBasketK; nRem -= fromBasketK;
+          }
+          s.bag.w += ww; s.bag.b += kb + removedK;
+          if (removedK > 0) {
+            events.push({ kind: "act", side: side, se: "remove", instant: true, text: "《黒の終わり》が即時に解決された。相手の黒石×" + removedK + " を取り除いた。出した白石・黒石と取り除かれた黒石は全て石袋に戻った。" });
+          } else {
+            events.push({ kind: "act", side: side, se: "remove", instant: true, text: "《黒の終わり》が即時に解決された。取り除ける相手の黒石はなかった。出した白石・黒石は石袋に戻った。" });
+          }
+        } else if (a.kind === "placeWhite") {
+          var n = Math.min(a.n || 0, me.box.w);
+          me.box.w -= n; me.whiteHex += n;
+          events.push({ kind: "act", side: side, se: "place", text: "白石×" + n + " を下の六角に置いた。" });
+        } else if (a.kind === "useWhite") {
+          // 白石の除去コストは、下の六角に置いた白石から払う（木箱の白石からは払わない）。払った白石は石袋に戻る。
+          var wc2 = whiteRemoveCost(op.reservation);
+          me.whiteHex -= wc2; s.bag.w += wc2;
+          removeReservation(s, side, events, "下の六角の" + whiteCostText(op.reservation) + " を使い、相手の予約を取り除いた。");
+        } else if (a.kind === "basket") {
+          var nb = Math.min(a.n || 0, me.box.b);
+          me.box.b -= nb; me.basket += nb;
+          events.push({ kind: "act", side: side, se: "place", text: "黒石×" + nb + " をカゴへ入れた。" });
+        } else if (a.kind === "useBlackRemove") {
+          var bc = blackRemoveCost(op.reservation);
+          me.blackHex -= bc; s.bag.b += bc;
+          removeReservation(s, side, events, blackCostText(op.reservation) + " を使い、相手の予約を取り除いた。");
+        } else if (a.kind === "useBlackBreak") {
+          var k = Math.max(1, Math.min(a.n || 1, me.blackHex, op.whiteHex));
+          me.blackHex -= k; op.whiteHex -= k; s.bag.b += k; s.bag.w += k;
+          events.push({ kind: "act", side: side, se: "break", text: "黒石×" + k + " を使い、相手の盤上の白石×" + k + " を取り除いた。" });
+        }
+      }
+      // CPUの設置フェイズの選択。考え方は従来どおり（赤の予約を軸に、混合は各色2個まで）。
+      function cpuChoosePlacement(s, side) {
+        var me = s.players[side], op = s.players[1 - side];
+        if (!me.reservation && me.box.r >= 1) {
+          // 混合は各色2個まで。確定式では、混ぜた色は「相手が払う反対色の価格」だけを上げる。
+          // 全量を混ぜると片方の価格だけが膨らみ、安い方の除去が配給収入で永続して局が止まるため、残りは木箱に残す。
+          if (abilityReady(s, side, "shumatsu") && me.box.b >= 1 && me.box.w >= 1 && (op.whiteHex + op.blackHex) >= 3) return { kind: "placeRed", doomsday: true };
+          if (abilityReady(s, side, "kantsu") && me.box.b >= 1) return { kind: "placeRed", r: Math.min(me.box.r, 3), b: Math.min(me.box.b, 2), mixed: true };
+          if (abilityReady(s, side, "jusou") && me.box.w >= 1) return { kind: "placeRed", r: Math.min(me.box.r, 3), w: Math.min(me.box.w, 2), mixedW: true };
+          return { kind: "placeRed", r: Math.min(me.box.r, 3) };
+        }
+        if (!me.reservation && abilityReady(s, side, "kuro") && me.box.w >= 1 && me.box.b >= 1) {
+          return { kind: "placeKuro", w: me.box.w, b: me.box.b };
+        }
+        // 相手の予約があり、下の六角の白石が除去価格に足りない時は、白石を置いてフリーアクションの支払いに備える。
+        if (op.reservation && me.whiteHex < whiteRemoveCost(op.reservation) && me.box.w >= 1) return { kind: "placeWhite", n: me.box.w };
+        if (me.box.b >= 1) return { kind: "basket", n: me.box.b };
+        if (me.box.w >= 1) return { kind: "placeWhite", n: me.box.w };
+        return null;
+      }
+      // CPUのフリーアクションの選択。除去は設置とは別に選べる前提に合わせる。
+      // 白石の除去コストは下の六角に置いた白石から、黒石の除去コストは使用可能な黒石から払う。
+      function cpuChooseFree(s, side) {
+        var me = s.players[side], op = s.players[1 - side];
+        if (op.reservation && op.reservation.type === "red") {
+          var wcF = whiteRemoveCost(op.reservation), bcF = blackRemoveCost(op.reservation);
+          var lethal = me.received + op.reservation.r >= 3;
+          if (lethal) {
+            if (me.whiteHex >= wcF) return { kind: "useWhite" };
+            if (me.blackHex >= bcF) return { kind: "useBlackRemove" };
+          } else {
+            if (me.blackHex >= bcF) return { kind: "useBlackRemove" };
+            if (me.whiteHex >= wcF) return { kind: "useWhite" };
+          }
+        }
+        if (me.blackHex >= 1 && anyRedReservation(s) && op.whiteHex >= 1) return { kind: "useBlackBreak", n: 1 };
+        return null;
+      }
+      // ルビーの追加配置（カロンの出番だけ、周期に当たるもの。通常配置の後に行う）。
+      // ルビーは赤石として数えるが無くならず、取り除かれればコツの足元に戻る（＝再び使える）。
+      // 通常配置の単位がある時はその単位へ統合し、無い時はルビー単体の単位になる。
+      function applyRuby(s, events) {
+        var cpu = s.players[1];
+        var first = s.rubyUses === 0;
+        s.rubyUses++;
+        if (cpu.reservation && cpu.reservation.type === "red" && !cpu.reservation.ruby) {
+          cpu.reservation.ruby = true;
+          events.push({ kind: "ruby", side: 1, first: first, text: "カロンがルビーを予約の単位に加えた。" });
+        } else if (!cpu.reservation) {
+          cpu.reservation = { type: "red", r: 0, w: 0, b: 0, ruby: true };
+          events.push({ kind: "ruby", side: 1, first: first, text: "カロンがルビーを予約盤に置いた。" });
+        } else {
+          events.push({ kind: "ruby", side: 1, first: first, text: "カロンがルビーを置いた。" });
+        }
+      }
+      function runTurn(s, side, events, rng, chooser) {
+        checkProgression(s, events);
+        doStartPhase(s, side, events);
+        if (s.winner !== null) return;
+        doDrawPhase(s, side, events, rng);
+        // カロンの敗北宣言：宣言ターンのドローフェイズの後にフラグが立ち、労働者の勝ちになる。
+        // 開始フェイズはその前に通常どおり行われるため、前の出番の解決でカロンが勝つ可能性は残る。
+        if (side === 1 && s.turn >= s.concessionTurn) {
+          s.winner = 0;
+          events.push({ kind: "concession", side: 1, text: "カロンが敗北を宣言した。" });
+          s.turn++;
+          return;
+        }
+        var placeFn = cpuChoosePlacement, freeFn = cpuChooseFree;
+        if (typeof chooser === "function") placeFn = chooser;
+        else if (chooser) { if (chooser.place) placeFn = chooser.place; if (chooser.free) freeFn = chooser.free; }
+        var a = placeFn(s, side);
+        if (a) applyAction(s, side, a, events);
+        if (side === 1 && s.turn >= s.rubyNext) {
+          applyRuby(s, events);
+          s.rubyNext += s.rubyInterval;
+        }
+        var f = freeFn(s, side);
+        if (f) applyAction(s, side, f, events);
+        if (!a && !f) events.push({ kind: "pass", side: side, text: "出せる石がなく、強制パスになった。" });
+        s.turn++;
+      }
+      // ===== ENGINE-END =====
+    </script>
+    <script src="assets/matter.min.js"></script>
+    <script>
+      "use strict";
+      var $ = function (id) { return document.getElementById(id); };
+      var rng = Math.random;
+      var state = null;
+      var gameSeq = 0; // 対戦ごとの世代番号（落下・沈み演出の予約が、前の対戦のものと混ざらないようにする）
+      var phase = "title"; // title | events | action | cpu | over
+      var turnStage = "place"; // action中の段階: place（設置フェイズ）| free（フリーアクション）
+      var turnSnapshot = null; // 設置前の状態（盤面・石の形）の控え。ターン終了までやり直せる
+      var placementMade = false;
+      var firstActionDone = false;
+      var mood = "normal"; // 自分の出番開始時に判定して保持
+
+      // ---------- SE (WebAudio簡易音) ----------
+      var audioCtx = null, seVol = 0.8, bgmVol = 0.1;
+      function ensureCtx() {
+        if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; } }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        setupBgmGains();
+      }
+      function tone(freq, dur, type, vol, when) {
+        if (!audioCtx || muted) return;
+        var t = audioCtx.currentTime + (when || 0);
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type || "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * seVol), t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function playSE(name) {
+        ensureCtx(); if (!audioCtx || muted) return;
+        if (name === "place") { tone(660, 0.09, "triangle", 0.25); tone(440, 0.12, "triangle", 0.18, 0.05); }
+        else if (name === "resolve") { tone(523, 0.16, "sine", 0.25); tone(659, 0.16, "sine", 0.25, 0.1); tone(784, 0.28, "sine", 0.28, 0.2); }
+        else if (name === "remove") { tone(196, 0.18, "square", 0.14); tone(147, 0.22, "square", 0.12, 0.07); }
+        else if (name === "break") { tone(233, 0.14, "sawtooth", 0.13); tone(175, 0.2, "sawtooth", 0.11, 0.06); }
+        else if (name === "win") { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.3, "sine", 0.26, i * 0.13); }); }
+        else if (name === "lose") { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.3, "sine", 0.24, i * 0.14); }); }
+        else if (name === "tip") { tone(170, 0.1, "triangle", 0.3); tone(95, 0.16, "sine", 0.3, 0.08); tone(140, 0.08, "triangle", 0.18, 0.2); }
+        else if (name === "clink") { tone(2150, 0.045, "triangle", 0.09); tone(1480, 0.06, "sine", 0.05, 0.012); }
+        else if (name === "tap") { tone(520, 0.05, "triangle", 0.12); }
+      }
+
+      // ---------- BGM ----------
+      var TRACKS = {
+        title: [
+          { f: "bgm-title1.mp3", n: "Party sector" },
+          { f: "bgm-title2.mp3", n: "Arion" },
+          { f: "bgm-title3.mp3", n: "Boss Battle (loop)", a: "Alex McCulloch" }
+        ],
+        normal: [
+          { f: "bgm-normal01.mp3", n: "Stop For A Moment" },
+          { f: "bgm-normal02.mp3", n: "Rhythm Garden" },
+          { f: "bgm-normal03.mp3", n: "Second Cruise", a: "congusbongus" },
+          { f: "bgm-normal04.mp3", n: "Glitch Stairs" },
+          { f: "bgm-normal05.mp3", n: "Neon sign Circuit" },
+          { f: "bgm-normal06.mp3", n: "Hyper Ultra-Racing" },
+          { f: "bgm-normal07.mp3", n: "Hyperflight Racing" },
+          { f: "bgm-normal08.mp3", n: "Midnight Drive" },
+          { f: "bgm-normal10.mp3", n: "JRPG Epic Rock Battle Theme #1" },
+          { f: "bgm-normal11.mp3", n: "Battle RPG Theme" }
+        ],
+        adv: [
+          { f: "bgm-adv1.mp3", n: "Black Diamond" },
+          { f: "bgm-adv2.mp3", n: "Neon sign Circuit (Climax)" },
+          { f: "bgm-adv3.mp3", n: "Espelhar" },
+          { f: "bgm-adv4.mp3", n: "QaziJamJam", a: "Emma M. Andersson" }
+        ],
+        dis: [
+          { f: "bgm-dis1.mp3", n: "Dark Forces", a: "Alex McCulloch" },
+          { f: "bgm-dis2.mp3", n: "Cosmic Creature" },
+          { f: "bgm-dis3.mp3", n: "Warp Drive" },
+          { f: "bgm-dis4.mp3", n: "Cynic Battle Loop" },
+          { f: "bgm-dis5.mp3", n: "Intense Fight", a: "Alex McCulloch" },
+          { f: "bgm-dis6.mp3", n: "Medieval: Battle" }
+        ],
+        ending: [{ f: "bgm-ending.mp3", n: "Second Cruise", a: "congusbongus" }]
+      };
+      var BGM_BASE = 1.0;
+      var muted = true;
+      var bgmScene = "title"; // title | battle | end
+      var normalIdx = 0;
+      var curTrack = null, curCat = null;
+      var decks = [$("audio-a"), $("audio-b")], deckFlip = 0, fadeTimer = null;
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+      function effVol() { return muted ? 0 : BGM_BASE * bgmVol; }
+      // BGMの音量は WebAudio の GainNode 経由で適用する（iOS Safari／WKWebView では
+      // audio 要素の volume が実際の再生音に効かないため）。要素側の volume は 1 に固定し、
+      // 音量とクロスフェードは全てゲイン側で決める。WebAudio が使えない環境では
+      // 要素の volume で制御するフォールバックに切り替える。
+      var bgmGains = null; // null=未構築 / false=WebAudio不可（フォールバック） / [gainA, gainB]
+      function setupBgmGains() {
+        if (bgmGains !== null) return;
+        if (!audioCtx || !audioCtx.createMediaElementSource) { bgmGains = false; return; }
+        try {
+          bgmGains = decks.map(function (d) {
+            var src = audioCtx.createMediaElementSource(d);
+            var g = audioCtx.createGain();
+            g.gain.value = 0;
+            src.connect(g); g.connect(audioCtx.destination);
+            d.volume = 1;
+            return g;
+          });
+        } catch (e) { bgmGains = false; }
+      }
+      function setDeckVol(i, v) {
+        var d = decks[i];
+        if (bgmGains) {
+          bgmGains[i].gain.value = v;
+          d.muted = (v <= 0); // ゲイン0と要素ミュートの併用で確実に止める
+        } else {
+          d.volume = v;
+          d.muted = (v <= 0);
+        }
+      }
+      function deckVol(i) {
+        if (bgmGains) return bgmGains[i].gain.value;
+        return decks[i].volume || 0;
+      }
+      function playTrack(track, cat) {
+        if (curTrack && curTrack.f === track.f) { curCat = cat; return; }
+        curTrack = track; curCat = cat;
+        var outIdx = deckFlip, inIdx = 1 - deckFlip;
+        var out = decks[outIdx], inn = decks[inIdx]; deckFlip = 1 - deckFlip;
+        inn.src = "assets/" + track.f; inn.loop = (cat !== "normal");
+        var target = effVol();
+        var p = inn.play(); if (p && p.catch) p.catch(function () {});
+        if (fadeTimer) clearInterval(fadeTimer);
+        var step = 0, steps = 18;
+        var outFrom = deckVol(outIdx);
+        fadeTimer = setInterval(function () {
+          step++;
+          var k = step / steps;
+          setDeckVol(inIdx, target * k);
+          try { setDeckVol(outIdx, outFrom * (1 - k)); } catch (e) {}
+          if (step >= steps) { clearInterval(fadeTimer); fadeTimer = null; try { out.pause(); } catch (e) {} }
+        }, 50);
+        updateBgmLabel();
+      }
+      // 通常曲はループしない。再生中のデッキで通常曲が終わったら、今の曲とは別の通常曲をランダムに選んで次へ進む。
+      decks.forEach(function (d) {
+        d.addEventListener("ended", function () {
+          if (bgmScene !== "battle" || curCat !== "normal") return;
+          if (this !== decks[deckFlip]) return; // クロスフェードで外れた旧デッキの終了は無視（再生中デッキは deckFlip 側）
+          if (TRACKS.normal.length > 1) {
+            var next = normalIdx;
+            do { next = Math.floor(Math.random() * TRACKS.normal.length); } while (next === normalIdx);
+            normalIdx = next;
+          }
+          playTrack(TRACKS.normal[normalIdx], "normal");
+        });
+      });
+      function sceneTrack() {
+        if (bgmScene === "title") return { t: pick(TRACKS.title), cat: "title" };
+        if (bgmScene === "end") return { t: TRACKS.ending[0], cat: "ending" };
+        if (mood === "adv") return { t: pick(TRACKS.adv), cat: "adv" };
+        if (mood === "dis") return { t: pick(TRACKS.dis), cat: "dis" };
+        return { t: TRACKS.normal[normalIdx], cat: "normal" };
+      }
+      var titleTrackChosen = null;
+      function applyScene(force) {
+        if (bgmScene === "title") {
+          if (!titleTrackChosen) titleTrackChosen = pick(TRACKS.title);
+          if (force || !curTrack || curCat !== "title") playTrack(titleTrackChosen, "title");
+          return;
+        }
+        var st = sceneTrack();
+        if (st.cat === "normal") { playTrack(st.t, "normal"); return; }
+        if (force || !curTrack || curCat !== st.cat) playTrack(st.t, st.cat);
+      }
+      function updateBgmLabel() {
+        var el = $("bgm-now");
+        if (el) el.textContent = curTrack ? curTrack.n : "—";
+      }
+      var ICON_SPK_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+      var ICON_SPK_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+      function renderMuteBtn() { $("btn-mute").innerHTML = muted ? ICON_SPK_OFF : ICON_SPK_ON; }
+      function setMuted(m) {
+        var was = muted; muted = m; renderMuteBtn();
+        if (muted) {
+          decks.forEach(function (d, i) { setDeckVol(i, 0); d.muted = true; });
+          if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+        } else {
+          ensureCtx();
+          if (was && bgmScene === "battle" && firstActionDone && mood === "normal") {
+            normalIdx = (normalIdx + 1) % TRACKS.normal.length;
+          }
+          applyScene(true);
+        }
+      }
+
+      // ---------- 演出部品（カロンの目・コツ）の制御 ----------
+      // 演出は部品ごとに独立させ、ここの設定値だけで個別に調整できるようにしてある。
+      // 位置・大きさの CSS は .charon-eyes / .kotsu-wrap の定義側（スタイル部）にある。
+      var CHARA = {
+        blinkMin: 2300, blinkMax: 5600, blinkMs: 130, // 瞬きの間隔（ランダム）と閉じている時間
+        reactMs: 1000,                                // 反応（驚き・細め）を見せる時間
+        // 視線の向き（.charon-eyes 全体の transform）。盤画像に対する割合の移動量
+        gaze: {
+          front: "translate(0, 0)",
+          board: "translate(0, 0.55%)",   // 予約盤の方向（下）
+          down: "translate(0, 0.9%)",     // 自分の下・右下の六角の方向
+          left: "translate(-0.5%, 0.35%)",
+          right: "translate(0.5%, 0.35%)"
+        }
+      };
+      var charaReactTimer = null;
+      function charaGaze(dir) {
+        var g = $("charon-eyes");
+        if (g) g.style.transform = CHARA.gaze[dir] || CHARA.gaze.front;
+      }
+      function charaReact(name) { // "surprised" | "narrow"
+        var g = $("charon-eyes");
+        if (!g) return;
+        g.classList.remove("surprised", "narrow");
+        void g.offsetWidth;
+        g.classList.add(name);
+        if (charaReactTimer) clearTimeout(charaReactTimer);
+        charaReactTimer = setTimeout(function () { g.classList.remove("surprised", "narrow"); }, CHARA.reactMs);
+      }
+      function charaNod() {
+        var g = $("charon-eyes");
+        if (!g) return;
+        g.classList.remove("nodding");
+        void g.offsetWidth;
+        g.classList.add("nodding");
+        setTimeout(function () { g.classList.remove("nodding"); }, 680);
+      }
+      function kotsuHop() {
+        var w = $("kotsu-wrap");
+        if (!w || kotsuFleeing) return; // 逃げている間は跳ね演出と競合させない
+        w.classList.remove("hop");
+        void w.offsetWidth;
+        w.classList.add("hop");
+        setTimeout(function () { w.classList.remove("hop"); }, 640);
+      }
+      // ---------- コツの逃避（タップ反応） ----------
+      // タップされると驚いて右奥へ飛び退き、様子をうかがってから慎重に戻り、
+      // 最後に小さく跳ねて元の位置に収まる、までを1つの動きにする。
+      // 動きは requestAnimationFrame で毎フレーム計算する物理寄りの式で作る：
+      // 逃げ＝減衰ばねのステップ応答（急加速→行き過ぎ→揺れながら収束）、
+      // 跳躍＝重力の放物線、着地＝潰れ（スカッシュ）と速度に応じた傾き・伸び。
+      // 均一な速さの補間は使わない。逃げ先は盤の外へ出ない範囲（元の場所から右奥へ少し）。
+      // 逃げている間は呼吸の揺れを止め（.fleeing）、タップ判定も消えるため、
+      // 他の部品の表示・操作は妨げない。対戦の仕組みには一切触れない。
+      var kotsuFleeing = false;
+      var kotsuFleeSeq = 0;
+      function kotsuFleeReset() {
+        kotsuFleeSeq++;
+        kotsuFleeing = false;
+        var w = $("kotsu-wrap");
+        if (w) { w.classList.remove("fleeing"); w.style.transform = ""; }
+        var tap = $("kotsu-tap");
+        if (tap) tap.disabled = false;
+      }
+      function kotsuFlee() {
+        var w = $("kotsu-wrap");
+        if (!w || kotsuFleeing) return;
+        kotsuFleeing = true;
+        var seq = ++kotsuFleeSeq;
+        w.classList.remove("hop");
+        w.classList.add("fleeing");
+        var tap = $("kotsu-tap");
+        if (tap) tap.disabled = true; // 逃げている間は再タップを受けず、元の場所にも判定を残さない
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var W = w.offsetWidth || 120, H = w.offsetHeight || 98;
+        var FX = W * 0.27, FY = -H * 0.20; // 逃げ先：右奥（行き過ぎ分を足しても盤の内側に収まる距離）
+        // 減衰ばねのステップ応答（減衰比0.52＝行き過ぎ約15%、固有振動数8.2）
+        function spring(u) {
+          var zeta = 0.52, om = 8.2, wd = om * Math.sqrt(1 - zeta * zeta);
+          var e = Math.exp(-zeta * om * u);
+          return 1 - e * (Math.cos(wd * u) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * u));
+        }
+        function sstep(p) { p = p < 0 ? 0 : p > 1 ? 1 : p; return p * p * (3 - 2 * p); }
+        var start = null, prevS = 0, lastX = 0, lastY = 0, retX = null, retY = 0;
+        function finish() {
+          if (seq !== kotsuFleeSeq) return;
+          kotsuFleeing = false;
+          w.classList.remove("fleeing");
+          w.style.transform = "";
+          if (tap) tap.disabled = false;
+        }
+        function frame(now) {
+          if (seq !== kotsuFleeSeq) return;
+          var gs = $("game-screen");
+          if (!gs || gs.classList.contains("hidden")) { kotsuFleeReset(); return; }
+          if (!start) start = now;
+          var t = (now - start) * (reduced ? 50 : 1); // モーション低減時はほぼ一瞬で終わらせる
+          var x = 0, y = 0, rot = 0, sx = 1, sy = 1, flip = 1;
+          if (t < 110) {
+            // 驚き：その場で潰れて身を縮める
+            var p0 = t / 110, e0 = p0 * p0;
+            y = H * 0.03 * e0; sx = 1 + 0.07 * e0; sy = 1 - 0.10 * e0;
+          } else if (t < 2050) {
+            // 逃げ（ばね＋跳躍）。1250msからは逃げ先で様子うかがい
+            var s = spring((t - 110) / 1000);
+            var vel = (s - prevS) * 60; prevS = s; // ばねの速さ（傾きと伸びに使う）
+            x = FX * s; y = FY * s;
+            flip = t < 1250 ? -1 : 1; // 逃げる間は逃げる向き（右）、うかがいでは元の向きへ振り返る
+            var hopT = (t - 110) / 480;
+            if (hopT < 1) {
+              y -= H * 0.30 * 4 * hopT * (1 - hopT); // 跳躍の放物線
+            } else if (t < 730) {
+              var lp = (t - 590) / 140, ls = Math.sin(Math.PI * lp); // 着地の潰れ
+              sy = 1 - 0.11 * ls; sx = 1 + 0.07 * ls;
+            }
+            sx *= 1 + Math.min(0.10, Math.abs(vel) * 0.05); // 速さに応じた伸び
+            rot = Math.max(-7, Math.min(7, vel * 1.6)) * (t < 1250 ? 1 : 0.3);
+            if (t >= 1250) {
+              // 様子うかがい：そっと近づいては戻る、小さな探りを2回入れる
+              var probe = 0;
+              if (t < 1520) probe = sstep((t - 1250) / 270) * 0.09;
+              else if (t < 1700) probe = 0.09 - sstep((t - 1520) / 180) * 0.05;
+              else if (t < 1920) probe = 0.04 + sstep((t - 1700) / 220) * 0.05;
+              else probe = 0.09 - sstep((t - 1920) / 130) * 0.09;
+              x -= FX * probe; y -= FY * probe;
+              rot = -2.5 * Math.sin(Math.min(1, (t - 1250) / 800) * Math.PI);
+            }
+          } else if (t < 3350) {
+            // 戻り：小走りを3回、間に様子うかがいの間を挟みながら慎重に近づく
+            if (retX === null) { retX = lastX; retY = lastY; }
+            var rt = t - 2050, cum, stepP = -1;
+            if (rt < 330) { stepP = rt / 330; cum = 0.38 * sstep(stepP); }
+            else if (rt < 520) { cum = 0.38; }
+            else if (rt < 850) { stepP = (rt - 520) / 330; cum = 0.38 + 0.34 * sstep(stepP); }
+            else if (rt < 1020) { cum = 0.72; }
+            else { stepP = (rt - 1020) / 280; cum = 0.72 + 0.28 * sstep(stepP); }
+            x = retX * (1 - cum); y = retY * (1 - cum);
+            if (stepP >= 0) { y -= H * 0.09 * Math.sin(Math.PI * stepP); rot = -2 * Math.sin(Math.PI * stepP); }
+          } else if (t < 3620) {
+            // 収まり：最後に小さく跳ねて着地し、潰れてから元の姿勢へ戻る
+            var fp = (t - 3350) / 270;
+            y = -H * 0.07 * Math.sin(Math.PI * fp);
+            if (fp > 0.55) { var ss = Math.sin(Math.PI * (fp - 0.55) / 0.45); sy = 1 - 0.08 * ss; sx = 1 + 0.05 * ss; }
+          } else { finish(); return; }
+          lastX = x; lastY = y;
+          w.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + rot.toFixed(2) + "deg) scale(" + (sx * flip).toFixed(3) + "," + sy.toFixed(3) + ")";
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+      // 瞬き：対戦画面が出ている間だけ、不規則な間隔で繰り返す
+      (function scheduleBlink() {
+        setTimeout(function () {
+          var g = $("charon-eyes");
+          if (g && state && phase !== "title") {
+            g.classList.add("blinking");
+            setTimeout(function () { g.classList.remove("blinking"); }, CHARA.blinkMs);
+          }
+          scheduleBlink();
+        }, CHARA.blinkMin + Math.random() * (CHARA.blinkMax - CHARA.blinkMin));
+      })();
+
+      // ---------- 描画 ----------
+      // 石は色ごとに複数の形（鉱石の欠片）があり、盤上の全ての石に異なる形を割り当てる。
+      // ===== SHAPES-START =====
+      var ORE_FILES = { r: "red", w: "white", b: "black" };
+      // 石の見た目は計16種（ver.2.29）：赤6種・白5種・黒5種。
+      // 使わない3種は ore-red-1（idx 0）・ore-white-1（idx 0）・ore-black-4（idx 3）で、
+      // 素材ファイルは assets に残したまま、形の割り当てからは外す。
+      var ORE_COUNT = { r: 6, w: 5, b: 5 };
+      var ORE_EXCLUDED = { r: [0], w: [0], b: [3] };
+      var ORE_MAX = { r: 7, w: 6, b: 6 };
+      function oreIndices(color) {
+        var arr = [];
+        for (var i = 0; i < ORE_MAX[color]; i++) {
+          if (ORE_EXCLUDED[color].indexOf(i) === -1) arr.push(i);
+        }
+        return arr;
+      }
+      function isOreAllowed(color, idx) { return ORE_EXCLUDED[color].indexOf(idx) === -1 && idx >= 0 && idx < ORE_MAX[color]; }
+      function oreSrc(color, idx) { return "assets/ore-" + ORE_FILES[color] + "-" + (idx + 1) + ".png"; }
+      // 形の割り当て表：場所キー -> 色 -> 形インデックスの並び。石袋の中の石には形を持たせない。
+      var shapeLocs = {};
+      var shapePool = { r: [], w: [], b: [] };
+      function resetShapes() {
+        shapeLocs = {};
+        COLORS.forEach(function (c) {
+          var arr = oreIndices(c);
+          // 割り当ての順序を対戦ごとに混ぜ、同じ場所に同じ形が固まらないようにする
+          for (var j = arr.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var t = arr[j]; arr[j] = arr[k]; arr[k] = t;
+          }
+          shapePool[c] = arr;
+        });
+      }
+      // 復元した形データの浄化：除外された3種（red-1 / white-1 / black-4）や重複が
+      // 混ざっていたら取り除き、不足している使用可能な形はプールへ戻す。
+      // 旧構成のセーブは battleSaveLoad 側で丸ごと無効化するが、万一形だけが
+      // 残っても盤面が壊れないための保険として、再開時にも呼ぶ。
+      function sanitizeShapes() {
+        COLORS.forEach(function (c) {
+          var used = {};
+          for (var key in shapeLocs) {
+            var loc = shapeLocs[key];
+            if (!loc) continue;
+            if (!loc[c]) loc[c] = [];
+            loc[c] = loc[c].filter(function (idx) {
+              if (!isOreAllowed(c, idx) || used[idx]) return false;
+              used[idx] = true; return true;
+            });
+          }
+          var pool = (shapePool[c] || []).filter(function (idx) {
+            if (!isOreAllowed(c, idx) || used[idx]) return false;
+            used[idx] = true; return true;
+          });
+          oreIndices(c).forEach(function (idx) { if (!used[idx]) pool.push(idx); });
+          shapePool[c] = pool;
+        });
+      }
+      function locDesired() {
+        var d = {};
+        for (var i = 0; i < 2; i++) {
+          var p = state.players[i], rv = p.reservation;
+          d["box" + i] = { r: p.box.r, w: p.box.w, b: p.box.b };
+          d["whex" + i] = { r: 0, w: p.whiteHex, b: 0 };
+          d["bhex" + i] = { r: 0, w: 0, b: p.blackHex };
+          d["basket" + i] = { r: 0, w: 0, b: p.basket };
+          d["recv" + i] = { r: p.received, w: 0, b: 0 };
+          d["resv" + i] = { r: rv ? rv.r : 0, w: rv ? rv.w : 0, b: rv ? rv.b : 0 };
+        }
+        return d;
+      }
+      // 現在の盤面に割り当てを合わせる。減った場所の形を先に解放し、増えた場所へ未使用の形を渡す。
+      // これにより、同じ場所にある石は再描画でも形を保ち、同じ色の石同士で形が重なることはない。
+      // 戻り値は、この調整で場所を離れた形（残像表示用）。
+      function reconcileShapes() {
+        var d = locDesired(), removed = {}, key, i, c;
+        for (key in d) {
+          if (!shapeLocs[key]) shapeLocs[key] = { r: [], w: [], b: [] };
+          for (i = 0; i < 3; i++) {
+            c = COLORS[i];
+            var cur = shapeLocs[key][c];
+            while (cur.length > d[key][c]) {
+              var idx = cur.pop();
+              if (isOreAllowed(c, idx)) shapePool[c].push(idx);
+              (removed[key] = removed[key] || []).push({ c: c, idx: idx });
+            }
+          }
+        }
+        for (key in d) {
+          for (i = 0; i < 3; i++) {
+            c = COLORS[i];
+            var cur2 = shapeLocs[key][c];
+            while (cur2.length < d[key][c] && shapePool[c].length > 0) cur2.push(shapePool[c].pop());
+          }
+        }
+        return removed;
+      }
+      // ===== SHAPES-END =====
+      var lastRemovedSrcs = {};
+      var ZONE_LOCS = {
+        "hex-cpu-white": ["whex1"],
+        "hex-cpu-black": ["bhex1", "basket1"],
+        "hex-my-white": ["whex0"],
+        "hex-my-black": ["bhex0", "basket0"],
+        "hex-center": ["resv0", "resv1"]
+      };
+      function shapesOf(key, color) { return shapeLocs[key] ? shapeLocs[key][color] : []; }
+      function dotsHTML(color, shapes) {
+        var h = "";
+        for (var i = 0; i < shapes.length; i++) h += '<img class="stone" src="' + oreSrc(color, shapes[i]) + '" alt="" />';
+        return h;
+      }
+      function zoneHTML(key, color) {
+        var s = shapesOf(key, color);
+        if (!s.length) return "";
+        return '<span class="stones">' + dotsHTML(color, s) + "</span>";
+      }
+      // ===== カゴの見た目（直立フレームの静止画だけを使う）=====
+      // カゴの絵は動画透過素材の冒頭フレーム（直立したカゴ）を切り出した
+      // 静止画（assets/basket-frame.png）1枚だけを使う。
+      // アニメーション用のフレーム素材や倒れた姿の絵は使わないため、カゴの
+      // 見た目も大きさも場面によらず常に同じ。配給で黒石が六角へ移る時も
+      // カゴは動かず、石は六角側に現れて六角の物理で落ち着く。
+      var BASKET_SRC = "assets/basket-frame.png";
+      function basketImgHTML() {
+        // 立った絵は前後に切り分けて重ねる（CSS の .basket-img-back /
+        // .basket-img-front 側で切り分ける。重ねた結果は元の絵と同じ）。
+        // 黒石が入る落下は、この前後の層の間を通る
+        return '<img class="basket-img basket-img-back" src="' + BASKET_SRC + '" alt="" />' +
+          '<img class="basket-img basket-img-front" src="' + BASKET_SRC + '" alt="" aria-hidden="true" />';
+      }
+      function basketHTML(side) {
+        var cls = "basket " + (side === 0 ? "bk-me" : "bk-cpu");
+        // カゴの中の黒石は見せない：入れた石は口へ落ちて消えるのが正しい
+        // 姿で、カゴの上に石は残らない。入る瞬間の落下だけを spawnBasketSink が
+        // .basket-drop の層へ出す
+        return '<span class="' + cls + '"><span class="basket-stones"></span>' + basketImgHTML() +
+          '<span class="basket-drop" aria-hidden="true"></span></span>';
+      }
+      // ===== カゴへ黒石が入る演出（口の真上から落とす）=====
+      // カゴの中の黒石は普段は見せない。前回描画時のカゴの中身の控えと比べて
+      // 増えた石だけを、落下演出の対象にする（木箱の computeBoxDrops と
+      // 同じ考え方。初回描画・復帰直後・設置のやり直しでは出さない）
+      var prevBasketSrcs = null;
+      function computeBasketSink() {
+        if (!prevBasketSrcs || suppressBoxDrop) return [];
+        var out = [];
+        for (var side = 0; side < 2; side++) {
+          var prev = prevBasketSrcs[side] || [];
+          var news = [];
+          shapesOf("basket" + side, "b").forEach(function (idx) {
+            if (prev.indexOf(idx) < 0) news.push(oreSrc("b", idx));
+          });
+          if (news.length) out.push({ side: side, srcs: news });
+        }
+        return out;
+      }
+      function snapshotBasketSrcs() {
+        var snap = {};
+        for (var side = 0; side < 2; side++) snap[side] = shapesOf("basket" + side, "b").slice();
+        return snap;
+      }
+      // 黒石がカゴの口の真上からまっすぐ落ちて、消えるまで入る演出。石は
+      // カゴの前後の層の間（.basket-drop）を通るため、口の輪の下側の弧を
+      // 越えた部分から手前の層に隠れる。カゴ自体は静止画のまま動かない。
+      // 入り終わった石はカゴの上にも口元にも何も残さない。
+      // 発火はこの関数が担う：対象側のカゴの .basket-drop へ石ごとに
+      // img.drop-stone を生成・挿入し、CSS の basket-drop-in を再生する。
+      // 除去はアニメーション終了（animationend）で行う（保険として時間切れの
+      // 除去も併せて置く）。動きを減らす設定（prefers-reduced-motion）の時は
+      // ここで丸ごと止めず、CSS 側で再生時間をほぼ0にして即座に沈める：
+      // 止めてしまうと「上から落とす」場面そのものが再生されなくなるため
+      function spawnBasketSink(side, srcs) {
+        if (!srcs || !srcs.length) return;
+        var zone = $(side === 0 ? "hex-my-black" : "hex-cpu-black");
+        var drop = zone ? zone.querySelector(".basket-drop") : null;
+        if (!drop) return;
+        srcs.forEach(function (src, i) {
+          var img = document.createElement("img");
+          img.className = "drop-stone";
+          img.alt = "";
+          img.setAttribute("aria-hidden", "true");
+          if (i > 0) img.style.animationDelay = (i * 0.14) + "s";
+          img.addEventListener("animationend", function () {
+            if (img.parentNode) img.parentNode.removeChild(img);
+          });
+          drop.appendChild(img);
+          img.src = src;
+          setTimeout(function () { if (img.parentNode) img.parentNode.removeChild(img); }, 1400 + i * 140);
+        });
+      }
+      function blackZoneHTML(side) {
+        // 使用可能な黒石は六角に並べる。カゴの中の黒石は見せない（入れた瞬間に
+        // 口へ落ちて消える演出だけを出す。basketHTML 側を参照）
+        var hexShapes = shapesOf("bhex" + side, "b");
+        var hexImgs = "";
+        for (var i = 0; i < hexShapes.length; i++) hexImgs += '<img class="stone" src="' + oreSrc("b", hexShapes[i]) + '" alt="" />';
+        var h = "";
+        if (hexImgs) h += '<span class="stones">' + hexImgs + "</span>";
+        h += '<span class="basket-slot">' + basketHTML(side) + "</span>";
+        return h;
+      }
+      // 木箱の落下演出の管理。前回描画時の木箱の形の控えと比べ、増えた石だけを落とす。
+      // 形の割り当て（reconcileShapes）には触れず、表示側だけで増減を読む。
+      var prevBoxShapes = null;
+      var boxDropMap = {};
+      var suppressBoxDrop = false;
+      // 盤の六角の物理用：前回描画時の六角の石の控えと、今回落とす石の順序表
+      var prevHexShapes = null;
+      var hexDropSets = {};
+      var lastBoxDropTime = 0;
+      function computeBoxDrops() {
+        boxDropMap = {};
+        if (!prevBoxShapes || suppressBoxDrop) return 0;
+        var order = 0;
+        for (var side = 0; side < 2; side++) {
+          for (var i = 0; i < 3; i++) {
+            var c = COLORS[i];
+            var prev = prevBoxShapes[side][c] || [];
+            shapesOf("box" + side, c).forEach(function (idx) {
+              if (prev.indexOf(idx) < 0) { boxDropMap[side + ":" + c + ":" + idx] = order; order++; }
+            });
+          }
+        }
+        return order;
+      }
+      function snapshotBoxShapes() {
+        var snap = [];
+        for (var side = 0; side < 2; side++) {
+          snap.push({
+            r: shapesOf("box" + side, "r").slice(),
+            w: shapesOf("box" + side, "w").slice(),
+            b: shapesOf("box" + side, "b").slice()
+          });
+        }
+        return snap;
+      }
+      // 石ごとの止まる位置と傾き（形と並び順から決まる決定的な小さなずれ）
+      function boxStoneStyle(side, color, idx, pos) {
+        var cc = color === "r" ? 1 : color === "w" ? 2 : 3;
+        var h = (idx + 1) * 31 + cc * 17 + pos * 13 + side * 7;
+        var dx = ((h % 7) - 3) * 5;
+        var dy = (((h >> 3) % 5) - 2) * 4;
+        var rot = (((h >> 2) % 9) - 4) * 4;
+        return { dx: dx, dy: dy, rot: rot };
+      }
+      function boxStonesHTML(side) {
+        var h = "", pos = 0;
+        for (var i = 0; i < 3; i++) {
+          var c = COLORS[i];
+          var shapes = shapesOf("box" + side, c);
+          for (var j = 0; j < shapes.length; j++) {
+            var st = boxStoneStyle(side, c, shapes[j], pos);
+            var key = side + ":" + c + ":" + shapes[j];
+            var drop = boxDropMap.hasOwnProperty(key);
+            var style = "--dx:" + st.dx + "%;--dy:" + st.dy + "%;--rot:" + st.rot + "deg;" +
+              "transform:translate(" + st.dx + "%," + st.dy + "%) rotate(" + st.rot + "deg);z-index:" + (pos + 1) +
+              (drop ? ";--drop-delay:" + (boxDropMap[key] * 0.095) + "s" : "");
+            h += '<img class="stone' + (drop ? " drop-in" : "") + '" src="' + oreSrc(c, shapes[j]) + '" alt="" style="' + style + '" />';
+            pos++;
+          }
+        }
+        return h;
+      }
+      // 木箱の中の石の一覧（形の割り当てキー＝色：形インデックス。物理側の石の同一性もこれに結び付ける）
+      function boxStoneList(side) {
+        var list = [];
+        for (var i = 0; i < 3; i++) {
+          var c = COLORS[i];
+          shapesOf("box" + side, c).forEach(function (idx) {
+            list.push({ key: c + ":" + idx, src: oreSrc(c, idx) });
+          });
+        }
+        return list;
+      }
+      // ===== 木箱の物理演算（木箱の中の石。自分の木箱は溢れて机へ落ちた石も含む）=====
+      // 容器ごとの小さな世界（StonePit）を、自分の木箱・カロンの木箱・タイトル画面の
+      // 木箱で共有する共通部品。物理はこの演出層の中だけに閉じ、ゲームの状態や
+      // ルール（エンジン側）には一切触れない。石の要素は作り直さず保持し続け、
+      // 止まった位置と角度は形の割り当てキーの控え（メモリ内のみ。localStorage には
+      // 保存しない）に残して、再描画では控えから復元する（積み直しにならない）。
+      // Matter.js が読み込めなかった環境では pit を作らず、従来の文字列描画に倒れる。
+      var PIT_W = 169; // 物理世界の横幅（試作と同じ縮尺。縦は箱画像の縦横比から決める）
+      function pitHash(str) {
+        var h = 0;
+        for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+        return (h % 1000) / 1000;
+      }
+      var pitReducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      function createStonePit(container, cfg) {
+        if (!container || !window.Matter) return null;
+        var M = window.Matter;
+        var H = PIT_W * cfg.aspect;
+        var engine = M.Engine.create({ enableSleeping: true });
+        // 溢れ対応（cfg.ext を持つ自分の木箱だけ）：世界を箱の左へ広げ、箱の左側の
+        // 机の上までを物理世界に含める。箱の位置は世界の中で extL だけ右へずれる。
+        // 座標の縮尺は従来どおり（石の大きさは変えない）で、描画の層だけを広げる
+        var extL = cfg.ext ? cfg.ext.left : 0;
+        var WW = PIT_W + extL, WH = H;
+        if (cfg.ext) {
+          container.style.left = (-extL / PIT_W * 100) + "%";
+          container.style.width = (WW / PIT_W * 100) + "%";
+        }
+        var bx = extL + cfg.cx * PIT_W, halfW = cfg.halfW * PIT_W, floorY = cfg.floorF * H;
+        // 受け皿は底と左右の壁だけ。壁は箱の絵より上まで伸ばし、落ちてきた石が
+        // 横へこぼれて世界の外へ落ちないようにする（壁そのものは描かれない）
+        var wallTopY = -0.6 * H;
+        var statics = [
+          M.Bodies.rectangle(bx, floorY + 10, halfW * 2 + 60, 20, { isStatic: true, friction: 0.9 }),
+          M.Bodies.rectangle(bx + halfW + 8, (floorY + wallTopY) / 2, 16, floorY - wallTopY, { isStatic: true, friction: 0.9 })
+        ];
+        if (cfg.ext) {
+          // 溢れ側（左）の壁は口元の高さで止める：箱の中の石はこの壁で止まり、
+          // 積み上がって口元を越えた石だけが左へこぼれ、壁の外側を伝って机へ落ちる。
+          // 机は箱の底より僅かに高い面として箱の左に敷き、端には転がり出し止めを置く
+          var rimTopY = cfg.ext.rimTop, deskY = cfg.ext.desk;
+          statics.push(M.Bodies.rectangle(bx - halfW - 8, (deskY + 20 + rimTopY) / 2, 16, deskY + 20 - rimTopY, { isStatic: true, friction: 0.9 }));
+          var deskRight = bx - halfW - 6;
+          statics.push(M.Bodies.rectangle((deskRight - 70) / 2, deskY + 10, deskRight + 70, 20, { isStatic: true, friction: 0.9 }));
+          statics.push(M.Bodies.rectangle(4, deskY - 35, 12, 110, { isStatic: true, friction: 0.9 }));
+        } else {
+          statics.push(M.Bodies.rectangle(bx - halfW - 8, (floorY + wallTopY) / 2, 16, floorY - wallTopY, { isStatic: true, friction: 0.9 }));
+        }
+        M.Composite.add(engine.world, statics);
+        container.classList.add("phys");
+        // 見えない台（cfg.pedestalF を持つ木箱だけ）：中身が4つ以内の時だけ
+        // 底より上に出し、石が口元の稜線から覗く高さに持ち上げる。5つ以上に
+        // なったら台を抜き、底までの深さを使って自然な積み重なりに任せる
+        // （台があるまま増えると積み上がって溢れてしまうため）。台は描かれない
+        var pedTop = cfg.pedestalF ? cfg.pedestalF * H : 0;
+        var pedBody = cfg.pedestalF ? M.Bodies.rectangle(bx, pedTop + 10, halfW * 2 + 24, 20, { isStatic: true, friction: 0.9 }) : null;
+        var pedOn = false;
+        function supportY() { return pedOn ? pedTop : floorY; }
+        var items = {}; // 形キー -> {body, el, landed, spawned, timer}
+        var running = false, zSeq = 0, loopStart = 0;
+        function drawItem(it) {
+          var p = it.body.position;
+          it.el.style.left = (p.x / WW * 100) + "%";
+          it.el.style.top = (p.y / WH * 100) + "%";
+          it.el.style.transform = "translate(-50%,-50%) rotate(" + (it.body.angle * 180 / Math.PI) + "deg)";
+        }
+        function saveAll() {
+          for (var key in items) {
+            var b = items[key].body;
+            cfg.store[key] = { x: b.position.x, y: b.position.y, a: b.angle };
+          }
+        }
+        function startLoop() {
+          if (running) return;
+          running = true; loopStart = Date.now();
+          (function frame() {
+            M.Engine.update(engine, 1000 / 60);
+            var awake = false, key, it, b;
+            for (key in items) {
+              it = items[key]; b = it.body;
+              if (!it.spawned) continue;
+              // 万一、世界から外れた石は受け皿の上に戻す（演出層の中だけの安全策）
+              if (b.position.y > WH + 60 || b.position.x < -80 || b.position.x > WW + 80) {
+                M.Body.setPosition(b, { x: bx + (pitHash(key + cfg.seed) - 0.5) * halfW, y: supportY() - cfg.stoneD });
+                M.Body.setVelocity(b, { x: 0, y: 0 });
+                M.Body.setAngularVelocity(b, 0);
+                M.Sleeping.set(b, false);
+              }
+              drawItem(it);
+              if (!b.isSleeping) awake = true;
+            }
+            // 着地の拾い直し：動いている石の上に落ち、その石が後から止まった場合など、
+            // collisionStart だけでは拾えない着地を、フレームごとの接触からも拾う
+            var pairList = engine.pairs.list;
+            for (var pi = 0; pi < pairList.length; pi++) {
+              if (!pairList[pi].isActive) continue;
+              landCheck(pairList[pi].bodyA, pairList[pi].bodyB);
+              landCheck(pairList[pi].bodyB, pairList[pi].bodyA);
+            }
+            if (!awake || Date.now() - loopStart > 10000) {
+              if (!awake) {
+                // 全て止まった時点で、まだ着地扱いになっていない落下石があれば着地として鳴らす
+                for (key in items) {
+                  if (items[key].spawned && !items[key].landed) { items[key].landed = true; playSE("clink"); }
+                }
+                saveAll();
+              } else { for (key in items) M.Sleeping.set(items[key].body, true); saveAll(); }
+              running = false;
+              return;
+            }
+            requestAnimationFrame(frame);
+          })();
+        }
+        // 着地音：落下した石が初めて静止物（底・壁・止まっている石）に触れた瞬間に、
+        // その石について1回だけ clink を鳴らす（音量・ミュートは既存の playSE の経路）
+        function landCheck(b, other) {
+          var key = b.plugin && b.plugin.pitKey;
+          if (key && items[key] && !items[key].landed && (other.isStatic || other.isSleeping)) {
+            items[key].landed = true;
+            playSE("clink");
+          }
+        }
+        M.Events.on(engine, "collisionStart", function (ev) {
+          for (var i = 0; i < ev.pairs.length; i++) {
+            landCheck(ev.pairs[i].bodyA, ev.pairs[i].bodyB);
+            landCheck(ev.pairs[i].bodyB, ev.pairs[i].bodyA);
+          }
+        });
+        // 静止配置（rest）の位置：箱の中は受け面（台がある時は台の上）の上に段で並べる
+        function restPos(order, hv) {
+          var perRow = Math.max(1, Math.floor((halfW * 2) / (cfg.stoneD * 0.86)));
+          var col = order % perRow, row = Math.floor(order / perRow);
+          return {
+            x: bx - halfW + (col + 0.5) * (halfW * 2 / perRow) + (hv - 0.5) * 3,
+            y: supportY() - cfg.stoneD * 0.44 - row * cfg.stoneD * 0.8,
+            a: (hv - 0.5) * 0.9
+          };
+        }
+        // 溢れ分の静止配置：箱の左の机の上に、箱に近い側から2個ずつ段で並べる
+        function deskRestPos(order, hv) {
+          var col = order % 2, row = Math.floor(order / 2);
+          return {
+            x: extL - 40 - col * cfg.stoneD * 0.95 + (hv - 0.5) * 3,
+            y: cfg.ext.desk - cfg.stoneD * 0.44 - row * cfg.stoneD * 0.8,
+            a: (hv - 0.5) * 0.9
+          };
+        }
+        function addStone(stone, mode, order) {
+          var key = stone.key, hv = pitHash(key + cfg.seed);
+          // 剛体は試作で検証済みの値：円に近い多角形（6〜8角）で近似し、半径は形キーから決定的にばらつかせる
+          var r = (cfg.stoneD / 2) * (cfg.rFac[0] + (cfg.rFac[1] - cfg.rFac[0]) * hv);
+          var body = M.Bodies.polygon(0, -999, 6 + Math.floor(hv * 3), r, {
+            restitution: 0.08, friction: 0.55, frictionStatic: 0.9,
+            angle: hv * Math.PI * 2, sleepThreshold: 45
+          });
+          body.plugin.pitKey = key;
+          var el = document.createElement("img");
+          el.className = "stone"; el.src = stone.src; el.alt = "";
+          el.style.zIndex = ++zSeq;
+          container.appendChild(el);
+          var it = { body: body, el: el, landed: mode !== "drop", spawned: false, timer: null };
+          items[key] = it;
+          if (mode === "drop") {
+            el.style.opacity = "0";
+            var spawn = function () {
+              it.timer = null;
+              if (!items[key]) return;
+              // 溢れの落下（箱の中に6個以上ある所へ落ちる石）は、口元の左寄りに落として
+              // 左へ小さな初速を与える：積み上がった山の左肩に乗り、物理の結果として
+              // 左へこぼれて机へ落ちる形にする（右側の壁は高いので右へはこぼれない）
+              var over = false;
+              if (cfg.ext) {
+                var cnt = 0;
+                for (var kk in items) if (items[kk].spawned) cnt++;
+                over = cnt >= 6;
+              }
+              M.Body.setPosition(body, { x: over ? bx - halfW * 0.7 : bx + (hv - 0.5) * halfW, y: -cfg.stoneD * 0.35 });
+              M.Body.setAngle(body, hv * Math.PI * 2);
+              M.Composite.add(engine.world, body);
+              if (over) { body.friction = 0.25; body.frictionStatic = 0.4; M.Body.setVelocity(body, { x: -2.2, y: 0 }); }
+              it.spawned = true;
+              el.style.opacity = "";
+              drawItem(it);
+              startLoop();
+            };
+            if (order > 0) it.timer = setTimeout(spawn, order * 130);
+            else spawn();
+          } else {
+            var pos;
+            if (mode === "restore") {
+              pos = cfg.store[key];
+              // 台の有無が控えを残した時点と違う時は、受け面に接して静止していた石
+              // だけを今の受け面の高さへ読み替える（山の中の位置はそのまま残す）
+              if (pedBody) {
+                var restOther = (pedOn ? floorY : pedTop) - cfg.stoneD * 0.44;
+                if (Math.abs(pos.y - restOther) < cfg.stoneD * 0.22) {
+                  pos = { x: pos.x, y: supportY() - cfg.stoneD * 0.44, a: pos.a };
+                }
+              }
+            } else if (mode === "restdesk") {
+              // restdesk：控えが無い溢れ分は、机の上の決定的な並びで置いて静止させる
+              pos = deskRestPos(order, hv);
+              cfg.store[key] = { x: pos.x, y: pos.y, a: pos.a };
+            } else {
+              // rest：控えが無い石（初回・復帰直後）は、受け面の上に決定的な並びで置いて静止させる
+              pos = restPos(order, hv);
+              cfg.store[key] = { x: pos.x, y: pos.y, a: pos.a };
+            }
+            M.Body.setPosition(body, { x: pos.x, y: pos.y });
+            M.Body.setAngle(body, pos.a);
+            M.Composite.add(engine.world, body);
+            it.spawned = true;
+            M.Sleeping.set(body, true);
+            drawItem(it);
+          }
+        }
+        // list：今この箱にあるべき石（形キーと画像）。dropMap：落下対象の順序表（boxDropMap）
+        function sync(list, dropMap) {
+          if (pitReducedMotion) dropMap = null;
+          var want = {}, i, key;
+          for (i = 0; i < list.length; i++) want[list[i].key] = list[i];
+          // 見えない台の出し入れは、石の追加・除去より先に、この sync の中で行う。
+          // 入れる時：底に沈んだ石は、積み重なりを保ったまま全員を同じ量だけ台の
+          // 高さへ持ち上げる（一様な持ち上げなので、跳ねも崩れも起きない）。
+          // 抜く時：石には触らず、残った石が重力で底へ落ちて落ち着くのに任せる
+          var pedChanged = false;
+          if (pedBody) {
+            var wantPed = list.length <= 4;
+            if (wantPed && !pedOn) {
+              pedOn = true; pedChanged = true;
+              M.Composite.add(engine.world, pedBody);
+              var lift = floorY - pedTop;
+              for (key in items) {
+                var li = items[key];
+                if (li.spawned && Math.abs(li.body.position.x - bx) <= halfW + 30) {
+                  M.Body.setPosition(li.body, { x: li.body.position.x, y: li.body.position.y - lift });
+                  M.Body.setVelocity(li.body, { x: 0, y: 0 });
+                  M.Body.setAngularVelocity(li.body, 0);
+                  M.Sleeping.set(li.body, false);
+                }
+              }
+            } else if (!wantPed && pedOn) {
+              pedOn = false; pedChanged = true;
+              M.Composite.remove(engine.world, pedBody);
+              for (key in items) if (items[key].spawned) M.Sleeping.set(items[key].body, false);
+            }
+          }
+          var removed = false;
+          for (key in items) {
+            if (!want[key]) {
+              var it = items[key];
+              if (it.timer) clearTimeout(it.timer);
+              if (it.spawned) M.Composite.remove(engine.world, it.body);
+              if (it.el.parentNode) it.el.parentNode.removeChild(it.el);
+              delete items[key];
+              removed = true;
+            }
+          }
+          // 石が抜けた時は残りの石を起こし、山が少し崩れて落ち着く動きを見せる
+          if (removed) {
+            for (key in items) if (items[key].spawned) M.Sleeping.set(items[key].body, false);
+          }
+          // 追加の行き先：箱の中の個数と机の上の個数を数え、箱が満ちた分（7個目
+          // 以降）の静止配置は机の上にする。落下で入る石は物理に任せてこぼす
+          var inBox = 0, onDesk = 0;
+          for (key in items) {
+            if (!items[key].spawned) continue;
+            if (cfg.ext && items[key].body.position.x < extL - 2) onDesk++; else inBox++;
+          }
+          for (i = 0; i < list.length; i++) {
+            var s = list[i];
+            if (items[s.key]) continue;
+            var dropOrder = (dropMap && cfg.sidePrefix) ? dropMap[cfg.sidePrefix + s.key] : undefined;
+            if (dropOrder !== undefined && dropOrder !== null) addStone(s, "drop", dropOrder);
+            else if (cfg.store[s.key]) addStone(s, "restore", 0);
+            else if (cfg.ext && inBox >= 6) addStone(s, "restdesk", onDesk++);
+            else addStone(s, "rest", inBox++);
+          }
+          // 溢れの解消（6個以下に戻った時）：机の上に残った石は、箱の中の静止位置へ
+          // 戻す。石の増減が起きた sync の中だけで行い、箱の中で静止中の石は動かさない
+          var gathered = false;
+          if (cfg.ext && list.length <= 6) {
+            var gOrder = 0;
+            for (key in items) if (items[key].spawned && items[key].body.position.x >= extL - 2) gOrder++;
+            for (key in items) {
+              var gi = items[key];
+              if (gi.spawned && gi.body.position.x < extL - 2) {
+                var gp = restPos(gOrder++, pitHash(key + cfg.seed));
+                M.Body.setPosition(gi.body, { x: gp.x, y: gp.y });
+                M.Body.setAngle(gi.body, gp.a);
+                M.Body.setVelocity(gi.body, { x: 0, y: 0 });
+                M.Body.setAngularVelocity(gi.body, 0);
+                M.Sleeping.set(gi.body, true);
+                cfg.store[key] = { x: gp.x, y: gp.y, a: gp.a };
+                drawItem(gi);
+                gathered = true;
+              }
+            }
+          }
+          if (removed || pedChanged || gathered) startLoop();
+        }
+        return { sync: sync };
+      }
+      // 受け皿の形は試作の比率を基準に実測し直したもの。自分の木箱は試作とほぼ同じ
+      // （幅78%→86%へ広げ、底はほぼ同じ深さ）にして、石が溜まった時の山の高さを抑える。
+      // カロンの木箱は盤上の石との比率で箱が小さいため、開口のある右側に寄せた受け皿にする。
+      // 見えない台（pedestalF）は両方の木箱とタイトル画面の木箱が持つ：中身が
+      // 4つ以内の時だけ底を底上げし、5つ以上になったら台を抜く（台があるまま
+      // 増えると積み上がって溢れてしまうため）。自分の木箱だけ、追加で7個目
+      // 以降が左へこぼれて机に落ちる溢れ（ext。世界を箱の左へ132広げ、左の壁は
+      // 口元の高さ rimTop で止め、机の面を desk の高さに敷く）を持つ。カロンの
+      // 木箱は中身が隠し情報なので、溢れは付けない。
+      // 止まった位置の控えは木箱ごと・タイトル画面とは別に持つ（メモリ内のみ）
+      var boxPits = null, titlePit = null;
+      try {
+        var pitMe = createStonePit($("box-me-stones"), {
+          aspect: 388 / 343, cx: 0.50, halfW: 0.43, floorF: 0.83, pedestalF: 0.71,
+          ext: { left: 132, rimTop: 88, desk: 184 },
+          stoneD: 46, rFac: [0.74, 0.91], store: {}, sidePrefix: "0:", seed: "me"
+        });
+        var pitCpu = createStonePit($("box-cpu-stones"), {
+          aspect: 373 / 315, cx: 0.79, halfW: 0.29, floorF: 0.78, pedestalF: 0.66,
+          stoneD: 74, rFac: [0.42, 0.52], store: {}, sidePrefix: "1:", seed: "cpu"
+        });
+        if (pitMe && pitCpu) boxPits = [pitMe, pitCpu];
+        // タイトル画面の木箱も同じ部品・同じ形にし、控えは対戦画面とは別に持つ。
+        // タイトルの木箱は赤石2個だけなので、常に見えない台（pedestalF: 0.71）の上に
+        // 乗る：底は対戦側と同じ 0.83 に戻し、台の高さで従来の静止位置（底 0.71 相当）
+        // を再現する。受け皿は中央寄りに絞り（halfW: 0.29）、赤石2個が重ならず、
+        // 盤面と同じ大きさのまま口元の稜線から上だけが覗く見え方に収まる。
+        // 石の下部は稜線より下に残り、手前の壁に隠れる。
+        // 物理が使えない環境では、HTMLに置いた従来の静止画の石がそのまま残る
+        titlePit = createStonePit($("title-box-stones"), {
+          aspect: 388 / 343, cx: 0.50, halfW: 0.29, floorF: 0.83, pedestalF: 0.71,
+          stoneD: 46, rFac: [0.74, 0.91], store: {}, sidePrefix: null, seed: "title"
+        });
+        if (titlePit) {
+          $("title-box-stones").innerHTML = "";
+          titlePit.sync([
+            { key: "r:3", src: "assets/ore-red-4.png" },
+            { key: "r:4", src: "assets/ore-red-5.png" }
+          ], null);
+        }
+      } catch (e) { boxPits = null; titlePit = null; }
+      // ===== 盤の六角の物理演算（物理演算の第3段階）=====
+      // 六角ごとに小さな世界（HexPit）を置き、盤の上に現れる石を物理で落とす。
+      // 木箱の StonePit と同じ流儀：物理は演出層の中だけに閉じ、ゲームの状態や
+      // ルールには触れない。石の要素は作り直さず保持し続け、止まった位置と角度は
+      // 形の割り当てキーの控え（メモリ内のみ）に残して再描画で復元する。
+      // 六角の輪郭に沿った見えない壁（底＋下半分の斜め壁＋上半分の斜め壁）で囲み、
+      // 石がその六角の外へ出ないようにする。摩擦・空気減衰を強め、跳ねはほぼ無くし、
+      // 落としたら短い動きで落ち着く形にする。着地音は木箱と同じく、落下した石が
+      // 初めて静止物に触れた瞬間にその石について1回だけ、既存の playSE 経路で鳴らす。
+      // Matter.js が無い環境では pit を作らず、従来の文字列描画に倒れる。
+      function createHexPit(container, cfg) {
+        if (!container || !window.Matter) return null;
+        var M = window.Matter;
+        var W = cfg.W, H = cfg.H;
+        var engine = M.Engine.create({ enableSleeping: true });
+        engine.gravity.y = 1;
+        // 壁は六角の境界線より少し内側に置く：床は境界から少し上げ、
+        // 左右の壁も外形の端（±0.485）まで広げず内側（±0.425）で止める。
+        // 石の体（半径ぶん）も含めて境界線へ入り込まないための余白で、
+        // 層自体を六角より小さくした CSS 側の余白と合わせて二重に効く
+        var cx = W / 2, floorY = cfg.floorF * H - H * 0.05, fw = W * 0.32;
+        var sideY = floorY - H * 0.26, topY = -H * 0.4;
+        function wallBetween(x1, y1, x2, y2) {
+          var len = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) + 26;
+          return M.Bodies.rectangle((x1 + x2) / 2, (y1 + y2) / 2, len, 20, {
+            isStatic: true, friction: 0.95,
+            angle: Math.atan2(y2 - y1, x2 - x1)
+          });
+        }
+        // 上半分の壁は層の上端より上まで伸ばし、漏斗状に囲う（積み上がった石が
+        // 横へ押し出されても六角の外へ出ないようにするため。壁は描かれない）
+        M.Composite.add(engine.world, [
+          wallBetween(cx - fw, floorY, cx + fw, floorY),
+          wallBetween(cx - fw, floorY, cx - W * 0.425, sideY),
+          wallBetween(cx + fw, floorY, cx + W * 0.425, sideY),
+          wallBetween(cx - W * 0.425, sideY, cx - fw * 0.85, topY),
+          wallBetween(cx + W * 0.425, sideY, cx + fw * 0.85, topY)
+        ]);
+        container.classList.add("phys");
+        var items = {}; // 形キー -> {body, el, landed, spawned, timer}
+        var running = false, zSeq = 0, loopStart = 0;
+        function drawItem(it) {
+          var p = it.body.position;
+          it.el.style.left = (p.x / W * 100) + "%";
+          it.el.style.top = (p.y / H * 100) + "%";
+          it.el.style.transform = "translate(-50%,-50%) rotate(" + (it.body.angle * 180 / Math.PI) + "deg)";
+        }
+        function saveAll() {
+          for (var key in items) {
+            var b = items[key].body;
+            cfg.store[key] = { x: b.position.x, y: b.position.y, a: b.angle };
+          }
+        }
+        function landCheck(b, other) {
+          var key = b.plugin && b.plugin.pitKey;
+          if (key && items[key] && !items[key].landed && (other.isStatic || other.isSleeping)) {
+            items[key].landed = true;
+            playSE("clink");
+          }
+        }
+        M.Events.on(engine, "collisionStart", function (ev) {
+          for (var i = 0; i < ev.pairs.length; i++) {
+            landCheck(ev.pairs[i].bodyA, ev.pairs[i].bodyB);
+            landCheck(ev.pairs[i].bodyB, ev.pairs[i].bodyA);
+          }
+        });
+        function startLoop() {
+          if (running) return;
+          running = true; loopStart = Date.now();
+          (function frame() {
+            M.Engine.update(engine, 1000 / 60);
+            var awake = false, key, it, b;
+            for (key in items) {
+              it = items[key]; b = it.body;
+              if (!it.spawned) continue;
+              // 万一、壁をすり抜けて世界から外れた石は六角の中へ戻す（演出層の中だけの安全策）
+              if (b.position.y > H + 60 || b.position.x < -70 || b.position.x > W + 70) {
+                M.Body.setPosition(b, { x: cx + (pitHash(key + cfg.seed) - 0.5) * fw, y: floorY - cfg.stoneD });
+                M.Body.setVelocity(b, { x: 0, y: 0 });
+                M.Body.setAngularVelocity(b, 0);
+                M.Sleeping.set(b, false);
+              }
+              drawItem(it);
+              if (!b.isSleeping) awake = true;
+            }
+            var pairList = engine.pairs.list;
+            for (var pi = 0; pi < pairList.length; pi++) {
+              if (!pairList[pi].isActive) continue;
+              landCheck(pairList[pi].bodyA, pairList[pi].bodyB);
+              landCheck(pairList[pi].bodyB, pairList[pi].bodyA);
+            }
+            if (!awake || Date.now() - loopStart > 6000) {
+              if (!awake) {
+                for (key in items) {
+                  if (items[key].spawned && !items[key].landed) { items[key].landed = true; playSE("clink"); }
+                }
+                saveAll();
+              } else { for (key in items) M.Sleeping.set(items[key].body, true); saveAll(); }
+              running = false;
+              return;
+            }
+            requestAnimationFrame(frame);
+          })();
+        }
+        function restPos(order, hv) {
+          // 得点の六角（cfg.centerColumn）だけは、横一列の左寄せではなく六角の
+          // 中央に縦に積む：左寄せだと1個目の石が受け皿の左端（予約盤寄りの角）に
+          // 寄り、遠景で小さいカロン側の六角では予約盤の上半分へはみ出して見える。
+          // 中央の縦積みなら、個数が増えても置き位置が前にずれない（接頭辞安定）
+          if (cfg.centerColumn) {
+            return {
+              x: cx + (hv - 0.5) * 3,
+              y: floorY - cfg.stoneD * 0.44 - order * cfg.stoneD * 0.78,
+              a: (hv - 0.5) * 0.9
+            };
+          }
+          var perRow = Math.max(1, Math.floor((fw * 2) / (cfg.stoneD * 0.82)));
+          var col = order % perRow, row = Math.floor(order / perRow);
+          return {
+            x: cx - fw + (col + 0.5) * (fw * 2 / perRow) + (hv - 0.5) * 3,
+            y: floorY - cfg.stoneD * 0.44 - row * cfg.stoneD * 0.78,
+            a: (hv - 0.5) * 0.9
+          };
+        }
+        function addStone(stone, mode, order) {
+          var key = stone.key, hv = pitHash(key + cfg.seed);
+          var r = (cfg.stoneD / 2) * (stone.ruby ? 0.72 : 0.74 + 0.17 * hv);
+          var body = M.Bodies.polygon(0, -999, 6 + Math.floor(hv * 3), r, {
+            restitution: 0.02, friction: 0.7, frictionStatic: 1.0, frictionAir: 0.055,
+            angle: hv * Math.PI * 2, sleepThreshold: 32
+          });
+          body.plugin.pitKey = key;
+          var el;
+          if (stone.ruby) {
+            el = document.createElement("span");
+            el.className = "ruby-gem"; el.title = "ルビー";
+          } else {
+            el = document.createElement("img");
+            el.className = "stone"; el.src = stone.src; el.alt = "";
+          }
+          el.style.zIndex = ++zSeq;
+          container.appendChild(el);
+          var it = { body: body, el: el, landed: mode !== "drop", spawned: false, timer: null };
+          items[key] = it;
+          if (mode === "drop") {
+            el.style.opacity = "0";
+            var spawn = function () {
+              it.timer = null;
+              if (!items[key]) return;
+              M.Body.setPosition(body, { x: cx + (hv - 0.5) * W * 0.15, y: -cfg.stoneD * 0.3 });
+              M.Body.setAngle(body, hv * Math.PI * 2);
+              M.Composite.add(engine.world, body);
+              it.spawned = true;
+              el.style.opacity = "";
+              drawItem(it);
+              startLoop();
+            };
+            if (order > 0) it.timer = setTimeout(spawn, order * 110);
+            else spawn();
+          } else {
+            var pos;
+            if (mode === "restore") pos = cfg.store[key];
+            else { pos = restPos(order, hv); cfg.store[key] = { x: pos.x, y: pos.y, a: pos.a }; }
+            M.Body.setPosition(body, { x: pos.x, y: pos.y });
+            M.Body.setAngle(body, pos.a);
+            M.Composite.add(engine.world, body);
+            it.spawned = true;
+            M.Sleeping.set(body, true);
+            drawItem(it);
+          }
+        }
+        // list：今この六角にあるべき石（形キーと画像、ルビーは ruby:true）。
+        // dropSet：この描画で落とす石の順序表（キー -> 順序）。それ以外は控えから
+        // 復元するか、決定的な静止配置で置く（再描画で積み直しにならない）
+        function sync(list, dropSet) {
+          if (pitReducedMotion) dropSet = null;
+          var want = {}, i, key;
+          for (i = 0; i < list.length; i++) want[list[i].key] = list[i];
+          var removed = false;
+          for (key in items) {
+            if (!want[key]) {
+              var it = items[key];
+              if (it.timer) clearTimeout(it.timer);
+              if (it.spawned) M.Composite.remove(engine.world, it.body);
+              if (it.el.parentNode) it.el.parentNode.removeChild(it.el);
+              delete items[key];
+              removed = true;
+            }
+          }
+          if (removed) {
+            for (key in items) if (items[key].spawned) M.Sleeping.set(items[key].body, false);
+          }
+          var restOrder = 0;
+          for (i = 0; i < list.length; i++) {
+            var s = list[i];
+            if (items[s.key]) { restOrder++; continue; }
+            var dropOrder = dropSet ? dropSet[s.key] : undefined;
+            if (dropOrder !== undefined && dropOrder !== null) addStone(s, "drop", dropOrder);
+            else if (cfg.store[s.key]) addStone(s, "restore", 0);
+            else addStone(s, "rest", restOrder);
+            restOrder++;
+          }
+          if (removed) startLoop();
+        }
+        // 石が転がり終わって落ち着いたか：物理のループが止まり、落下待ちの
+        // 石が無く、全ての石が眠っている時にだけ true を返す（カロンの出番で、
+        // 置いた石が落ち着くまで画面を切り替えないための判定）
+        function settled() {
+          if (running) return false;
+          for (var key in items) {
+            var it = items[key];
+            if (it.timer || !it.spawned) return false;
+            if (!it.body.isSleeping) return false;
+          }
+          return true;
+        }
+        return { sync: sync, settled: settled };
+      }
+      // 六角の物理の対象の場所キー。石の大きさ（stoneD）は層の幅に対する
+      // 9.2cqw の割合から決め、盤上の石と同じ大きさに統一する
+      var HEX_LOCS = ["whex0", "whex1", "bhex0", "bhex1", "recv0", "recv1", "resv0", "resv1"];
+      var hexPits = null;
+      try {
+        var hpits = {};
+        hpits.whex0 = createHexPit($("pit-whex0"), { W: 200, H: 155, floorF: 0.86, stoneD: 46, store: {}, seed: "whex0" });
+        hpits.whex1 = createHexPit($("pit-whex1"), { W: 200, H: 155, floorF: 0.86, stoneD: 46, store: {}, seed: "whex1" });
+        // 黒石の六角の受け面は上寄りにし、脇の籠の口元の高さに合わせる
+        hpits.bhex0 = createHexPit($("pit-bhex0"), { W: 200, H: 150, floorF: 0.60, stoneD: 51, store: {}, seed: "bhex0" });
+        hpits.bhex1 = createHexPit($("pit-bhex1"), { W: 200, H: 150, floorF: 0.60, stoneD: 51, store: {}, seed: "bhex1" });
+        // 得点の六角は静止配置を六角中央の縦積みにする（centerColumn）。
+        // 初戦の先置き（カロン側の得点）など、落下を伴わずに現れる石が
+        // 受け皿の左端＝予約盤寄りに寄って、予約盤にあるように見えるのを防ぐ
+        hpits.recv0 = createHexPit($("pit-recv0"), { W: 200, H: 153, floorF: 0.86, stoneD: 54, store: {}, seed: "recv0", centerColumn: true });
+        // カロン側の得点の六角（右上）だけは床をさらに上げる（floorF 0.86→0.76）：
+        // 赤石が六角の中で下に寄りすぎていたため。床（floorY）が上がると、
+        // 落下した石の静止位置も、落下を伴わない静止配置（restPos）も一緒に
+        // 六角の中央寄り・上寄りへ移る。自分の得点の六角（recv0）は従来のまま
+        hpits.recv1 = createHexPit($("pit-recv1"), { W: 200, H: 153, floorF: 0.76, stoneD: 54, store: {}, seed: "recv1", centerColumn: true });
+        hpits.resv0 = createHexPit($("pit-resv0"), { W: 200, H: 82, floorF: 0.84, stoneD: 46, store: {}, seed: "resv0" });
+        hpits.resv1 = createHexPit($("pit-resv1"), { W: 200, H: 82, floorF: 0.84, stoneD: 46, store: {}, seed: "resv1" });
+        var hpOk = true;
+        for (var hpk in hpits) if (!hpits[hpk]) hpOk = false;
+        if (hpOk) hexPits = hpits;
+      } catch (e) { hexPits = null; }
+      // 六角にあるべき石の一覧（形の割り当てから作る）
+      function pitListFor(key) {
+        var list = [];
+        if (key === "resv0" || key === "resv1") {
+          var side = key === "resv0" ? 0 : 1;
+          for (var i = 0; i < 3; i++) {
+            var c = COLORS[i];
+            shapesOf(key, c).forEach(function (idx) { list.push({ key: c + ":" + idx, src: oreSrc(c, idx) }); });
+          }
+          var rv = state.players[side].reservation;
+          if (rv && rv.ruby) list.push({ key: "ruby", ruby: true });
+          return list;
+        }
+        var color = key.indexOf("whex") === 0 ? "w" : key.indexOf("recv") === 0 ? "r" : "b";
+        var sh = shapesOf(key, color);
+        sh.forEach(function (idx) { list.push({ key: color + ":" + idx, src: oreSrc(color, idx) }); });
+        return list;
+      }
+      // 前回の描画と比べて新しく現れた石だけを落下対象にする（木箱の computeBoxDrops と同じ考え方。
+      // やり直しで戻る石は suppressBoxDrop の間は対象にしない）
+      function computeHexDrops() {
+        hexDropSets = {};
+        if (!prevHexShapes || suppressBoxDrop) return;
+        for (var li = 0; li < HEX_LOCS.length; li++) {
+          var key = HEX_LOCS[li];
+          var prev = prevHexShapes[key] || [];
+          var set = {}, ord = 0;
+          pitListFor(key).forEach(function (it) {
+            if (prev.indexOf(it.key) < 0) set[it.key] = ord++;
+          });
+          hexDropSets[key] = set;
+        }
+      }
+      function snapshotHexShapes() {
+        var snap = {};
+        for (var li = 0; li < HEX_LOCS.length; li++) {
+          var key = HEX_LOCS[li];
+          snap[key] = pitListFor(key).map(function (it) { return it.key; });
+        }
+        return snap;
+      }
+      function resvHTML(side) {
+        var h = dotsHTML("r", shapesOf("resv" + side, "r")) + dotsHTML("w", shapesOf("resv" + side, "w")) + dotsHTML("b", shapesOf("resv" + side, "b"));
+        var rv = state.players[side].reservation;
+        if (rv && rv.ruby) h += '<span class="ruby-gem" title="ルビー"></span>';
+        return h;
+      }
+      var prevZoneCounts = null;
+      function zoneCountsNow() {
+        var me = state.players[0], cpu = state.players[1];
+        return {
+          "hex-cpu-white": { n: cpu.whiteHex, c: "w" },
+          "hex-cpu-black": { n: cpu.blackHex + cpu.basket, c: "b" },
+          "hex-my-white": { n: me.whiteHex, c: "w" },
+          "hex-my-black": { n: me.blackHex + me.basket, c: "b" },
+          "hex-center": { n: resvStones(cpu.reservation) + resvStones(me.reservation), c: "r" }
+        };
+      }
+      function spawnGhosts(id, count, color) {
+        var board = $("board"), zone = $(id);
+        if (!board || !zone || count <= 0) return;
+        var br = board.getBoundingClientRect(), zr = zone.getBoundingClientRect();
+        var cx = zr.left - br.left + zr.width / 2;
+        var cy = zr.top - br.top + zr.height / 2;
+        var n = Math.min(count, 6);
+        var srcs = lastRemovedSrcs[id];
+        for (var i = 0; i < n; i++) {
+          var img = document.createElement("img");
+          img.src = srcs && srcs.length ? srcs[i % srcs.length] : oreSrc(color, 0);
+          img.alt = ""; img.className = "ghost-stone";
+          img.style.left = (cx + (Math.random() * 38 - 19)) + "px";
+          img.style.top = (cy + (Math.random() * 26 - 13)) + "px";
+          board.appendChild(img);
+          (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 540); })(img);
+        }
+      }
+      function render() {
+        if (!state) return;
+        var me = state.players[0], cpu = state.players[1];
+        // 形の割り当てを現在の盤面に合わせ、離れた石の形を残像用に控える
+        var removedShapes = reconcileShapes();
+        // カゴへ新たに入った黒石（口へ入り込んで消える演出の対象）
+        var basketSinks = computeBasketSink();
+        lastRemovedSrcs = {};
+        for (var zid in ZONE_LOCS) {
+          var srcList = [];
+          ZONE_LOCS[zid].forEach(function (k) {
+            (removedShapes[k] || []).forEach(function (rm) { srcList.push(oreSrc(rm.c, rm.idx)); });
+          });
+          if (srcList.length) lastRemovedSrcs[zid] = srcList;
+        }
+        // 木箱へ新たに入った石を数え、落下演出と着地音の対象にする（両方の木箱とも）
+        var boxDrops = computeBoxDrops();
+        if (hexPits) computeHexDrops();
+        // 木箱の中の石は、両方の木箱とも開口部の中の層に描く（形の割り当ては従来どおり）。
+        // 物理演算が使える環境では石ごとの要素を保持する pit に任せ（着地音も衝突で鳴る）、
+        // 使えない環境では従来の文字列描画と時間差の着地音に倒れる
+        if (boxPits) {
+          boxPits[0].sync(boxStoneList(0), boxDropMap);
+          boxPits[1].sync(boxStoneList(1), boxDropMap);
+        } else {
+          $("box-me-stones").innerHTML = boxStonesHTML(0);
+          $("box-cpu-stones").innerHTML = boxStonesHTML(1);
+        }
+        prevBoxShapes = snapshotBoxShapes();
+        if (suppressBoxDrop) suppressBoxDrop = false;
+        if (boxDrops > 0) {
+          lastBoxDropTime = Date.now();
+          if (!boxPits) {
+            var dropSeq = gameSeq;
+            for (var di = 0; di < boxDrops; di++) {
+              (function (k) {
+                setTimeout(function () { if (dropSeq === gameSeq) playSE("clink"); }, k * 95 + 330);
+              })(di);
+            }
+          }
+        }
+        if (hexPits) {
+          // 盤の六角の石は六角ごとの pit が描く（新しく現れた石だけが物理で落ち、
+          // それ以外は控えの位置・角度から復元する）。カゴとルビーの置き場だけは
+          // 従来の入れ物へ差し替える（ルビーは pit 側の石として扱うため、ここは空）
+          for (var hli = 0; hli < HEX_LOCS.length; hli++) {
+            var hk = HEX_LOCS[hli];
+            hexPits[hk].sync(pitListFor(hk), hexDropSets[hk] || null);
+          }
+          prevHexShapes = snapshotHexShapes();
+          $("bslot0").innerHTML = basketHTML(0);
+          $("bslot1").innerHTML = basketHTML(1);
+          $("resv-slot0").innerHTML = "";
+          $("resv-slot1").innerHTML = "";
+        } else {
+          $("hex-cpu-white").innerHTML = zoneHTML("whex1", "w");
+          $("hex-cpu-black").innerHTML = blackZoneHTML(1);
+          $("hex-cpu-none").innerHTML = zoneHTML("recv1", "r");
+          $("hex-my-none").innerHTML = zoneHTML("recv0", "r");
+          $("hex-my-white").innerHTML = zoneHTML("whex0", "w");
+          $("hex-my-black").innerHTML = blackZoneHTML(0);
+          $("hex-center").innerHTML =
+            '<span class="resv resv-cpu">' + resvHTML(1) + '</span>' +
+            '<span class="resv resv-me">' + resvHTML(0) + '</span>';
+        }
+        var canAct = phase === "action";
+        // 黄色の枠（tappable）は出し過ぎない：光らせるのは設置フェイズだけにする。
+        // フリーアクションの対応は下のボタンで示すため、六角の枠は重ねて出さない。
+        // 設置フェイズでも、木箱に石が1つだけの時は、その石が置ける六角だけを光らせる。
+        var isPlaceNow = canAct && turnStage === "place";
+        var singleTarget = isPlaceNow ? singlePlaceTarget() : null;
+        var hasSingle = isPlaceNow && singleStoneColor() !== null;
+        $("hex-center").classList.toggle("tappable", isPlaceNow && (hasSingle ? singleTarget === "center" : centerTappable()));
+        $("hex-my-white").classList.toggle("tappable", isPlaceNow && (hasSingle ? singleTarget === "white" : whiteTappable()));
+        $("hex-my-black").classList.toggle("tappable", isPlaceNow && (hasSingle ? singleTarget === "black" : blackTappable()));
+        renderControls();
+        // 盤から石が減ったゾーンには、消える石の残像を短く出す
+        var zc = zoneCountsNow();
+        if (prevZoneCounts) {
+          for (var zid in zc) {
+            if (prevZoneCounts[zid] && zc[zid].n < prevZoneCounts[zid].n) {
+              spawnGhosts(zid, prevZoneCounts[zid].n - zc[zid].n, zc[zid].c);
+            }
+          }
+        }
+        prevZoneCounts = zc;
+        // カゴの中身の控えを更新し、新たに入った黒石だけ口へ落とす
+        prevBasketSrcs = snapshotBasketSrcs();
+        if (basketSinks.length) {
+          var sinkSeq = gameSeq;
+          requestAnimationFrame(function () {
+            if (sinkSeq !== gameSeq) return;
+            basketSinks.forEach(function (bs) { spawnBasketSink(bs.side, bs.srcs); });
+          });
+        }
+      }
+      function sentBy(side) { var p = state.players[1 - side]; return p.received + (p.rubyReceived || 0); }
+      function centerTappable() {
+        var me = state.players[0];
+        return !me.reservation && (me.box.r >= 1 || (abilityReady(state, 0, "kuro") && me.box.w >= 1 && me.box.b >= 1));
+      }
+      function whiteTappable() {
+        var me = state.players[0], op = state.players[1];
+        if (turnStage === "place") return me.box.w >= 1;
+        // フリーアクション：白石の除去コストは下の六角に置いた白石から払う
+        return !!op.reservation && me.whiteHex >= whiteRemoveCost(op.reservation);
+      }
+      function blackTappable() {
+        var me = state.players[0], op = state.players[1];
+        if (turnStage === "place") return me.box.b >= 1;
+        return me.blackHex >= 1 && anyRedReservation(state) &&
+          ((!!op.reservation && me.blackHex >= blackRemoveCost(op.reservation)) || op.whiteHex >= 1);
+      }
+      // 木箱に石が1つだけの時の判定。色ごとの置き場所は従来のルールのまま：
+      // 赤は予約盤だけ、白は下の六角だけ、黒は右下の六角（カゴ）だけ。
+      // 白1つ・黒1つだけを予約盤に置く形は認められていないため、予約盤は赤の時だけが対象になる。
+      function boxTotalCount() {
+        if (!state) return 0;
+        var me = state.players[0];
+        return me.box.r + me.box.w + me.box.b;
+      }
+      function singleStoneColor() {
+        if (!state || boxTotalCount() !== 1) return null;
+        var me = state.players[0];
+        if (me.box.r === 1) return "r";
+        if (me.box.w === 1) return "w";
+        if (me.box.b === 1) return "b";
+        return null;
+      }
+      function singlePlaceTarget() {
+        var c = singleStoneColor();
+        if (!c) return null;
+        if (c === "r") return centerTappable() ? "center" : null;
+        if (c === "w") return "white";
+        return "black";
+      }
+      function isSingleStonePlace() {
+        return !!state && phase === "action" && turnStage === "place" && singleStoneColor() !== null;
+      }
+      // 石が1つの時は選ぶ余地が無いので、置ける六角を押した時点でそのまま配置する。
+      // 置けない六角では何も起きない（パネルも開かない）。戻り値は配置したかどうか。
+      function tryAutoPlaceSingle(target) {
+        if (!isSingleStonePlace()) return false;
+        var c = singleStoneColor();
+        var events = [];
+        if (target === "center" && c === "r" && centerTappable()) {
+          applyAction(state, 0, { kind: "placeRed", r: 1 }, events);
+        } else if (target === "white" && c === "w") {
+          applyAction(state, 0, { kind: "placeWhite", n: 1 }, events);
+        } else if (target === "black" && c === "b") {
+          applyAction(state, 0, { kind: "basket", n: 1 }, events);
+        } else {
+          return false;
+        }
+        afterPlacement(events);
+        return true;
+      }
+      function setMessage(html) { $("message-line").innerHTML = html; }
+      // カロンの台詞は口元の吹き出しに、台詞の文だけを出す（名前や見出しは付けない）。
+      // 台詞が無い時は吹き出し自体を出さない。メッセージ行は台詞以外の案内・出来事用に残す。
+      // 吹き出しは表示から5秒で自動的に消える。新しい台詞が出たら、その時点から5秒を数え直す。
+      // 消したり送ったりするボタンは付けない（自動で流れる形）。
+      var charonSpeechTimer = null;
+      function setSpeech(text) {
+        var el = $("charon-speech");
+        if (!el) return;
+        if (charonSpeechTimer) { clearTimeout(charonSpeechTimer); charonSpeechTimer = null; }
+        if (!text) { el.textContent = ""; el.classList.add("hidden"); return; }
+        el.textContent = text;
+        el.classList.remove("hidden");
+        charonSpeechTimer = setTimeout(function () {
+          charonSpeechTimer = null;
+          el.textContent = "";
+          el.classList.add("hidden");
+        }, 5000);
+      }
+      function clearSpeech() { setSpeech(""); }
+      // カロンの姿をタップした時専用の台詞：既存の吹き出し（.charon-speech）に
+      // 「手加減はしないよ」を出し、4秒で消す。音は付けない。
+      // 他の台詞（setSpeech の5秒表示）や対戦の仕組みには触れない
+      function showCharonTapLine() {
+        var el = $("charon-speech");
+        if (!el) return;
+        if (charonSpeechTimer) { clearTimeout(charonSpeechTimer); charonSpeechTimer = null; }
+        el.textContent = "手加減はしないよ";
+        el.classList.remove("hidden");
+        charonSpeechTimer = setTimeout(function () {
+          charonSpeechTimer = null;
+          el.textContent = "";
+          el.classList.add("hidden");
+        }, 4000);
+      }
+
+      // ---------- シート ----------
+      var menuOpen = false; // メニュー表示中かどうか（⚙️の開閉トグル判定用）
+      function showSheet(html) { menuOpen = false; $("sheet").innerHTML = html; $("overlay").classList.remove("hidden", "menu-open"); }
+      function hideSheet() { menuOpen = false; $("overlay").classList.add("hidden"); $("overlay").classList.remove("menu-open"); }
+      function eventsHTML(events, sideNames) {
+        // 配給の内訳（石袋から木箱へ配られた石）は、出来事の表示には出さない。
+        // 木箱の中身は盤面でそのまま見えるため、あなたへの配給もカロンへの配給も
+        // 文字では知らせない。赤石が相手の得点の六角へ届いた出来事も、届いた石が
+        // 盤面でそのまま見えるため、文字では出さない（解決の反応と効果音は残す）
+        var shown = events.filter(function (e) { return e.kind !== "draw" && e.kind !== "resolve-red"; });
+        if (!shown.length) return '<ul class="event-list"><li>特に何も起きなかった。</li></ul>';
+        var h = '<ul class="event-list">';
+        shown.forEach(function (e) {
+          var prefix = "";
+          if (e.side !== undefined && sideNames) prefix = "<b>" + (e.side === 0 ? "あなた" : "カロン") + "</b>：";
+          h += "<li>" + prefix + escapeHTML(e.text) + "</li>";
+        });
+        return h + "</ul>";
+      }
+      function escapeHTML(t) {
+        return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+      function showEvents(title, events, btnLabel, cb) {
+        showSheet("<h2>" + title + "</h2>" + eventsHTML(events, true) +
+          '<div class="actions"><button class="big-btn" id="ev-ok">' + btnLabel + "</button></div>");
+        $("ev-ok").onclick = function () { playSE("tap"); hideSheet(); cb(); };
+      }
+
+      // ---------- 対戦の流れ ----------
+      // opts: { fromMap: マスのid, kind: マスの種類, variant: 条件変更対戦か }
+      // タイトルからの対戦は地図と結び付けない（battleCtx が null のまま）。
+      var battleCtx = null;
+      function startGame(opts) {
+        opts = opts || {};
+        battleSaveClear(); // 新しい対戦を始めるので、前の対戦の途中経過は残さない
+        battleCtx = opts.fromMap ? { nodeId: opts.fromMap, kind: opts.kind || "battle", variant: !!opts.variant, resolved: false } : null;
+        state = newGame();
+        // 強化の反映：保存データの解放済み段階を、労働者側だけの解放進行の上書きとして適用する
+        BATTLE_ENH = { 0: playerLevels(), 1: {} };
+        // 条件変更対戦（急ぎ足のカロン）は設定値の上書きだけで、処理は通常対戦と分けない
+        var cfg = opts.variant ? VARIANT_CFG : NORMAL_CFG;
+        state.rubyNext = cfg.rubyFirst;
+        state.rubyInterval = cfg.rubyInterval;
+        state.concessionTurn = cfg.concessionTurn;
+        // 初戦の先置き：ロードマップの進行がまだ無い（出発点のまま・強化なし・秘密未到達）
+        // 最初の対戦に限り、カロン側の得点の六角（カロンから見て右上、送られた赤石が
+        // 集まる六角＝ players[1].received）へ赤石を1つあらかじめ置く。
+        // その1つは、開始時の配布（newGame 内で実施済み）の後に残った石袋の赤石から
+        // 出す。初期袋の赤は3個で、配布で赤が最大2個引かれても袋には赤が少なくとも
+        // 1個残るため、必ず成立する。
+        // 石袋から出すため、石の総数（expectedTotal との整合）は崩れない。
+        // 勝利条件の数え方（sentBy）にも通常どおり含まれる。
+        // 途中経過の再開は startGame を通らず保存した state をそのまま復元するため、
+        // 先置きが二重になったり消えたりはしない。
+        var isFirstBattle = rmSave.position === "start" && !rmSave.secret_reached &&
+          RM_ABILITIES.every(function (ab) { return !(rmSave.enhancements[ab] > 0); });
+        if (isFirstBattle && state.bag.r >= 1) {
+          state.bag.r--;
+          state.players[1].received = 1;
+        }
+        resetShapes();
+        prevBoxShapes = null;
+        prevBasketSrcs = null;
+        prevHexShapes = null;
+        lastBoxDropTime = 0;
+        prevZoneCounts = null;
+        gameSeq++;
+        firstActionDone = false;
+        mood = "normal";
+        normalIdx = Math.floor(Math.random() * TRACKS.normal.length);
+        bgmScene = "title"; titleTrackChosen = pick(TRACKS.title);
+        if (!muted) applyScene(true);
+        $("title-screen").classList.add("hidden");
+        $("map-screen").classList.add("hidden");
+        $("game-screen").classList.remove("hidden");
+        clearSpeech();
+        charaGaze("front");
+        kotsuFleeReset(); // 前の対戦で逃げの途中だった場合は元の位置へ戻してから始める
+        kotsuHop(); // 開始時、コツが小さく跳ねる（演出のみ）
+        beginHumanTurn(true);
+      }
+      function evalMood() {
+        var me = state.players[0], cpu = state.players[1];
+        if (me.received === 2) mood = "dis";
+        else if (sentBy(0) === 2 && sentBy(1) <= 1) mood = "adv";
+        else mood = "normal";
+      }
+      function beginHumanTurn(first) {
+        phase = "events";
+        evalMood();
+        charaGaze("front");
+        var events = [];
+        checkProgression(state, events);
+        doStartPhase(state, 0, events);
+        // 演出のみ：自分の赤石が届いた（カロンの失点）ら目を細め、進行が上がったら目を大きくする
+        if (events.some(function (e) { return e.kind === "resolve-red"; })) charaReact("narrow");
+        else if (events.some(function (e) { return e.kind === "prog"; })) charaReact("surprised");
+        render();
+        var meaningful = events.filter(function (e) { return e.kind !== "draw"; });
+        if (state.winner !== null) { finishGame(events); return; }
+        doDrawPhase(state, 0, events, rng);
+        render();
+        battleSavePersist(); // 手番の区切り（開始・配給の後、設置の前）で途中経過を自動保存する
+        // 赤石が届いた出来事と配給の出来事は文字で出さないため、それだけではシートは開かない。
+        // 進行が上がった時だけ、従来どおりシートで知らせる
+        var hasResvEvent = events.some(function (e) { return e.kind === "prog"; });
+        var proceed = function () {
+          // 赤石が届いた時の効果音は、文字を出さない場合でも従来どおり鳴らす
+          events.forEach(function (e) { if (e.kind === "resolve-red") playSE("resolve"); });
+          if (hasResvEvent) {
+            showEvents("あなたの出番", events, "設置フェイズへ", function () { startPlacePhase(); });
+          } else {
+            // 配給の出来事は表示せず、そのまま設置フェイズへ移る
+            startPlacePhase();
+          }
+        };
+        // 木箱へ石が落ちる演出が見えるよう、その出番はシート表示を少し遅らせる
+        var dropWait = (Date.now() - lastBoxDropTime < 250) ? 780 : 0;
+        if (dropWait > 0) setTimeout(proceed, dropWait); else proceed();
+      }
+      // ---------- 出番の二分割（設置フェイズ→フリーアクション）と、設置のやり直し ----------
+      function takeSnapshot() {
+        turnSnapshot = {
+          state: JSON.stringify(state),
+          locs: JSON.stringify(shapeLocs),
+          pool: JSON.stringify(shapePool)
+        };
+      }
+      function undoPlacement() {
+        if (!turnSnapshot || !placementMade) return;
+        state = JSON.parse(turnSnapshot.state);
+        shapeLocs = JSON.parse(turnSnapshot.locs);
+        shapePool = JSON.parse(turnSnapshot.pool);
+        placementMade = false;
+        turnStage = "place";
+        prevZoneCounts = null;
+        suppressBoxDrop = true; // やり直しで戻る石は落下演出の対象にしない
+        playSE("tap");
+        render();
+        setMessage("設置を取り消しました。");
+        setSpeech("光っている場所に、石を1回置いてください。");
+      }
+      function renderControls() {
+        var box = $("turn-controls");
+        if (!box) return;
+        if (!state || phase !== "action" || turnStage !== "free") { box.innerHTML = ""; return; }
+        var me = state.players[0], op = state.players[1];
+        var html = "";
+        if (op.reservation && me.whiteHex >= whiteRemoveCost(op.reservation))
+          html += '<button class="tc-btn" id="tc-wremove">白石で予約を取り除く（下の六角の' + whiteCostText(op.reservation) + '）</button>';
+        if (op.reservation && me.blackHex >= 1 && anyRedReservation(state) && me.blackHex >= blackRemoveCost(op.reservation))
+          html += '<button class="tc-btn" id="tc-bremove">黒石で予約を取り除く（' + blackCostText(op.reservation) + '）</button>';
+        if (me.blackHex >= 1 && anyRedReservation(state) && op.whiteHex >= 1)
+          html += '<button class="tc-btn" id="tc-bbreak">黒石で相手の白石を壊す</button>';
+        if (placementMade)
+          html += '<button class="tc-btn" id="tc-undo">設置をやり直す</button>';
+        html += '<button class="tc-btn tc-main" id="tc-end">何もしない（ターン終了）</button>';
+        box.innerHTML = html;
+        var bw = $("tc-wremove"); if (bw) bw.onclick = function () { var ev = []; applyAction(state, 0, { kind: "useWhite" }, ev); playSE("remove"); afterFreeAction(ev); };
+        var bb = $("tc-bremove"); if (bb) bb.onclick = function () { var ev = []; applyAction(state, 0, { kind: "useBlackRemove" }, ev); playSE("remove"); afterFreeAction(ev); };
+        var bk = $("tc-bbreak"); if (bk) bk.onclick = function () { playSE("tap"); breakPanel(); };
+        var bu = $("tc-undo"); if (bu) bu.onclick = function () { undoPlacement(); };
+        var be = $("tc-end"); if (be) be.onclick = function () { playSE("tap"); afterFreeAction([]); };
+      }
+      function startPlacePhase(priorEvents) {
+        phase = "action";
+        turnStage = "place";
+        charaGaze("front");
+        placementMade = false;
+        render();
+        takeSnapshot();
+        var placements = legalPlacements(state, 0);
+        var free = legalFreeActions(state, 0);
+        if (!placements.length && !free.length) {
+          state.turn++;
+          runCpuTurn();
+          return;
+        }
+        if (!placements.length) {
+          startFreePhase();
+          return;
+        }
+        // 配給の内訳はメッセージ行にも出さない（木箱の中身は盤面で見えるため）。
+        // priorEvents は呼び出し互換のために受け取るだけで、表示には使わない
+        setMessage("");
+        setSpeech("光っている場所に、石を1回置いてください。");
+      }
+      function afterPlacement(events) {
+        placementMade = true;
+        events.forEach(function (e) { if (e.se) playSE(e.se); });
+        // 演出のみ：置いた先を見て、赤石の予約には驚き、即時除去には目を細める
+        if (state.players[0].reservation) { charaGaze("board"); charaReact("surprised"); }
+        else if (events.some(function (e) { return e.se === "remove"; })) { charaGaze("board"); charaReact("narrow"); }
+        else charaGaze("down");
+        if (!firstActionDone) {
+          firstActionDone = true;
+          bgmScene = "battle";
+          if (!muted) applyScene(true);
+        }
+        startFreePhase();
+      }
+      function startFreePhase() {
+        turnStage = "free";
+        phase = "action";
+        clearSpeech();
+        render();
+        setMessage(state.players[1].reservation
+          ? "カロンの予約への対応を選べます。白石の除去は、下の六角に置いた白石から払います。"
+          : "");
+      }
+      function afterFreeAction(events) {
+        render();
+        events.forEach(function (e) { if (e.se) playSE(e.se); });
+        // 演出のみ：カロンの予約を取り除いたら目を細める
+        if (events.some(function (e) { return e.kind === "remove"; })) charaReact("narrow");
+        if (!firstActionDone) {
+          firstActionDone = true;
+          bgmScene = "battle";
+          if (!muted) applyScene(true);
+        }
+        state.turn++;
+        turnSnapshot = null;
+        runCpuTurn();
+      }
+      function runCpuTurn() {
+        phase = "cpu";
+        var cpuTurnStart = Date.now(); // 出番の演出時間（最低1秒）の起点
+        clearSpeech();
+        render();
+        charaGaze("board"); // カロンの手番では盤の方を見る（演出のみ）
+        // 出番の切り替え表示は、即時解決があった時だけ出す（下の proceed 参照）。
+        // 即時解決の有無は手を決めるまで分からないため、考え中の表示も含めて、
+        // カロンの出番の間はメッセージ行に何も出さない
+        setMessage("");
+        setTimeout(function () {
+          var events = [];
+          runTurn(state, 1, events, rng, { place: cpuChoosePlacement, free: cpuChooseFree });
+          // ルビーの初回投入はカロンの台詞として口元の吹き出しに出す
+          if (events.some(function (e) { return e.kind === "ruby" && e.first; })) setSpeech("困ったな……よし、奥の手を使わせてもらう");
+          // 演出のみ：カロンの赤石が届いたら小さく頷く
+          if (events.some(function (e) { return e.kind === "resolve-red"; })) charaNod();
+          render();
+          events.forEach(function (e) {
+            if (e.kind === "resolve-red") playSE("resolve");
+            if (e.se) playSE(e.se);
+          });
+          var proceed = function () {
+            if (state.winner !== null) { finishGame(events); return; }
+            // カロンの出番の出来事は、盤面に残らず盤面だけでは分からない即時解決
+            // （《黒の終わり》《終末の到来》）の時だけ知らせる。それ以外の配置・
+            // 解決・カゴなどは盤面を見れば分かるため、シートは出さずにそのまま
+            // あなたの出番へ進む。即時解決があった時は、その出来事だけを出す
+            var instant = events.filter(function (e) {
+              return e.instant || (e.text && e.text.indexOf("即時に解決された") !== -1);
+            });
+            if (!instant.length) { beginHumanTurn(false); return; }
+            showEvents("カロンの出番", instant, "あなたの出番へ", function () { beginHumanTurn(false); });
+          };
+          // 画面の切り替えは瞬時にしない。内部の処理は一瞬で終わっても、
+          // カロンの出番の開始から最低1秒は確保し、その1秒は単なる待ちではなく、
+          // カロンが置いた石が盤の六角で転がって落ち着く（物理の全ての石が
+          // 眠る）までの時間として使う。木箱へ石が落ちる演出も終わっている
+          // ことを切り替えの条件に含める。落ち着くまでが
+          // 1秒を超える分には構わないが、物理が止まらない万一に備えた上限は置く
+          var earliest = cpuTurnStart + 1000;
+          if (lastBoxDropTime) earliest = Math.max(earliest, lastBoxDropTime + 560);
+          var hardCap = Date.now() + 6500;
+          (function waitSettled() {
+            var now = Date.now();
+            var settled = !hexPits || HEX_LOCS.every(function (k) { return !hexPits[k] || hexPits[k].settled(); });
+            if ((now >= earliest && settled) || now >= hardCap) { proceed(); return; }
+            setTimeout(waitSettled, 80);
+          })();
+        }, 650);
+      }
+      function finishGame(lastEvents) {
+        battleSaveClear(); // 決着した対戦は復帰対象に残さない
+        phase = "over";
+        clearSpeech();
+        render();
+        bgmScene = "end";
+        if (!muted) applyScene(true);
+        var win = state.winner === 0;
+        playSE(win ? "win" : "lose");
+        var scoreLine = "届けた赤石　あなた " + sentBy(0) + " ― " + sentBy(1) + " カロン";
+        // ロードマップ経由の対戦は、勝てば1マス進んで地図に戻る。負ければ位置はそのまま地図に戻る
+        if (battleCtx) {
+          var ctx = battleCtx;
+          var advanced = false;
+          if (win && !ctx.resolved) { ctx.resolved = true; advanced = rmAdvanceTo(ctx.nodeId); }
+          var nodeName = RM_NODES[ctx.nodeId] ? rmNodeCaption(RM_NODES[ctx.nodeId]) : "";
+          showSheet(
+            (lastEvents && lastEvents.length ? eventsHTML(lastEvents, true) : "") +
+            '<p class="win-text ' + (win ? "win" : "lose") + '">' + (win ? "あなたの勝ち" : "カロンの勝ち") + "</p>" +
+            '<p style="text-align:center;color:var(--ink-dim)">' + scoreLine + "／" + state.turn + "手番で決着</p>" +
+            '<p style="text-align:center">' + (advanced ? "「" + nodeName + "」へ進みました。" : (win ? "" : "位置はそのままです。")) + "</p>" +
+            '<div class="actions"><button class="big-btn" id="end-map">地図へ戻る</button>' +
+            '<button class="ghost-btn" id="end-restart">もう一度対戦</button></div>'
+          );
+          $("end-map").onclick = function () { hideSheet(); showMap(); };
+          $("end-restart").onclick = function () { hideSheet(); startGame({ fromMap: ctx.nodeId, kind: ctx.kind, variant: ctx.variant }); };
+          return;
+        }
+        showSheet(
+          (lastEvents && lastEvents.length ? eventsHTML(lastEvents, true) : "") +
+          '<p class="win-text ' + (win ? "win" : "lose") + '">' + (win ? "あなたの勝ち" : "カロンの勝ち") + "</p>" +
+          '<p style="text-align:center;color:var(--ink-dim)">' + scoreLine + "／" + state.turn + "手番で決着</p>" +
+          '<div class="actions"><button class="big-btn" id="end-restart">もう一度対戦</button>' +
+          '<button class="ghost-btn" id="end-title">タイトルへ</button></div>'
+        );
+        $("end-restart").onclick = function () { hideSheet(); startGame(); };
+        $("end-title").onclick = function () { hideSheet(); backToTitle(); };
+      }
+      function backToTitle() {
+        battleSaveClear(); // タイトルへ戻る＝その対戦は破棄し、途中経過のセーブも消す
+        state = null; phase = "title"; battleCtx = null;
+        clearSpeech();
+        bgmScene = "title"; titleTrackChosen = pick(TRACKS.title);
+        if (!muted) applyScene(true);
+        $("game-screen").classList.add("hidden");
+        $("map-screen").classList.add("hidden");
+        $("title-screen").classList.remove("hidden");
+        refreshContinueBtn();
+      }
+
+      // ---------- 対戦の途中経過のセーブ（UI側の永続化層） ----------
+      // ロードマップの保存（kokukyoban-roadmap-v1）とは別のキーに、対戦の途中経過だけを保存する。
+      // 保存のタイミングは手番の区切り：あなたの開始フェイズと配給が終わり、設置フェイズに
+      // 入る直前の状態（beginHumanTurn の末尾）を控える。復帰はその状態から設置フェイズを
+      // やり直す形になるため、エンジン側の処理（開始・配給）を二重に実行しない。
+      // 対戦のルールや state の意味には触れず、ここは保存と復元だけを担当する。
+      var BATTLE_KEY = "kokukyoban-battle-v1";
+      function battleSavePersist() {
+        if (!state || state.winner !== null) return;
+        try {
+          localStorage.setItem(BATTLE_KEY, JSON.stringify({
+            version: 2,
+            state: state,
+            shapeLocs: shapeLocs,
+            shapePool: shapePool,
+            battleCtx: battleCtx,
+            enh: BATTLE_ENH,
+            firstActionDone: firstActionDone
+          }));
+        } catch (e) {}
+        refreshContinueBtn();
+      }
+      function battleSaveLoad() {
+        try {
+          var t = localStorage.getItem(BATTLE_KEY);
+          if (!t) return null;
+          var s = JSON.parse(t);
+          // 旧構成（総数10個・version 1）の途中データは、新しい総数（7個〜）と
+          // 整合性チェック（expectedTotal）が食い違い、形の割り当ても除外された
+          // 3種を含みうるため、そのまま再開せず無効化する（壊れた状態で復帰したり
+          // 二重配布になったりしないようにする）。ロードマップ側の保存は別キーで無関係。
+          if (!s || s.version !== 2 || !s.state || !s.state.players || s.state.players.length !== 2 || s.state.winner !== null) {
+            try { localStorage.removeItem(BATTLE_KEY); } catch (e2) {}
+            return null;
+          }
+          // 総数の整合性チェック：ルビーは総数の外なので totalStones には含まれず、
+          // 正しい保存なら totalStones === expectedTotal が常時成立する。
+          if (typeof totalStones === "function" && typeof expectedTotal === "function" && totalStones(s.state) !== expectedTotal(s.state)) {
+            try { localStorage.removeItem(BATTLE_KEY); } catch (e3) {}
+            return null;
+          }
+          return s;
+        } catch (e) {}
+        return null;
+      }
+      function battleSaveClear() {
+        try { localStorage.removeItem(BATTLE_KEY); } catch (e) {}
+        refreshContinueBtn();
+      }
+      // タイトル画面の「つづきから」入口：セーブがある時だけ出し、通常対戦か
+      // ロードマップ経由の対戦かが分かる文面にする。無ければ出さない
+      function refreshContinueBtn() {
+        var btn = $("btn-continue");
+        if (!btn) return;
+        var s = battleSaveLoad();
+        if (!s) { btn.classList.add("hidden"); return; }
+        var label = "つづきから（進行" + s.state.prog + "・" + s.state.turn + "手番目／";
+        if (s.battleCtx && s.battleCtx.nodeId && typeof RM_NODES !== "undefined" && RM_NODES[s.battleCtx.nodeId]) {
+          label += "ロードマップの対戦：" + rmNodeCaption(RM_NODES[s.battleCtx.nodeId]);
+        } else {
+          label += "通常対戦";
+        }
+        btn.textContent = label + "）";
+        btn.classList.remove("hidden");
+      }
+      function resumeBattle() {
+        var s = battleSaveLoad();
+        if (!s) { refreshContinueBtn(); return; }
+        state = s.state;
+        shapeLocs = s.shapeLocs || {};
+        shapePool = s.shapePool || { r: [], w: [], b: [] };
+        if (typeof sanitizeShapes === "function") sanitizeShapes();
+        battleCtx = s.battleCtx || null;
+        BATTLE_ENH = s.enh || { 0: {}, 1: {} };
+        firstActionDone = !!s.firstActionDone;
+        prevBoxShapes = null; // 復帰直後は木箱の落下演出を出さない
+        prevBasketSrcs = null; // カゴへ入る演出も同様に、復帰直後は出さない
+        prevHexShapes = null; // 六角の石も同様に、復帰直後は落下演出を出さない
+        lastBoxDropTime = 0;
+        prevZoneCounts = null;
+        gameSeq++;
+        mood = "normal";
+        bgmScene = firstActionDone ? "battle" : "title";
+        titleTrackChosen = pick(TRACKS.title);
+        if (!muted) applyScene(true);
+        $("title-screen").classList.add("hidden");
+        $("map-screen").classList.add("hidden");
+        $("game-screen").classList.remove("hidden");
+        clearSpeech();
+        charaGaze("front");
+        evalMood();
+        // 保存時点は設置フェイズの入口なので、開始・配給はやり直さず設置から再開する
+        startPlacePhase();
+        setMessage("途中経過から再開しました。");
+      }
+
+      // ---------- 行動パネル ----------
+      function stepperHTML(id, label, color, val, max) {
+        return '<div class="stepper-row"><span class="s-label"><span class="dot ' + color + '"></span>' + label + '</span>' +
+          '<span class="stepper"><button data-step="' + id + ':-1" aria-label="減らす">−</button>' +
+          '<span class="s-val" id="sv-' + id + '">' + val + '</span>' +
+          '<button data-step="' + id + ':1" aria-label="増やす">＋</button></span>' +
+          '<span class="s-have">木箱に ' + max + "</span></div>";
+      }
+      function bindSteppers(limits, values) {
+        Array.prototype.forEach.call(document.querySelectorAll("[data-step]"), function (btn) {
+          btn.onclick = function () {
+            var parts = btn.getAttribute("data-step").split(":");
+            var id = parts[0], d = parseInt(parts[1], 10);
+            var v = values[id] + d;
+            if (v < limits[id].min) v = limits[id].min;
+            if (v > limits[id].max) v = limits[id].max;
+            values[id] = v;
+            $("sv-" + id).textContent = v;
+            playSE("tap");
+          };
+        });
+      }
+      function openCenterPanel() {
+        if (phase !== "action" || turnStage !== "place") return;
+        var me = state.players[0];
+        if (me.reservation) { setMessage("あなたの予約は既に置かれています。次の開始フェイズに解決されます。"); return; }
+        if (!centerTappable()) { setMessage("今は予約盤に置ける石がありません。"); return; }
+        // 予約盤に置ける候補が1つしかない時は、選びようがないため種類を選ぶ
+        // 確認画面は出さず、その候補へ直接進む（例：進行が若く能力がまだ
+        // 使えず、木箱の赤石が1つの時は「赤石のみ」しか置けない）。
+        // 進んだ先で置く数も1つに確定していれば、placePanel 側で数え画面も
+        // 省かれてそのまま置かれる。数が選べる時だけ数の画面が出る。
+        var centerModes = [];
+        if (me.box.r >= 1) centerModes.push("red");
+        if (abilityReady(state, 0, "kantsu") && me.box.r >= 1 && me.box.b >= 1) centerModes.push("kan");
+        if (abilityReady(state, 0, "jusou") && me.box.r >= 1 && me.box.w >= 1) centerModes.push("juu");
+        if (abilityReady(state, 0, "shumatsu") && me.box.r >= 1 && me.box.w >= 1 && me.box.b >= 1) centerModes.push("shu");
+        if (abilityReady(state, 0, "kuro") && me.box.w >= 1 && me.box.b >= 1) centerModes.push("kuro");
+        if (centerModes.length === 1) { placePanel(centerModes[0], true); return; }
+        var html = "<h2>予約盤に置く</h2>";
+        if (me.box.r >= 1) html += '<button class="opt-btn" id="op-red">赤石のみ<small>次のあなたの開始フェイズに、赤石がカロンの得点の六角へ届きます。</small></button>';
+        if (abilityReady(state, 0, "kantsu") && me.box.r >= 1 && me.box.b >= 1) html += '<button class="opt-btn" id="op-kan">貫通撃（赤＋黒）<small>取り除く価格は、白石なら「1＋混ぜた黒石の数」、黒石なら黒石1つ。払うのは一方の色だけです。</small></button>';
+        if (abilityReady(state, 0, "jusou") && me.box.r >= 1 && me.box.w >= 1) html += '<button class="opt-btn" id="op-juu">重槍装備（赤＋白）<small>取り除く価格は、白石なら白石1つ、黒石なら「1＋混ぜた白石の数」。払うのは一方の色だけです。</small></button>';
+        if (abilityReady(state, 0, "shumatsu") && me.box.r >= 1 && me.box.w >= 1 && me.box.b >= 1) html += '<button class="opt-btn" id="op-shu">終末の到来（赤1・白1・黒1）<small>赤・白・黒を1つずつ出し、出した時点で即時に解決されます。カロンの使用可能な白石・黒石を全て取り除きます（カゴの中の黒石と木箱の石は対象外）。出した赤は得点にはならず、出した3つと取り除いた石は全て石袋に戻ります。出した3つは予約盤には残りません。</small></button>';
+        if (abilityReady(state, 0, "kuro") && me.box.w >= 1 && me.box.b >= 1) html += '<button class="opt-btn" id="op-kuro">黒の終わり（白＋黒）<small>置いたその場で即時に解決されます。合計−1個までカロンの黒石を取り除きます（右下の六角の使用可能な黒石から、次にカゴ）。出した白・黒と取り除かれた黒石は全て石袋に戻り、予約盤には残りません。赤石を含まないため得点にもなりません。</small></button>';
+        html += '<div class="actions"><button class="ghost-btn" id="op-cancel">やめる</button></div>';
+        showSheet(html);
+        $("op-cancel").onclick = hideSheet;
+        var redBtn = $("op-red"); if (redBtn) redBtn.onclick = function () { placePanel("red"); };
+        var kanBtn = $("op-kan"); if (kanBtn) kanBtn.onclick = function () { placePanel("kan"); };
+        var juuBtn = $("op-juu"); if (juuBtn) juuBtn.onclick = function () { placePanel("juu"); };
+        var shuBtn = $("op-shu"); if (shuBtn) shuBtn.onclick = function () { placePanel("shu"); };
+        var kuroBtn = $("op-kuro"); if (kuroBtn) kuroBtn.onclick = function () { placePanel("kuro"); };
+      }
+      function placePanel(mode, solo) {
+        var me = state.players[0];
+        // 候補が1つだけで種類の画面を飛ばして来た時は、戻る先の画面が
+        // 無いため「戻る」は閉じる動作にする（通常は種類の画面へ戻る）。
+        var backFn = solo ? hideSheet : openCenterPanel;
+        if (mode === "shu") {
+          showSheet("<h2>終末の到来（赤1・白1・黒1）</h2><p>木箱の赤石・白石・黒石を1つずつ（合計3個）出します。出した時点で即時に解決され、カロンの使用可能な白石（下の六角）と黒石（右下の六角）を全て取り除きます。カゴの中の黒石と木箱の石は対象外で残ります。出した赤は相手の得点の六角へは送られず、得点にはなりません。出した3つは予約盤には残らず（単位にはならず）、出した3つと取り除かれた石は全て石袋に戻ります。</p>" +
+            '<div class="actions"><button class="big-btn" id="pp-ok">赤1・白1・黒1を出す</button><button class="ghost-btn" id="pp-back">戻る</button></div>');
+          $("pp-back").onclick = backFn;
+          $("pp-ok").onclick = function () {
+            hideSheet();
+            var events = [];
+            applyAction(state, 0, { kind: "placeRed", doomsday: true }, events);
+            afterPlacement(events);
+          };
+          return;
+        }
+        // 置く数が全て1つに確定している時は、数を選ぶ画面を出さずにそのまま置く
+        // （2個以上ある時にだけ数を選ぶ意味がある）。
+        var fixedAction = null;
+        if (mode === "red" && me.box.r === 1) fixedAction = { kind: "placeRed", r: 1 };
+        else if (mode === "kan" && me.box.r === 1 && me.box.b === 1) fixedAction = { kind: "placeRed", r: 1, b: 1, mixed: true };
+        else if (mode === "juu" && me.box.r === 1 && me.box.w === 1) fixedAction = { kind: "placeRed", r: 1, w: 1, mixedW: true };
+        else if (mode === "kuro" && me.box.w === 1 && me.box.b === 1) fixedAction = { kind: "placeKuro", w: 1, b: 1 };
+        if (fixedAction) {
+          hideSheet();
+          var fixedEvents = [];
+          applyAction(state, 0, fixedAction, fixedEvents);
+          afterPlacement(fixedEvents);
+          return;
+        }
+        var limits = {}, values = {}, rows = "", title = "";
+        if (mode === "red") { title = "赤石のみ"; limits.r = { min: 1, max: Math.min(me.box.r, 3) }; values.r = Math.min(me.box.r, 3); rows = stepperHTML("r", "赤石", "r", values.r, me.box.r); }
+        if (mode === "kan") {
+          title = "貫通撃（赤＋黒）";
+          limits.r = { min: 1, max: Math.min(me.box.r, 3) }; values.r = 1;
+          limits.b = { min: 1, max: me.box.b }; values.b = 1;
+          rows = stepperHTML("r", "赤石", "r", 1, me.box.r) + stepperHTML("b", "黒石", "b", 1, me.box.b);
+        }
+        if (mode === "juu") {
+          title = "重槍装備（赤＋白）";
+          limits.r = { min: 1, max: Math.min(me.box.r, 3) }; values.r = 1;
+          limits.w = { min: 1, max: me.box.w }; values.w = 1;
+          rows = stepperHTML("r", "赤石", "r", 1, me.box.r) + stepperHTML("w", "白石", "w", 1, me.box.w);
+        }
+        if (mode === "kuro") {
+          title = "黒の終わり（白＋黒）";
+          limits.w = { min: 1, max: me.box.w }; values.w = 1;
+          limits.b = { min: 1, max: me.box.b }; values.b = 1;
+          rows = stepperHTML("w", "白石", "w", 1, me.box.w) + stepperHTML("b", "黒石", "b", 1, me.box.b);
+        }
+        var noteP = "置く数を選んでください。設置は1回だけですが、ターン終了までは取り消してやり直せます。";
+        if (mode === "kuro") noteP += "《黒の終わり》は置いたその場で即時に解決され、予約盤には残りません。";
+        showSheet("<h2>" + title + "</h2><p>" + noteP + "</p>" + rows +
+          '<div class="actions"><button class="big-btn" id="pp-ok">この数で置く</button><button class="ghost-btn" id="pp-back">戻る</button></div>');
+        bindSteppers(limits, values);
+        $("pp-back").onclick = backFn;
+        $("pp-ok").onclick = function () {
+          var a;
+          if (mode === "red") a = { kind: "placeRed", r: values.r };
+          else if (mode === "kan") a = { kind: "placeRed", r: values.r, b: values.b, mixed: true };
+          else if (mode === "juu") a = { kind: "placeRed", r: values.r, w: values.w, mixedW: true };
+          else if (mode === "shu") a = { kind: "placeRed", doomsday: true };
+          else a = { kind: "placeKuro", w: values.w, b: values.b };
+          hideSheet();
+          var events = [];
+          applyAction(state, 0, a, events);
+          afterPlacement(events);
+        };
+      }
+      function openWhitePanel() {
+        if (phase !== "action") return;
+        if (turnStage === "place") {
+          if (state.players[0].box.w >= 1) whitePlacePanel();
+          return;
+        }
+        var me = state.players[0], op = state.players[1];
+        var html = "<h2>白石の六角</h2>";
+        var wc = op.reservation ? whiteRemoveCost(op.reservation) : 1;
+        if (op.reservation && me.whiteHex >= wc) html += '<button class="opt-btn" id="op-use">下の六角の白石で予約を取り除く<small>下の六角の白石×' + wc + " を使います。木箱の白石は減りません（価格は「1＋予約の中の黒石の数」、払うのは白石だけです）。</small></button>";
+        else if (op.reservation) html += "<p>予約を取り除くには下の六角の白石×" + wc + " が必要です（今は×" + me.whiteHex + "）。白石は設置フェイズに下の六角へ置いておく必要があります。</p>";
+        else html += "<p>カロンの予約はありません。</p>";
+        html += '<div class="actions"><button class="ghost-btn" id="op-cancel">やめる</button></div>';
+        showSheet(html);
+        $("op-cancel").onclick = hideSheet;
+        var ub = $("op-use"); if (ub) ub.onclick = function () {
+          hideSheet();
+          var events = [];
+          applyAction(state, 0, { kind: "useWhite" }, events);
+          playSE("remove");
+          afterFreeAction(events);
+        };
+      }
+      function whitePlacePanel() {
+        var me = state.players[0];
+        // 木箱の白石が1つの時は数を選ぶ画面を出さず、その1つをそのまま置く
+        if (me.box.w === 1) {
+          var ev1 = [];
+          applyAction(state, 0, { kind: "placeWhite", n: 1 }, ev1);
+          afterPlacement(ev1);
+          return;
+        }
+        var limits = { n: { min: 1, max: me.box.w } }, values = { n: 1 };
+        showSheet("<h2>白石を置く</h2><p>置く数を選んでください。設置は1回だけですが、ターン終了までは取り消してやり直せます。</p>" +
+          stepperHTML("n", "白石", "w", 1, me.box.w) +
+          '<div class="actions"><button class="big-btn" id="wp-ok">この数で置く</button><button class="ghost-btn" id="wp-back">戻る</button></div>');
+        bindSteppers(limits, values);
+        $("wp-back").onclick = hideSheet;
+        $("wp-ok").onclick = function () {
+          hideSheet();
+          var ev = [];
+          applyAction(state, 0, { kind: "placeWhite", n: values.n }, ev);
+          afterPlacement(ev);
+        };
+      }
+      function openBlackPanel() {
+        if (phase !== "action") return;
+        if (turnStage === "place") {
+          if (state.players[0].box.b >= 1) basketPanel();
+          return;
+        }
+        var me = state.players[0], op = state.players[1];
+        var html = "<h2>黒石の六角</h2>";
+        var redOnBoard = anyRedReservation(state);
+        if (redOnBoard && op.reservation && me.blackHex >= blackRemoveCost(op.reservation)) html += '<button class="opt-btn" id="op-bremove">黒石で予約を取り除く<small>使用可能な' + blackCostText(op.reservation) + " で、カロンの予約を取り除きます。払うのは黒石だけです（価格は「1＋予約の中の白石の数」）。</small></button>";
+        if (me.blackHex >= 1 && redOnBoard && op.whiteHex >= 1) html += '<button class="opt-btn" id="op-bbreak">黒石で相手の白石を壊す<small>黒石とカロンの盤上の白石を、1対1で取り除きます。</small></button>';
+        if (me.blackHex >= 1 && !redOnBoard) html += "<p>使用可能な黒石×" + me.blackHex + " は、予約盤に赤石がある時にだけ使えます。</p>";
+        if (me.blackHex >= 1 && redOnBoard && op.reservation && op.reservation.type === "red" && me.blackHex < blackRemoveCost(op.reservation)) html += "<p>予約を取り除くには " + blackCostText(op.reservation) + " が必要です（今は×" + me.blackHex + "）。</p>";
+        if (me.blackHex < 1) html += "<p>使用可能な黒石がありません。</p>";
+        html += '<div class="actions"><button class="ghost-btn" id="op-cancel">やめる</button></div>';
+        showSheet(html);
+        $("op-cancel").onclick = hideSheet;
+        var br = $("op-bremove"); if (br) br.onclick = function () {
+          hideSheet(); var ev = []; applyAction(state, 0, { kind: "useBlackRemove" }, ev); playSE("remove"); afterFreeAction(ev);
+        };
+        var bk = $("op-bbreak"); if (bk) bk.onclick = breakPanel;
+      }
+      function basketPanel() {
+        var me = state.players[0];
+        // 木箱の黒石が1つの時は数を選ぶ画面を出さず、その1つをそのまま入れる
+        if (me.box.b === 1) {
+          var ev1 = [];
+          applyAction(state, 0, { kind: "basket", n: 1 }, ev1);
+          afterPlacement(ev1);
+          return;
+        }
+        var limits = { n: { min: 1, max: me.box.b } }, values = { n: me.box.b };
+        showSheet("<h2>カゴへ仕込む</h2><p>入れる数を選んでください。設置は1回だけですが、ターン終了までは取り消してやり直せます。</p>" +
+          stepperHTML("n", "黒石", "b", values.n, me.box.b) +
+          '<div class="actions"><button class="big-btn" id="bp-ok">この数で入れる</button><button class="ghost-btn" id="bp-back">戻る</button></div>');
+        bindSteppers(limits, values);
+        $("bp-back").onclick = hideSheet;
+        $("bp-ok").onclick = function () {
+          hideSheet(); var ev = []; applyAction(state, 0, { kind: "basket", n: values.n }, ev); afterPlacement(ev);
+        };
+      }
+      function breakPanel() {
+        var me = state.players[0], op = state.players[1];
+        var max = Math.min(me.blackHex, op.whiteHex);
+        var limits = { n: { min: 1, max: max } }, values = { n: 1 };
+        showSheet("<h2>相手の白石を壊す</h2><p>使う黒石の数を選んでください（同数の白石が取り除かれます）。</p>" +
+          stepperHTML("n", "黒石", "b", 1, max) +
+          '<div class="actions"><button class="big-btn" id="bk-ok">この数で壊す</button><button class="ghost-btn" id="bk-back">戻る</button></div>');
+        bindSteppers(limits, values);
+        $("bk-back").onclick = openBlackPanel;
+        $("bk-ok").onclick = function () {
+          hideSheet(); var ev = []; applyAction(state, 0, { kind: "useBlackBreak", n: values.n }, ev); playSE("break"); afterFreeAction(ev);
+        };
+      }
+
+      // ---------- メニュー ----------
+      var RULES_HTML =
+        "<h3>ルール要約</h3><div class='rules-scroll'>" +
+        "<p><b>勝利条件：</b>自分の予約赤石の解決で、相手の得点の六角（自分の側から見て左下、相手側では右上）へ赤石を合計3つ送った側の勝ち。届いた赤石はその六角に置かれ、相手は使えません。木箱の中の資源とは場所で区別されます。</p>" +
+        "<p><b>出番の流れ：</b>開始フェイズ（自分の予約が解決）→ ドローフェイズ（進行の数だけ石が配られ、カゴが倒れる）→ 設置フェイズ → フリーアクションの順で進み、その後にターン終了となります。</p>" +
+        "<p><b>設置フェイズ（盤の3箇所から1回だけ）：</b>予約盤＝赤石を置く（1回の配置で置ける赤石は3つまで）／下の六角＝白石を好きな数置く／右下の六角＝黒石を好きな数カゴへ入れる。配置は1出番に1回だけで、置く数によらず1回の配置です。設置は、ターン終了までは取り消して、設置前の盤面に完全に戻した上で置き直せます（即時解決の《黒の終わり》《終末の到来》を使った場合も、その効果ごと取り消せます）。フリーアクションに入った後でも、ターン終了前なら設置フェイズに戻ってやり直せます。</p>" +
+        "<p><b>フリーアクション：</b>設置の後に、相手の予約単位へのアプローチとして「白石で除去する」「黒石で除去する」「何もしない」のいずれかを選べます。木箱は設置フェイズのもので、フリーアクションでは盤にある石（下の六角の白石、使用可能な黒石）を使います。その後にターン終了となります。相手の予約単位は、置いた側の次の開始フェイズに解決されるまで盤に残ります。相手の予約が盤に無い時や除去できない時は、「何もしない」を選んでターン終了できます。</p>" +
+        "<p><b>除去の価格（確定式）：</b>予約盤の単位を取り除く価格は、払う色が一方だけ。白石で取るなら白石「1＋単位の中の黒石の数」、黒石で取るなら黒石「1＋単位の中の白石の数」。例：赤2＝白1か黒1／赤2黒2＝白3か黒1／赤2白2＝白1か黒3／赤2白2黒2＝白3か黒3。白石で除去する時は、コストの白石を下の六角に置いた白石から払います（木箱の白石からは払いません。木箱は設置フェイズのもので、フリーアクションでは盤にある石を使います）。黒石で除去する時は、自分の使用可能な黒石（右下の六角）から払います。払った石は石袋に戻ります。</p>" +
+        "<p><b>黒石の使用：</b>カゴから落ちた黒石は、予約盤に赤石がある時だけ、フリーアクションで使える。①上の価格で相手の予約を取り除く。②相手の盤上の白石を1対1で取り除く。</p>" +
+        "<p><b>進行：</b>進行1＝1〜4手番、進行2＝5〜10手番、進行3＝11〜18手番、進行4＝19〜26手番で、進行は4で止まります（26手番目以降も進行4のまま、進行5以降には上がりません）。進行が上がるたび、袋へ赤・白・黒が1つずつ増えますが、進行4に達した後はこの追加は発生しません。石の総数は最大で16個です（進行1で7個、進行2で10個、進行3で13個、進行4で16個。色ごとの最終総数は赤6・白5・黒5）。</p>" +
+        "<p><b>能力（両者とも獲得済み）：</b>進行3から使えるのは《貫通撃》赤＋黒の混合予約、《重槍装備》赤＋白の混合予約、《黒の終わり》白＋黒の混合配置です。《終末の到来》は進行4から使える即時解決の能力です。木箱の赤・白・黒を1つずつ出すと、出した時点で即時に解決され、相手の使用可能な白石・黒石（盤上の白石と、使用可能になっている黒石）を全て取り除きます（カゴの中の黒石と木箱の石は対象外で残ります）。出した赤は相手の得点の六角へは送られず、得点にはなりません。出した3つは予約盤には残らず単位にはならず、出した3つと取り除かれた石は全て石袋に戻ります。《黒の終わり》も即時解決の能力です。進行3から、予約盤に白と黒を混合で置くと、置いたその場で即時に解決され、出した白と黒の合計から1を引いた数まで相手の黒石を取り除きます。取り除く順番は、まず相手の右下の六角にある使用可能な黒石から、次に相手のカゴの中身です。出した白・黒は予約盤の単位として残らず（次の開始フェイズに改めて解決されることはありません）、相手が除去価格で取り除くこともできません。赤石を含まないため得点にもなりません。取り除かれた相手の黒石と、配置した自分の白・黒の石は、いずれもその時点で石袋に戻ります。</p>" +
+        "<p><b>石の循環と配給：</b>石は木箱の中、盤の上（六角・予約盤・カゴ・届いた赤石の六角）、石袋の中のいずれかにしかありません。盤面から離れる石は、その時点で全て石袋に戻ります。配給は石袋からのみ行い、配給の途中で石袋が不足した時は、石袋にある分だけ受け取り、受け取れなかった分の持ち越しはありません。得点で相手に赤石を送っても、袋への赤石の追加はありません。</p>" +
+        "<p><b>強制パス：</b>設置できる石もフリーアクションで使える石もない時は、その出番を何もせずに終えます（パスは選べず、置ける時は置かなければなりません）。</p></div>";
+      function menuStatusHTML() {
+        if (!state) return "";
+        function boxText(box) {
+          return '<span class="dot r"></span>' + box.r + ' <span class="dot w"></span>' + box.w + ' <span class="dot b"></span>' + box.b;
+        }
+        function playerRow(name, p, score) {
+          return '<p><span class="sname">' + name + '</span>木箱 ' + boxText(p.box) +
+            '／届けた赤石 <span class="dot r"></span>' + score + " / 3" +
+            "／盤上の白石 " + p.whiteHex + "／使用可能な黒石 " + p.blackHex + "／カゴの黒石 " + p.basket + "</p>";
+        }
+        var whose = phase === "over" ? "決着" : (phase === "cpu" ? "カロンの出番" : "あなたの出番");
+        return "<h3>現在の状況</h3><div class='stat-rows'>" +
+          "<p>進行 " + state.prog + "／" + state.turn + "手番目／" + whose + "</p>" +
+          playerRow("あなた", state.players[0], sentBy(0)) +
+          playerRow("カロン", state.players[1], sentBy(1)) +
+          "<p>石袋 " + boxText(state.bag) + "／石の総数 " + totalStones(state) + "（この進行での総数 " + expectedTotal(state) + "）</p>" +
+          "</div>";
+      }
+      function openMenu() {
+        var inGame = !!state;
+        showSheet("<h2>メニュー</h2>" +
+          '<div class="slider-row"><label>BGM音量</label><input type="range" id="vol-bgm" min="0" max="100" value="' + Math.round(bgmVol * 100) + '"><span class="vol-val">' + Math.round(bgmVol * 100) + "%</span></div>" +
+          '<div class="slider-row"><label>SE音量</label><input type="range" id="vol-se" min="0" max="100" value="' + Math.round(seVol * 100) + '"><span class="vol-val">' + Math.round(seVol * 100) + "%</span></div>" +
+          '<p style="color:var(--ink-dim);font-size:13px">現在のBGM：<span id="bgm-now">' + (curTrack ? curTrack.n : "—") + "</span></p>" +
+          menuStatusHTML() +
+          (inGame ? '<div class="menu-row"><button class="ghost-btn" id="m-restart">対戦をリスタート</button><button class="ghost-btn" id="m-title">タイトルへ戻る</button></div>' : "") +
+          '<div class="menu-row"><button class="ghost-btn" id="m-credits">クレジット</button></div>' +
+          RULES_HTML +
+          '<div class="actions"><button class="big-btn" id="m-close">閉じる</button></div>');
+        menuOpen = true;
+        $("overlay").classList.add("menu-open");
+        $("vol-bgm").oninput = function () {
+          bgmVol = this.value / 100;
+          this.parentNode.querySelector(".vol-val").textContent = this.value + "%";
+          var v = effVol();
+          decks.forEach(function (d, i) { if (!d.paused) setDeckVol(i, v); });
+        };
+        $("vol-se").oninput = function () {
+          seVol = this.value / 100;
+          this.parentNode.querySelector(".vol-val").textContent = this.value + "%";
+          playSE("tap");
+        };
+        $("m-close").onclick = hideSheet;
+        var rs = $("m-restart"); if (rs) rs.onclick = function () { hideSheet(); startGame(); };
+        var tt = $("m-title"); if (tt) tt.onclick = function () { hideSheet(); backToTitle(); };
+        var cr = $("m-credits"); if (cr) cr.onclick = function () { playSE("tap"); openCredits(); };
+        updateBgmLabel();
+      }
+      // クレジット：制作の帰属と、使用しているBGMの出典・ライセンスを表示する。
+      // 曲名の一覧は、実際に再生している曲の定義（TRACKS）からそのまま作る
+      function openCredits() {
+        var seen = {}, names = [];
+        ["title", "normal", "adv", "dis", "ending"].forEach(function (cat) {
+          (TRACKS[cat] || []).forEach(function (t) {
+            if (!seen[t.n]) { seen[t.n] = { n: t.n, a: t.a || "" }; names.push(seen[t.n]); }
+            else if (!seen[t.n].a && t.a) seen[t.n].a = t.a;
+          });
+        });
+        var list = names.map(function (t) {
+          return "<li>" + escapeHTML(t.n) + (t.a ? "（" + escapeHTML(t.a) + "）" : "") + "</li>";
+        }).join("");
+        showSheet("<h2>クレジット</h2>" +
+          "<p>制作：天乱武装 × Muse</p>" +
+          "<h3>BGM</h3>" +
+          "<p>出典：OpenGameArt.org<br>ライセンス：CC0</p>" +
+          '<ul class="event-list">' + list + "</ul>" +
+          '<div class="actions"><button class="big-btn" id="cr-back">メニューへ戻る</button></div>');
+        $("cr-back").onclick = function () { playSE("tap"); openMenu(); };
+      }
+
+      // ---------- ロードマップ ----------
+      // 地図の定義・進行・保存：全31マス、出発点1・合流点1・秘密1（枠のみ）、
+      // 能力ごとに1本の道。対戦に勝つたびに1マス進み、進んだ先が強化マスならその段階まで解放済みとして記録する。
+      var NORMAL_CFG = { rubyFirst: 26, rubyInterval: 4, concessionTurn: 48 };
+      var VARIANT_CFG = { rubyFirst: 18, rubyInterval: 3, concessionTurn: 40 }; // 「急ぎ足のカロン」戦の設定上書き
+      var RM_ABILITIES = ["kantsu", "jusou", "kuro", "shumatsu"];
+      var RM_AB_NAMES = { kantsu: "貫通撃", jusou: "重槍装備", kuro: "黒の終わり", shumatsu: "終末の到来" };
+      var RM_INCLUDE_SECRET = true; // 秘密のマスは枠のみ。データ側で丸ごと外せる形を保つ
+      var KOTSU_LINES = [
+        "カロンはね、負けず嫌いなんだ。",
+        "石はね、置く場所で意味が変わるんだよ。",
+        "あの仮面の下？　ぼくも見たことない。"
+      ];
+      var kotsuLineIdx = 0;
+      function buildRoadmap() {
+        var nodes = {};
+        function add(id, kind, ability, stage) {
+          nodes[id] = { id: id, kind: kind, ability: ability || null, stage: stage || null, next: [] };
+        }
+        add("start", "start"); add("gather", "gather");
+        var entries = [];
+        RM_ABILITIES.forEach(function (ab) {
+          add(ab + "_1", "battle", ab);
+          add(ab + "_2", "enhance", ab, 1);
+          add(ab + "_3", "battle", ab);
+          add(ab + "_4a", "talk", ab);
+          add(ab + "_4b", "charon_variant", ab);
+          add(ab + "_5", "enhance", ab, 2);
+          add(ab + "_6", "battle", ab);
+          nodes[ab + "_1"].next = [ab + "_2"];
+          nodes[ab + "_2"].next = [ab + "_3"];
+          nodes[ab + "_3"].next = [ab + "_4a", ab + "_4b"];
+          nodes[ab + "_4a"].next = [ab + "_5"];
+          nodes[ab + "_4b"].next = [ab + "_5"];
+          nodes[ab + "_5"].next = [ab + "_6"];
+          nodes[ab + "_6"].next = ["gather"];
+          entries.push(ab + "_1");
+        });
+        nodes.start.next = entries.slice();
+        nodes.gather.next = entries.slice();
+        if (RM_INCLUDE_SECRET) { add("secret", "secret"); nodes.gather.next.push("secret"); }
+        return nodes;
+      }
+      var RM_NODES = buildRoadmap();
+      // 保存データの形式: version / position / enhancements / secret_reached
+      var RM_KEY = "kokukyoban-roadmap-v1";
+      function rmNewSave() { return { version: 1, position: "start", enhancements: {}, secret_reached: false }; }
+      function rmLoad() {
+        try {
+          var t = localStorage.getItem(RM_KEY);
+          if (t) { var s = JSON.parse(t); if (s && s.version === 1 && s.position && RM_NODES[s.position]) return s; }
+        } catch (e) {}
+        return rmNewSave();
+      }
+      var rmSave = rmLoad();
+      function rmPersist() { try { localStorage.setItem(RM_KEY, JSON.stringify(rmSave)); } catch (e) {} }
+      function rmAllEnhanced() {
+        return RM_ABILITIES.every(function (ab) { return (rmSave.enhancements[ab] || 0) >= 2; });
+      }
+      function rmChoices() {
+        var node = RM_NODES[rmSave.position];
+        if (!node) return [];
+        var opts = node.next.slice();
+        var si = opts.indexOf("secret");
+        if (si >= 0 && !rmAllEnhanced()) opts.splice(si, 1);
+        return opts;
+      }
+      function rmAdvanceTo(nextId) {
+        if (rmChoices().indexOf(nextId) < 0) return false;
+        rmSave.position = nextId;
+        var node = RM_NODES[nextId];
+        if (node.kind === "enhance" && node.stage > (rmSave.enhancements[node.ability] || 0)) {
+          rmSave.enhancements[node.ability] = node.stage;
+        }
+        if (nextId === "secret") rmSave.secret_reached = true;
+        rmPersist();
+        return true;
+      }
+      function playerLevels() {
+        var o = {};
+        RM_ABILITIES.forEach(function (ab) { o[ab] = rmSave.enhancements[ab] || 0; });
+        return o;
+      }
+      function rmNodeCaption(node) {
+        if (node.kind === "start") return "出発点";
+        if (node.kind === "gather") return "合流点";
+        if (node.kind === "secret") return "秘密";
+        if (node.kind === "battle") return "対戦";
+        if (node.kind === "enhance") return "《" + RM_AB_NAMES[node.ability] + "》段階" + node.stage;
+        if (node.kind === "talk") return "コツと話す";
+        if (node.kind === "charon_variant") return "条件変更の対戦";
+        return node.kind;
+      }
+      // ロードマップの見える範囲（表示だけの扱い。進行データや解放の仕組みには触れない）：
+      // マスごとに縦の段階（出発点=0 〜 秘密=8）を付け、現在地の段階と
+      // 解放済み強化から読み取れる到達段階のうち高い方を基準に、その2段階先までを見せる。
+      // それより上は伏せる。現在地と到達済みの範囲と、その少し先（周辺）は常に見える。
+      function rmDepth(node) {
+        if (!node) return 0;
+        if (node.kind === "start") return 0;
+        if (node.kind === "gather") return 7;
+        if (node.kind === "secret") return 8;
+        if (node.id.slice(-3) === "_4a" || node.id.slice(-3) === "_4b") return 4;
+        var m = /_(\d)$/.exec(node.id);
+        return m ? parseInt(m[1], 10) : 0;
+      }
+      function rmRevealDepth() {
+        if (rmSave.secret_reached) return 8;
+        var d = rmDepth(RM_NODES[rmSave.position]);
+        // 一度解放した強化は到達の証拠として残るため、合流後に下の道へ戻っても
+        // 見える範囲が後戻りしないよう、強化から読める到達段階も基準に含める
+        RM_ABILITIES.forEach(function (ab) {
+          var lv = rmSave.enhancements[ab] || 0;
+          if (lv >= 2) d = Math.max(d, 5);
+          else if (lv >= 1) d = Math.max(d, 2);
+        });
+        return Math.min(8, d + 2);
+      }
+      function rmIsFogged(node) { return rmDepth(node) > rmRevealDepth(); }
+      // 伏せて見せるのは、見えている範囲のすぐ上にある最初の「？／不明」の行だけ。
+      // それより上のマスは描画しない（データは残し、表示だけの扱い）。
+      // 到達が進んで見える範囲（frontier）が上がれば、その都度次の行までが描かれる
+      function rmIsHidden(node) { return rmDepth(node) > rmRevealDepth() + 1; }
+      // マスの描画部品：種類ごとにクラスを分け、1種類だけ差し替えられる形にする
+      function rmNodeInner(node) {
+        if (node.kind === "enhance") return '<span class="mini-label">' + RM_AB_NAMES[node.ability] + "<br>段階" + node.stage + "</span>";
+        if (node.kind === "talk") return '<span class="mini-label">コツ</span>';
+        if (node.kind === "charon_variant") return '<span class="mini-label">条件<br>変更</span>';
+        if (node.kind === "secret") return '<span class="mini-label">？</span>';
+        if (node.kind === "start") return '<span class="mini-label">出発</span>';
+        if (node.kind === "battle") return '<span class="mini-label">対戦</span>';
+        return "";
+      }
+      function rmCellHTML(node, opts) {
+        opts = opts || {};
+        if (rmIsHidden(node)) return "";
+        if (rmIsFogged(node)) {
+          // 伏せたマス：大きさと並びは通常のマスのまま保ち、中身は見せない（ボタンにもしない）
+          var fhtml = '<div class="map-cell fogged">';
+          if (opts.link) fhtml += '<span class="link" aria-hidden="true"></span>';
+          fhtml += '<div class="mnode kind-fogged' + (opts.mini ? " mini" : "") + '"><span class="mini-label">？</span></div>';
+          fhtml += '<span class="mcap">不明</span>';
+          return fhtml + "</div>";
+        }
+        var isCurrent = rmSave.position === node.id;
+        var isNext = rmChoices().indexOf(node.id) >= 0;
+        var unlocked = node.kind === "enhance" && (rmSave.enhancements[node.ability] || 0) >= node.stage;
+        var cls = "mnode kind-" + node.kind + (node.ability ? " ab-" + node.ability : "") +
+          (node.stage === 2 ? " stage2" : "") + (opts.mini ? " mini" : "") +
+          (isNext ? " next" : "") + (unlocked ? " unlocked" : "");
+        var tag = isNext ? "button" : "div";
+        var html = '<div class="map-cell' + (isCurrent ? " current" : "") + '">';
+        if (opts.link) html += '<span class="link" aria-hidden="true"></span>';
+        if (unlocked) html += '<span class="enh-badge">解放済</span>';
+        html += "<" + tag + ' class="' + cls + '"' + (isNext ? ' data-node="' + node.id + '"' : "") + ">" + rmNodeInner(node) + "</" + tag + ">";
+        html += '<span class="mcap">' + (opts.shortCap || rmNodeCaption(node)) + (isCurrent ? "<br>現在地" : "") + "</span>";
+        return html + "</div>";
+      }
+      function renderMap() {
+        var grid = $("map-grid");
+        if (!grid) return;
+        var html = "";
+        // 描くのは「見えている範囲＋そのすぐ上の最初の？の行」まで。それより上の行は
+        // 行ごと描かず、そのマスへ繋がる線（link）も残さない。いちばん上に描かれる行は、
+        // 上に描かれるマスが無いので、その行の上向きの線も出さない
+        var renderedAbove = false;
+        if (RM_INCLUDE_SECRET && RM_NODES.secret && !rmIsHidden(RM_NODES.secret)) {
+          html += '<div class="map-row center-row">' + rmCellHTML(RM_NODES.secret, {}) + "</div>";
+          renderedAbove = true;
+        }
+        if (!rmIsHidden(RM_NODES.gather)) {
+          var gatherFogged = rmIsFogged(RM_NODES.gather);
+          var gatherNext = !gatherFogged && (rmChoices().indexOf("gather") >= 0 || rmSave.position === "secret");
+          var gatherLink = renderedAbove ? '<span class="link" aria-hidden="true"></span>' : "";
+          if (gatherFogged) {
+            html += '<div class="map-row center-row"><div class="map-cell fogged">' +
+              gatherLink +
+              '<div class="mnode-wide fogged">？</div>' +
+              '<span class="mcap">不明</span></div></div>';
+          } else {
+            html += '<div class="map-row center-row"><div class="map-cell' + (rmSave.position === "gather" ? " current" : "") + '">' +
+              gatherLink +
+              "<" + (gatherNext ? "button" : "div") + ' class="mnode-wide' + (gatherNext ? " next" : "") + '"' + (gatherNext ? ' data-node="gather"' : "") + ">合流点</" + (gatherNext ? "button" : "div") + ">" +
+              '<span class="mcap">合流点' + (rmSave.position === "gather" ? "<br>現在地" : "") + "</span></div></div>";
+          }
+          renderedAbove = true;
+        }
+        var laneSuffixes = ["_6", "_5", null, "_3", "_2", "_1"].filter(function (suffix) {
+          var probe = RM_NODES[RM_ABILITIES[0] + (suffix === null ? "_4a" : suffix)];
+          return probe && !rmIsHidden(probe);
+        });
+        if (laneSuffixes.length) {
+          html += '<div class="map-row">' + RM_ABILITIES.map(function (ab) {
+            var colors = { kantsu: "#e0786e", jusou: "#d8d5cb", kuro: "#8fa3d9", shumatsu: "#e3b959" };
+            return '<div class="lane-head" style="color:' + colors[ab] + '">《' + RM_AB_NAMES[ab] + "》の道</div>";
+          }).join("") + "</div>";
+          laneSuffixes.forEach(function (suffix, rowIdx) {
+            var rowLink = rowIdx > 0 || renderedAbove;
+            if (suffix === null) {
+              html += '<div class="map-row">' + RM_ABILITIES.map(function (ab) {
+                return '<div class="map-cell">' + (rowLink ? '<span class="link" aria-hidden="true"></span>' : "") + '<div class="branch-pair">' +
+                  rmCellHTML(RM_NODES[ab + "_4a"], { mini: true, shortCap: "コツと話す" }) +
+                  rmCellHTML(RM_NODES[ab + "_4b"], { mini: true, shortCap: "条件変更の対戦" }) +
+                  "</div></div>";
+              }).join("") + "</div>";
+              return;
+            }
+            html += '<div class="map-row">' + RM_ABILITIES.map(function (ab) {
+              return rmCellHTML(RM_NODES[ab + suffix], { link: rowLink });
+            }).join("") + "</div>";
+          });
+        }
+        html += '<div class="map-row center-row">' + rmCellHTML(RM_NODES.start, { link: true }) + "</div>";
+        grid.innerHTML = html;
+        Array.prototype.forEach.call(grid.querySelectorAll("[data-node]"), function (btn) {
+          btn.onclick = function () { playSE("tap"); onMapNodeTap(btn.getAttribute("data-node")); };
+        });
+        var enhCount = RM_ABILITIES.reduce(function (t, ab) { return t + (rmSave.enhancements[ab] || 0); }, 0);
+        $("map-progress").innerHTML = "現在地：<b>" + rmNodeCaption(RM_NODES[rmSave.position]) + "</b>／解放済みの強化 <b>" + enhCount + " / 8</b>" +
+          (rmSave.secret_reached ? "／秘密に到達済み" : "");
+      }
+      function showMap() {
+        phase = "map";
+        battleCtx = null;
+        clearSpeech();
+        $("title-screen").classList.add("hidden");
+        $("game-screen").classList.add("hidden");
+        $("map-screen").classList.remove("hidden");
+        renderMap();
+      }
+      function onMapNodeTap(id) {
+        var node = RM_NODES[id];
+        if (!node) return;
+        if (node.kind === "gather") {
+          // 合流点は到達する位置（対戦なしで進む）。秘密到達後は合流点へ戻れる（復帰専用）
+          if (rmSave.position === "secret") { rmSave.position = "gather"; rmPersist(); renderMap(); return; }
+          rmAdvanceTo(id); renderMap(); return;
+        }
+        if (node.kind === "battle" || node.kind === "enhance") {
+          startGame({ fromMap: id, kind: node.kind });
+        } else if (node.kind === "charon_variant") {
+          startGame({ fromMap: id, kind: node.kind, variant: true });
+        } else if (node.kind === "talk") {
+          var line = KOTSU_LINES[kotsuLineIdx % KOTSU_LINES.length];
+          kotsuLineIdx++;
+          showSheet("<h2>コツ</h2><p>「" + escapeHTML(line) + "」</p>" +
+            '<div class="actions"><button class="big-btn" id="kotsu-ok">地図へ戻る</button></div>');
+          $("kotsu-ok").onclick = function () { hideSheet(); rmAdvanceTo(id); renderMap(); };
+        } else if (node.kind === "secret") {
+          rmAdvanceTo(id);
+          showSheet('<p style="text-align:center;font-size:22px;letter-spacing:.3em">……</p>' +
+            '<div class="actions"><button class="big-btn" id="secret-ok">地図へ戻る</button></div>');
+          $("secret-ok").onclick = function () { hideSheet(); renderMap(); };
+        }
+      }
+
+      // ---------- 配線 ----------
+      $("title-board").onclick = function () { ensureCtx(); playSE("tap"); startGame(); };
+      $("btn-roadmap").onclick = function () { ensureCtx(); playSE("tap"); showMap(); };
+      $("btn-continue").onclick = function () { ensureCtx(); playSE("tap"); resumeBattle(); };
+      refreshContinueBtn();
+      $("map-back").onclick = function () { playSE("tap"); backToTitle(); };
+      $("map-reset").onclick = function () {
+        playSE("tap");
+        var hasBattle = !!battleSaveLoad();
+        showSheet("<h2>セーブを消して最初から</h2><p>セーブを全て消して、出発点からやり直します。ロードマップの進行（現在位置と解放済みの強化）が消えるほか、" +
+          (hasBattle ? "対戦の途中経過のセーブも残っているため、あわせて消えます。" : "対戦の途中経過のセーブは残っていません。") +
+          "よろしいですか。</p>" +
+          '<div class="actions"><button class="big-btn" id="rs-ok">セーブを消して最初から</button><button class="ghost-btn" id="rs-cancel">やめる</button></div>');
+        $("rs-cancel").onclick = hideSheet;
+        $("rs-ok").onclick = function () { rmSave = rmNewSave(); rmPersist(); battleSaveClear(); hideSheet(); renderMap(); };
+      };
+      $("charon-tap").onclick = function () { showCharonTapLine(); };
+      $("kotsu-tap").onclick = function () { kotsuFlee(); };
+      $("btn-menu").onclick = function () { if (menuOpen) { hideSheet(); } else { ensureCtx(); openMenu(); } };
+      $("btn-mute").onclick = function () { setMuted(!muted); };
+      $("hex-center").onclick = function () { if (phase !== "action") return; if (isSingleStonePlace()) { tryAutoPlaceSingle("center"); return; } playSE("tap"); openCenterPanel(); };
+      $("hex-my-white").onclick = function () { if (phase !== "action") return; if (isSingleStonePlace()) { tryAutoPlaceSingle("white"); return; } playSE("tap"); openWhitePanel(); };
+      $("hex-my-black").onclick = function () { if (phase !== "action") return; if (isSingleStonePlace()) { tryAutoPlaceSingle("black"); return; } playSE("tap"); openBlackPanel(); };
+      document.addEventListener("pointerdown", function () { ensureCtx(); }, { once: true });
+      renderMuteBtn();
+    </script>
+  </body>
+</html>

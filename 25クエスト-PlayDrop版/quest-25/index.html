@@ -1,0 +1,1530 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>25クエスト</title>
+<style>
+button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem;}
+* { box-sizing: border-box;}
+:root{
+--bg:#e9e4d8; --panel:#f7f3ea; --ink:#23201a; --muted:#6d675c;
+--line:#cfc7b4; --felt:#17452e; --felt2:#0f3522; --felt-line:#2c6a47;
+--gold:#c9973f; --gold-ink:#3a2a08; --accent:#a63d2a; --accent-ink:#fff;
+--card:#fffdf6; --card-ink:#20242e; --red:#b3372c; --shadow:0 2px 8px rgba(20,25,18,.18);
+--btn:#fffdf6; --btn-ink:#23201a;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#14161a; --panel:#1e2126; --ink:#ece7da; --muted:#a49c8c;
+--line:#3a3d42; --felt:#123c27; --felt2:#0b2a1a; --felt-line:#256b45;
+--gold:#d9ab55; --gold-ink:#2a1f05; --accent:#c65a41; --accent-ink:#fff;
+--card:#f7f2e4; --card-ink:#20242e; --red:#b3372c; --shadow:0 2px 10px rgba(0,0,0,.45);
+--btn:#2a2e35; --btn-ink:#ece7da;
+}
+}
+html{ -webkit-text-size-adjust:100%;}
+body{ margin:0; background:var(--bg); color:var(--ink);
+font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;
+line-height:1.55;}
+.wrap{ max-width:1120px; margin:0 auto; padding:14px 14px 40px;}
+h1,h2{ font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Hiragino Mincho Pro",serif;}
+/* layout */
+.layout{ display:grid; grid-template-columns:1fr; gap:14px; align-items:start;}
+.table{ background:linear-gradient(160deg,var(--felt),var(--felt2)); border:1px solid var(--felt-line);
+border-radius:16px; padding:14px; box-shadow:var(--shadow); color:#f2ecdc;}
+/* player panels */
+.cpu-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+@media (max-width:640px){.cpu-row{ grid-template-columns:1fr;}}
+.player{ background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.14); border-radius:12px; padding:10px 10px 12px; min-width:0;}
+.player.active{ border-color:var(--gold); background:rgba(201,151,63,.14);}
+.player.me{ background:rgba(255,255,255,.10); border-color:rgba(255,255,255,.25);}
+.player.me.active{ border-color:var(--gold); background:rgba(201,151,63,.16);}
+.player.finished{ opacity:.62;}
+.p-head{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px;}
+.p-name{ font-weight:800; font-size:1rem;}
+.p-tag{ font-size:.72rem; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.22); padding:1px 7px; border-radius:999px;}
+.p-tag.you{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); font-weight:700;}
+.place-badge{ font-size:.78rem; font-weight:800; background:var(--gold); color:var(--gold-ink); border-radius:6px; padding:1px 8px;}
+.p-count{ margin-left:auto; font-size:.8rem; color:#d8d2bd;}
+.hand{ display:flex; flex-wrap:wrap; gap:6px; min-height:64px;}
+/* cards */
+.card{ width:52px; height:72px; background:var(--card); color:var(--card-ink); border-radius:7px;
+border:1px solid #c9c2ae; box-shadow:0 1px 3px rgba(0,0,0,.3); position:relative; flex:none;
+display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3px; user-select:none;}
+.card.rk{ font-size:1.12rem; font-weight:800; line-height:1; font-family:"Hiragino Mincho ProN","Yu Mincho",serif;}
+.card.st{ font-size:1.05rem; line-height:1.1;}
+.card.red{ color:var(--red);}
+.card.joker{ background:linear-gradient(160deg,#3a2b57,#241a3d); color:#f3d98b; border-color:#6d5a9e;}
+.card.joker.rk{ font-size:.62rem; letter-spacing:.08em;}
+.card.joker.st{ font-size:1rem; color:#f3d98b;}
+.card.small{ width:44px; height:62px;}
+.card.small.rk{ font-size:.98rem;}.card.small.st{ font-size:.92rem;}
+.card-btn{ background:none; border:none; padding:0; margin:0; cursor:pointer; border-radius:7px; min-height:0; line-height:1; }
+.card-btn:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+.card.pickable{ cursor:pointer; outline:2px solid var(--gold); outline-offset:1px;}
+.card.pickable:hover{ transform:translateY(-3px);}
+.card.picked{ outline:3px solid var(--accent); outline-offset:1px; transform:translateY(-4px);}
+.card.back{ background:repeating-linear-gradient(45deg,#7c2d22 0 6px,#93392b 6px 12px); border-color:#5f2016; color:transparent;}
+.card.empty-slot{ background:rgba(255,255,255,.08); border:1.5px dashed rgba(255,255,255,.3); box-shadow:none; color:#cfd6c8;}
+.drawn-cards{ display:flex; gap:8px; align-items:flex-start; justify-content:center;}
+.card.fuyou{ background:var(--card); color:var(--card-ink);}
+.card.fuyou .rk{ font-size:1.08rem; line-height:1.25;}
+.fuyou-btn{ background:none; border:none; padding:0; margin:0; cursor:pointer; border-radius:7px; min-height:0; line-height:1;}
+.fuyou-btn .card{ outline:2px solid var(--gold); outline-offset:1px;}
+.fuyou-btn:hover .card{ transform:translateY(-3px);}
+.fuyou-btn:focus-visible{ outline:3px solid var(--accent); outline-offset:2px;}
+/* center */
+.center{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0;}
+@media (max-width:640px){.center{ grid-template-columns:repeat(3,1fr); gap:8px;}}
+.pile-col{ display:flex; flex-direction:column; gap:10px; min-width:0;}
+@media (max-width:640px){.pile-col{ gap:8px;}}
+.pile.discard-pile{ background:rgba(255,255,255,.05);}
+.pile{ background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:10px;
+display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;}
+.pile.lbl{ font-size:.78rem; font-weight:700; letter-spacing:.06em; color:#e6dfc9;}
+.pile.num{ font-size:.82rem; color:#cfd6c8;}
+.pile.drawn-spot{ border-color:var(--gold); background:rgba(201,151,63,.12);}
+.pile.drawn-spot.tappable{ cursor:pointer; background:rgba(201,151,63,.32); box-shadow:0 0 0 2px var(--gold),0 0 16px rgba(201,151,63,.55);}
+.pile.drawn-spot.tappable:hover{ background:rgba(201,151,63,.45);}
+.pile.drawn-spot.tappable:focus-visible{ outline:3px solid var(--gold); outline-offset:2px;}
+.pile.drawn-spot.tappable:active{ transform:scale(.98);}
+.pile.drawn-spot.tappable .card.empty-slot{ border-color:var(--gold); background:rgba(255,255,255,.20); color:#fff;}
+.pile.deck-pile.tappable{ cursor:pointer; background:rgba(201,151,63,.25); box-shadow:0 0 0 2px var(--gold),0 0 16px rgba(201,151,63,.55);}
+.pile.deck-pile.tappable:hover{ background:rgba(201,151,63,.38);}
+.pile.deck-pile.tappable:focus-visible{ outline:3px solid var(--gold); outline-offset:2px;}
+.pile.deck-pile.tappable:active{ transform:scale(.98);}
+/* action panel */
+.actions{ background:var(--panel); color:var(--ink); border-radius:12px; padding:14px; border:1px solid var(--line);}
+.actions h2{ margin:0 0 6px; font-size:1.05rem;}
+.actions p{ margin:4px 0 10px;}
+.actions.hint{ color:var(--muted); font-size:.88rem;}
+.btn-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+button{ font:inherit; font-weight:700; border-radius:9px; border:1px solid var(--line);
+background:var(--btn); color:var(--btn-ink); padding:8px 16px; cursor:pointer; min-height:2.5rem;}
+button:hover{ filter:brightness(1.05);}
+button.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+button.gold{ background:var(--gold); border-color:var(--gold); color:var(--gold-ink);}
+button.ghost{ background:transparent;}
+button:disabled{ opacity:.45; cursor:default;}
+.combo-list{ display:flex; flex-direction:column; gap:6px; margin:10px 0;}
+.combo{ display:flex; align-items:center; gap:8px; text-align:left; width:100%; padding:8px 10px; font-weight:600;}
+.combo.sel{ outline:3px solid var(--gold);}
+.combo.mini-cards{ display:flex; gap:4px; margin-left:auto;}
+.mini{ background:var(--card); color:var(--card-ink); border:1px solid #c9c2ae; border-radius:4px; padding:0 6px; font-size:.82rem; font-weight:800; line-height:1.7;}
+.mini.red{ color:var(--red);}.mini.jk{ background:#2c2145; color:#f3d98b; border-color:#6d5a9e;}
+.step-flow{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; font-size:.82rem;}
+.step{ padding:3px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted);}
+.step.on{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); font-weight:800;}
+.step.done{ background:var(--felt); color:#fff; border-color:var(--felt);}
+/* log */
+.menu-log{ margin-top:14px; padding-top:12px; border-top:1px solid var(--line);}
+.menu-log h2{ margin:0 0 8px; font-size:1rem;}
+.log{ list-style:none; margin:0; padding:0; max-height:280px; overflow:auto; font-size:.86rem;}
+.log li{ padding:5px 0; border-bottom:1px dashed var(--line);}
+.log li:first-child{ font-weight:700;}
+.log .t{ color:var(--muted); font-size:.74rem; margin-right:6px;}
+/* result */
+.result{ background:var(--panel); border:2px solid var(--gold); border-radius:14px; padding:18px; text-align:center; box-shadow:var(--shadow); margin-bottom:14px;}
+.result h2{ margin:0 0 8px; font-size:1.4rem;}
+.result.places{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:10px 0 14px;}
+.result.pl{ background:var(--felt); color:#f2ecdc; border-radius:10px; padding:10px 18px; font-weight:800;}
+.result.pl small{ display:block; font-weight:600; color:var(--gold); font-size:.78rem; letter-spacing:.1em;}
+details.rules{ margin-top:14px; padding:12px 2px 4px; border-top:1px solid var(--line);}
+details.rules summary{ cursor:pointer; font-weight:800; padding:8px 0;}
+details.rules li{ margin:3px 0;}
+.foot{ color:var(--muted); font-size:.8rem; margin:10px 0 2px; text-align:left;}
+.deck-wrap{ position:relative; z-index:40;}
+#deckHighPile{ position:relative; z-index:30;}
+.deck-wrap .bgm-btn{ position:absolute; left:-16px; top:50%; transform:translateY(-50%); z-index:2; box-shadow:var(--shadow);}
+.bgm-btn{ display:inline-flex; align-items:center; justify-content:center; width:2.25rem; height:2.25rem; padding:0; flex:none; border-radius:8px;}
+.bgm-btn svg{ flex:none;}
+.bgm-btn.muted{ opacity:.55;}
+.deck-wrap .gear-btn{ left:auto; right:-16px;}
+.menu-panel{ position:absolute; top:calc(100% + 8px); right:-16px; z-index:200; width:min(360px, calc(100vw - 24px)); max-height:min(75vh, 660px); overflow-y:auto; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:12px 14px; text-align:left;}
+.menu-panel[hidden]{ display:none;}
+.menu-panel label{ display:block; font-size:.85rem; font-weight:700; margin-bottom:6px;}
+.menu-vol-row{ display:flex; align-items:center; gap:8px;}
+.menu-vol-row input[type="range"]{ flex:1; min-width:0;}
+.menu-vol-val{ font-size:.85rem; min-width:2.8em; text-align:right;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<audio id="bgm" src="assets/bgm-normal01.mp3" preload="none"></audio>
+<div id="resultSlot"></div>
+
+<div class="layout">
+<div>
+<div class="table">
+<div class="cpu-row" id="cpuRow"></div>
+<div class="center">
+<div class="pile-col">
+<div class="pile deck-pile" id="deckLowPile">
+<div class="lbl">低い山札</div>
+<div class="deck-wrap">
+<div class="card back" aria-hidden="true"><span class="rk">25</span></div>
+<button type="button" class="bgm-btn muted" id="bgmBtn" aria-pressed="false" aria-label="BGMのミュートを切り替える" title="BGMのミュートを切り替える">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><g id="bgmWaves"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></g><g id="bgmMuteMark" style="display:none"><line x1="3" y1="3" x2="21" y2="21"/></g></svg>
+</button>
+</div>
+<div class="num" id="deckLowCount"></div>
+</div>
+<div class="pile discard-pile" id="discardLowPile">
+<div class="lbl">低い山札の捨札</div>
+<div id="discardLowSlot"><div class="card empty-slot"><span style="font-size:.7rem">―</span></div></div>
+<div class="num" id="discardLowCount">0枚</div>
+</div>
+</div>
+<div class="pile drawn-spot" id="drawnPile">
+<div class="lbl">引いたカード</div>
+<div id="drawnSlot"><div class="card empty-slot"><span style="font-size:.7rem">―</span></div></div>
+</div>
+<div class="pile-col">
+<div class="pile deck-pile" id="deckHighPile">
+<div class="lbl">高い山札</div>
+<div class="deck-wrap">
+<div class="card back" aria-hidden="true"><span class="rk">25</span></div>
+<button type="button" class="bgm-btn gear-btn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="メニューを開く" title="メニュー">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+<div class="menu-panel" id="menuPanel" hidden>
+<label for="bgmVol">BGM音量</label>
+<div class="menu-vol-row"><input type="range" id="bgmVol" min="0" max="100" step="1" value="10" aria-label="BGM音量"><span class="menu-vol-val" id="bgmVolVal">10%</span></div>
+<details class="rules">
+<summary>ルール要約（『25クエスト』ver.1.7）</summary>
+<ul>
+<li>4人用。魔物使いとなり、魔物を集めてボス（K）を仲間にする。</li>
+<li>戦力：数字カードはその数字、A・J・Qは1、Kは25。ジョーカーに戦力はない。</li>
+<li>山札は2つある。低い山札は戦力1〜3のカード（J・Q・2・3）とジョーカー、高い山札は戦力4〜10のカードとK。出番のプレイヤーは、どちらの山札から引くかを選んで1枚引く。</li>
+<li>自分のカード1枚、または3枚までの合計（2枚でもよい）と戦力が一致すれば獲得できる。獲得に使ったカードは手元に残る。</li>
+<li>Aの特例：山札から引いたAは、戦力を一致させなくても無条件に獲得できる。初期のAは山札の外から配られ、捨てた場合は低い山の捨札に置かれ、切り直しで低い山札に戻る。</li>
+<li>手元は全て表向き。上限は5枚で、6枚目を手に入れる時は1枚捨てる（獲得したばかりのカードでもよい。ジョーカーも捨てられる）。</li>
+<li>ジョーカーは低い山札にのみ入っている。引いたら戦力を合わせずに手元へ加え、その出番は終わる。複数枚持てる。</li>
+<li>出番では、カードを引く代わりに、自分のジョーカーを相手の好きなカード1枚と交換できる。交換ではジョーカーが相手の手元へ移り、相手のカードが自分の手元へ来る。ジョーカーは消費されず、捨札にもならず、ゲームの中に残り続ける。交換すると出番は終わる。</li>
+<li>Kは高い山札にのみ入っている（Kとの出会いは高い山札から引いた時だけ）。自分のカード3枚で合計25を作れた時だけ獲得できる。獲得したKは消費され、手元には加わらない。</li>
+<li>捨札は山ごとに分ける（戦力1〜3とJ・Qとジョーカーは低い山、戦力4〜10とKは高い山）。山札が無くなれば、その山の捨札だけをその山に戻して切り直す。</li>
+<li>最初にKを獲得した人が1位（以降の出番は飛ばす）、2人目が2位。1位と2位が決まればゲームセット。</li>
+</ul>
+</details>
+<p class="foot">『25クエスト』ver.1.6（天乱武装 作／原典 2010/11/1）<br>BGM（OpenGameArt.org／CC0）<br>通常：Stop For A Moment — vitalezzz、Rhythm Garden — congusbongus、Second Cruise — congusbongus、Glitch Stairs — Fupi、Neon sign Circuit — MintoDog、Hyper Ultra-Racing — cynicmusic、Hyperflight Racing — cynicmusic、Midnight Drive — congusbongus、JRPG Epic Rock Battle Theme #1 — HydroGene、Battle RPG Theme — Cleyton Kauffman、The World Is Ours — Zane Little Music<br>有利：Black Diamond — Joth、Neon sign Circuit (Climax) — MintoDog、Espelhar — Fupi、QaziJamJam — Emma_MA<br>不利：Dark Forces — Pro Sensory、Cosmic Creature — vitalezzz、Warp Drive — vitalezzz、Cynic Battle Loop — Alex Smith、Intense Fight — Pro Sensory、Medieval: Battle — RandomMind<br>終了：Second Cruise — congusbongus</p>
+<div class="menu-log">
+<h2>進行ログ</h2>
+<ul class="log" id="logList"></ul>
+</div>
+</div>
+</div>
+<div class="num" id="deckHighCount"></div>
+</div>
+<div class="pile discard-pile" id="discardHighPile">
+<div class="lbl">高い山札の捨札</div>
+<div id="discardHighSlot"><div class="card empty-slot"><span style="font-size:.7rem">―</span></div></div>
+<div class="num" id="discardHighCount">0枚</div>
+</div>
+</div>
+</div>
+<div id="meSlot"></div>
+</div>
+
+<div class="actions" id="actionPanel" style="margin-top:14px"></div>
+
+
+</div>
+
+
+</div>
+</div>
+
+<script>
+"use strict";
+// ---------- cards ----------
+var SUITS = [
+{ s: "♠", name: "スペード", red: false},
+{ s: "♥", name: "ハート", red: true},
+{ s: "♦", name: "ダイヤ", red: true},
+{ s: "♣", name: "クラブ", red: false}
+];
+var nextId = 1;
+function mkCard(suitIdx, rank, power) {
+return { id: nextId++, suit: suitIdx, rank: rank, power: power, joker: false};
+}
+function mkJoker() {
+return { id: nextId++, suit: -1, rank: "JOKER", power: null, joker: true};
+}
+function shuffle(a) {
+for (var i = a.length - 1; i > 0; i--) {
+var j = Math.floor(Math.random() * (i + 1));
+var t = a[i]; a[i] = a[j]; a[j] = t;
+}
+return a;
+}
+function buildDecks() {
+// ver.1.6: 山札は2つ。低い山札＝戦力1〜3（J・Q・2・3）＋ジョーカー2枚＝18枚。
+// 高い山札＝戦力4〜10＋K 3枚＝31枚。合計49枚。Aはどちらの山札にも入れない。
+var low = [], high = [];
+for (var si = 0; si < 4; si++) {
+for (var n = 2; n <= 10; n++) {
+var c = mkCard(si, String(n), n);
+if (n <= 3) low.push(c); else high.push(c);
+}
+low.push(mkCard(si, "J", 1));
+low.push(mkCard(si, "Q", 1));
+if (si!== 3) high.push(mkCard(si, "K", 25)); // Kは3枚のみ（クラブのKは使わない）
+}
+low.push(mkJoker()); low.push(mkJoker());
+return { low: shuffle(low), high: shuffle(high)};
+}
+function isLowCard(c) { // 捨札の振り分け（正本 ver.1.7 4-2）: 戦力1〜3とJ・Qとジョーカーは低い山、戦力4〜10とKは高い山（A・J・Qは戦力1）
+return c.joker || (c.power !== null && c.power <= 3);
+}
+function discardCard(c) {
+(isLowCard(c)? state.discardLow: state.discardHigh).push(c);
+}
+function cardName(c) {
+if (c.joker) return "ジョーカー";
+return SUITS[c.suit].s + c.rank;
+}
+function cardHTML(c, cls) {
+cls = cls || "";
+if (c.joker) {
+return '<div class="card joker ' + cls + '"><span class="st">★</span><span class="rk">JOKER</span></div>';
+}
+var red = SUITS[c.suit].red? " red": "";
+return '<div class="card' + red + " " + cls + '"><span class="rk">' + c.rank + '</span><span class="st">' + SUITS[c.suit].s + "</span></div>";
+}
+function miniHTML(c) {
+if (c.joker) return '<span class="mini jk">JOKER</span>';
+return '<span class="mini' + (SUITS[c.suit].red? " red": "") + '">' + SUITS[c.suit].s + c.rank + "</span>";
+}
+
+// ---------- state ----------
+var NAMES = ["席1（CPU）", "席2（CPU）", "席3（CPU）", "席4（あなた）"];
+var HUMAN = 3;
+var state = null;
+var gameToken = 0;
+var pendingAutoId = 0;
+
+function newGame() {
+gameToken++;
+nextId = 1;
+var players = [];
+for (var i = 0; i < 4; i++) {
+players.push({ hand: [mkCard(i, "A", 1)], place: null}); // 初期の魔物 A
+}
+var decks = buildDecks();
+state = {
+deckLow: decks.low,
+deckHigh: decks.high,
+discardLow: [],
+discardHigh: [],
+players: players,
+turn: 0, // 席1から
+phase: "cpu", // decision|drawn|discardChoice|exchange|cpu|over
+drawn: null,
+combos: [],
+selCombo: 0,
+pendingEnd: false,
+exch: null,
+logs: [],
+over: false,
+fast: true // 序盤4倍速。人間（席4）が初めて自分で操作した時点で false になる（newGame のたびに true へ戻る）
+};
+log("ゲーム開始。山札は2つ（低い山札18枚・高い山札31枚）、各プレイヤーは初期の魔物Aを1枚持ってスタート。");
+log("出番は席1から時計回り。");
+bgmNewGame();
+render();
+scheduleCpu();
+scheduleHumanAutoDraw();
+}
+
+function log(msg) {
+state.logs.unshift(msg);
+if (state.logs.length > 80) state.logs.length = 80;
+}
+function pname(i) { return NAMES[i];}
+
+// ---------- 進行速度（序盤4倍速） ----------
+// 対局開始時は state.fast=true で、ゲーム進行に関わる待ち時間は全て later() 経由で4分の1になる。
+// 人間（席4）が初めて自分で操作した時点で humanActed() が state.fast を false にし、
+// その後に予約される待ち時間から通常速度に戻る。操作とは、人間が自分の入力で行う
+// ゲーム上の行為（タップドロー、引く山の選択、引いたカードの獲得、6枚目で捨てる
+// カードの選択、ジョーカー交換の一連の操作など）を指す。
+// 自動ドロー（scheduleHumanAutoDraw のタイマーによる引き）は本人の操作に数えない。
+// BGM は対象外（再生速度・曲の切り替えには一切触れない）。
+function humanAdvantageNow() {
+// 既存の有利・不利評価（BGMの bgmJudgeMode と同じ定義）を流用する:
+// 相手の誰も25を作れず、自分だけが25を作れる状態を「有利」とする。
+// bgmCanMake25 は下で定義されるが、関数宣言として巻き上げられる範囲で
+// 実行時には利用可能（pace は対局開始後にのみ呼ばれる）。
+if (!state || state.over || !state.players) return false;
+try {
+var oppCan = false;
+for (var i = 0; i < state.players.length; i++) {
+if (i === HUMAN) continue;
+if (bgmCanMake25(state.players[i].hand)) { oppCan = true; break; }
+}
+if (oppCan) return false;
+return bgmCanMake25(state.players[HUMAN].hand);
+} catch (e) { return false; }
+}
+function pace(ms) {
+if (state && state.fast) return Math.round(ms / 4); // 序盤4倍速が最優先（有利2倍速とは競合させない）
+if (state && humanAdvantageNow()) return Math.round(ms / 2); // 有利な時は2倍速、不利・通常時は通常速
+return ms;
+}
+function later(fn, ms) { return setTimeout(fn, pace(ms));}
+function humanActed() {
+if (state && state.fast) state.fast = false;
+}
+
+// ---------- rules helpers ----------
+function eligible(hand) { // ジョーカーは獲得の計算に使えない
+return hand.filter(function (c) { return!c.joker;});
+}
+function findCombos(hand, target, exactThree) {
+var el = eligible(hand), out = [];
+function rec(start, chosen, sum, size) {
+if (size >= 1 && sum === target) {
+if (!exactThree || size === 3) out.push(chosen.slice());
+}
+if (size === 3 || sum >= target) return;
+for (var i = start; i < el.length; i++) {
+chosen.push(el[i]); rec(i + 1, chosen, sum + el[i].power, size + 1); chosen.pop();
+}
+}
+rec(0, [], 0, 0);
+out.sort(function (a, b) { return a.length - b.length;});
+return out;
+}
+function canMake25(hand) { return findCombos(hand, 25, true).length > 0;}
+function deckAvailable(which) { // その山から引ける残り（山札＋その山の捨札）
+return which === "low"? state.deckLow.length + state.discardLow.length
+: state.deckHigh.length + state.discardHigh.length;
+}
+function drawFromDeck(which) {
+// 切り直しは山ごと: その山が無くなれば、その山の捨札だけを戻して切り直す。
+if (which === "low") {
+if (state.deckLow.length === 0) {
+if (state.discardLow.length === 0) return null;
+state.deckLow = shuffle(state.discardLow.slice());
+state.discardLow = [];
+log("低い山札が無くなったので、低い山の捨札だけを戻して切り直した（残り" + state.deckLow.length + "枚）。");
+}
+return state.deckLow.pop();
+}
+if (state.deckHigh.length === 0) {
+if (state.discardHigh.length === 0) return null;
+state.deckHigh = shuffle(state.discardHigh.slice());
+state.discardHigh = [];
+log("高い山札が無くなったので、高い山の捨札だけを戻して切り直した（残り" + state.deckHigh.length + "枚）。");
+}
+return state.deckHigh.pop();
+}
+// 山の選択の条件0: 手元に戦力2が2枚あるか、戦力3が1枚あるか（ジョーカーは数えない）。
+// どちらか一方でも揃えば条件を満たす。現在の手元の実物だけで判定するので、
+// 2や3を手放して条件を満たさなくなれば、再び条件未達に戻る。
+function meetsDeckGate(hand) {
+var count2 = 0, has3 = false;
+for (var i = 0; i < hand.length; i++) {
+var c = hand[i];
+if (c.joker) continue;
+if (c.power === 2) count2++;
+else if (c.power === 3) has3 = true;
+}
+return count2 >= 2 || has3;
+}
+// 引く山の選択判断（CPUと人間の自動ドローで共通の骨格。ver.1.6）:
+// 0. 自分のカード3枚で合計25を作れるなら、Kを狙って高い山札を引く。
+// 1. 「手元に戦力2が2枚ある」か「手元に戦力3が1枚ある」かのどちらも揃っていない間は、
+//    低い山札を引く（可用性チェックと上記0の直後、下記の方針に優先）。どちらかが揃ったら
+//    従来方針に戻り、2や3を手放してどちらも満たさなくなったら再び低い山に戻る
+//    （現在の手元の実物で判定する）。
+// 作れる合計の計算は獲得判定と同じもの（自分のカード1枚、または3枚までの合計）を使う。
+// 2. それ以外で、作れる合計の中に4〜10のものが1つも無ければ（高い山札の魔物を捕まえられない）、低い山札を引く。
+// 3. 作れる合計に4〜10のものがあれば、高い山札を引く。
+// 4. 片方の山が山札・捨札ともに尽きている場合は、残っている方の山を引く。
+function chooseDeck(idx) {
+var lowOk = deckAvailable("low") > 0, highOk = deckAvailable("high") > 0;
+if (!lowOk &&!highOk) return null;
+if (!highOk) return "low";
+if (!lowOk) return "high";
+var hand = state.players[idx].hand;
+if (canMake25(hand)) return "high"; // 0. 25を作れるならK狙いで高い山
+if (!meetsDeckGate(hand)) return "low"; // 1. 2が2枚か3が1枚のどちらも無ければ低い山
+var sums = achievableSums(hand);
+var canHigh = false;
+for (var t = 4; t <= 10; t++) if (sums[t]) { canHigh = true; break;}
+if (!canHigh) return "low"; // 2. 4〜10を1つも作れなければ低い山
+return "high"; // 3. 4〜10を作れるなら高い山
+}
+// ---------- CPUの判断方針 ----------
+// 手元の価値（handValue）:
+// ・3枚で合計25を作れる状態が最上（+1000）。
+// ・「作れる合計で捕まえられる戦力を1枚加えると25に届く」状態（+300）。
+// ・捕まえられる戦力（作れる合計のうち1〜10）の種類1つにつき +100。
+// ・ジョーカー自体は +30。ただし捨て札の判断では、ジョーカーを含む手元は
+//   「次の出番の交換で到達できる最善の手元」の価値でも評価する（bestExchangePlan）。
+// 捨て札・山の選択・交換の判断は、全てこの価値で統一する。
+function handValue(hand) {
+var v = 0;
+if (canMake25(hand)) v += 1000;
+else if (oneCatchFrom25(hand)) v += 300;
+var sums = achievableSums(hand);
+for (var t = 1; t <= 10; t++) if (sums[t]) v += 100;
+if (hand.some(function (c) { return c.joker;})) v += 30;
+return v;
+}
+// 作れる合計（1〜10）のどれか1枚を加えると、その札を含む3枚で25を作れるか。
+// ただし、その戦力のカードが属する山の循環（山札＋その山の捨札）に
+// 実物が残っている場合に限る（全て公開情報。手元に抱え込まれた戦力は引けない）。
+function oneCatchFrom25(hand) {
+var sums = achievableSums(hand);
+var el = eligible(hand);
+for (var t = 1; t <= 10; t++) {
+if (!sums[t]) continue;
+if (!deckCycleHasPower(t <= 3? "low": "high", t)) continue;
+for (var i = 0; i < el.length; i++) {
+for (var j = i + 1; j < el.length; j++) {
+if (el[i].power + el[j].power + t === 25) return true;
+}
+}
+}
+return false;
+}
+// その山の循環（山札＋その山の捨札）に、戦力tのカードが残っているか。
+// 捨札は切り直しで山に戻るので、循環の中にある札だけが今後引ける。
+// 手元の札は公開情報だが、いつ捨てられるか分からないので数に入れない。
+function deckCycleHasPower(which, t) {
+var pile = which === "low"? state.deckLow.concat(state.discardLow): state.deckHigh.concat(state.discardHigh);
+return pile.some(function (c) { return!c.joker && c.power === t;});
+}
+function deckCycleHasJoker(which) {
+var pile = which === "low"? state.deckLow.concat(state.discardLow): state.deckHigh.concat(state.discardHigh);
+return pile.some(function (c) { return c.joker;});
+}
+// 戦力tのカードを1枚獲得すると手元が実際に広がるか（山の選択の判断に使う）。
+// 手元が5枚の時は、獲得後に最善の1枚を捨てた後の手元の価値で比べる
+// （捨てることになる札まで含めた6枚時点の価値では比べない）。
+function catchImproves(hand, t) {
+var probe = hand.concat([{ id: -1, suit: 0, rank: String(t), power: t, joker: false}]);
+var cur = handValue(hand);
+if (probe.length <= 5) return handValue(probe) > cur;
+var best = -Infinity;
+for (var i = 0; i < probe.length; i++) {
+var rest = probe.slice(0, i).concat(probe.slice(i + 1));
+var v = handValue(rest);
+if (v > best) best = v;
+}
+return best > cur;
+}
+// ジョーカー交換の最善案を返す（無ければ null）。
+// 交換で渡るのはジョーカー自身で固定: 自分はジョーカーを失い相手のカード1枚を得て、
+// 相手はそのカードを失いジョーカーを得る。評価は「交換後の実際の手元」で行う。
+// ジョーカーには戦力がないので、渡した札で相手が新たに25を作れるようになる心配はない。
+function bestExchangePlan(idx, hand) {
+var jk = hand.find(function (c) { return c.joker;});
+if (!jk) return null;
+var base = handValue(hand);
+var best = null;
+for (var o = 0; o < 4; o++) {
+if (o === idx || state.players[o].place === 1) continue;
+var oh = state.players[o].hand;
+for (var ti = 0; ti < oh.length; ti++) {
+var take = oh[ti];
+if (take.joker) continue;
+var nh = hand.filter(function (c) { return c.id!== jk.id;});
+nh.push(take);
+var gain = handValue(nh) - base;
+if (!best || gain > best.gain) best = { gain: gain, opp: o, takeId: take.id, jokerId: jk.id};
+}
+}
+return best;
+}
+// CPUの捨て札: 捨てた後の手元の価値が最も高い1枚を捨てる。
+// 捨てる候補にはジョーカーも含まれる（正本3-3）。ジョーカーを捨てる案は、
+// ジョーカーの分（+30と交換の可能性）を失った残り手元の価値でそのまま評価される。
+// ジョーカーを含む残り手元は、交換で到達できる最善の手元の価値でも評価する
+// （ジョーカーを残す価値は、交換で得られる利益そのものだから）。
+// 同点なら戦力の高い方（重複した高位カード）を優先して捨てる。ジョーカーの戦力は null なので同点判定では 0 として扱う。
+function cpuDiscardIdx(hand, idx) {
+var bi = 0;
+var bv = -Infinity, bp = -Infinity;
+hand.forEach(function (c, i) {
+var rest = hand.slice(0, i).concat(hand.slice(i + 1));
+var v = handValue(rest);
+if (rest.some(function (x) { return x.joker;})) {
+var plan = bestExchangePlan(idx, rest);
+if (plan) {
+var nh = rest.filter(function (x) { return x.id!== plan.jokerId;});
+var takeCard = state.players[plan.opp].hand.find(function (x) { return x.id === plan.takeId;});
+if (takeCard) { nh.push(takeCard); v = Math.max(v, handValue(nh)); }
+}
+}
+var p = c.power;
+if (v > bv || (v === bv && p > bp)) { bv = v; bp = p; bi = i;}
+});
+return bi;
+}
+// CPU専用の山の選択（人間の自動ドローが使う chooseDeck とは別に、CPUはこちらを使う）:
+// 0. 25を作れるならK狙いで高い山。
+// 1. 「手元に戦力2が2枚ある」か「手元に戦力3が1枚ある」かのどちらも揃っていない間は、
+//    低い山札を引く（可用性チェックと上記0の直後、下記の方針に優先）。どちらかが揃ったら
+//    従来方針に戻り、2や3を手放してどちらも満たさなくなったら再び低い山に戻る
+//    （現在の手元の実物で判定する）。
+// 2. 高い山で「捕まえると手元が広がる」戦力があるなら高い山。
+// 3. 低い山で広がる戦力があるなら低い山。
+// 4. どちらでも広がらない行き詰まりでは、ジョーカーのある低い山で脱出手段を探す。
+//    ジョーカーを持っている場合は交換（cpuTryExchange）が脱出を担当するので高い山。
+function cpuChooseDeck(idx) {
+var lowOk = deckAvailable("low") > 0, highOk = deckAvailable("high") > 0;
+if (!lowOk &&!highOk) return null;
+if (!highOk) return "low";
+if (!lowOk) return "high";
+var hand = state.players[idx].hand;
+if (canMake25(hand)) return "high"; // 0. 25を作れるならK狙いで高い山
+if (!meetsDeckGate(hand)) return "low"; // 1. 2が2枚か3が1枚のどちらも無ければ低い山
+var sums = achievableSums(hand);
+var t, usefulHigh = false, usefulLow = false;
+for (t = 4; t <= 10; t++) if (sums[t] && deckCycleHasPower("high", t) && catchImproves(hand, t)) { usefulHigh = true; break;}
+for (t = 1; t <= 3; t++) if (sums[t] && deckCycleHasPower("low", t) && catchImproves(hand, t)) { usefulLow = true; break;}
+if (usefulHigh) return "high";
+if (usefulLow) return "low";
+if (!hand.some(function (c) { return c.joker;}) && deckCycleHasJoker("low")) return "low";
+return "high";
+}
+
+// ---------- turn flow ----------
+function endTurn() {
+if (state.over) { render(); return;}
+state.drawn = null; state.combos = []; state.exch = null;
+// 次のプレイヤー（1位は飛ばす）
+var guard = 0;
+do {
+state.turn = (state.turn + 1) % 4;
+guard++;
+} while (state.players[state.turn].place === 1 && guard < 8);
+state.phase = state.turn === HUMAN? "decision": "cpu";
+bgmJudgeMode();
+render();
+scheduleCpu();
+scheduleHumanAutoDraw();
+}
+function scheduleCpu() {
+if (state.over || state.turn === HUMAN) return;
+var tok = gameToken;
+later(function () { if (tok === gameToken &&!state.over && state.turn!== HUMAN) cpuTurn();}, 1100);
+}
+function cancelPendingAuto() { pendingAutoId++;}
+// 交換相手に選べる相手（自分以外で、1位確定の相手を除く）の中に、
+// ジョーカーでなく戦力2〜10のカード（数字札2〜10）を1枚でも持っている者がいるか。
+// ジョーカーで自動ドローを止めるのは、この条件も同時に満たす時だけにする。
+function anyOpponentHasExchangeableCard() {
+if (!state) return false;
+return state.players.some(function (pl, i) {
+if (i === HUMAN || pl.place === 1) return false;
+return pl.hand.some(function (c) { return!c.joker && c.power >= 2 && c.power <= 10;});
+});
+}
+// 人間の出番の自動ドロー。decision に入ったらタイマーで humanDraw() を実行する。
+// ただし「ジョーカーを持っている」かつ「交換相手に選べる相手が戦力2〜10のカードを
+// 持っている」出番は例外で、自動では引かず decision で止まり、
+// 引く／交換を選べる。どちらか一方でも欠ければ通常どおり自動で引く。
+// タップ（またはボタン）で先に引いた場合は、
+// pendingAutoId が進むためタイマー側は二重ドローしない。
+function scheduleHumanAutoDraw() {
+if (!state || state.over) return;
+if (state.turn!== HUMAN || state.phase!== "decision") return;
+if (state.players[HUMAN].hand.some(function (c) { return c.joker;}) && anyOpponentHasExchangeableCard()) return;
+var id = ++pendingAutoId;
+var tok = gameToken;
+later(function () {
+if (id!== pendingAutoId) return;
+if (tok!== gameToken) return;
+if (!state || state.over) return;
+if (state.turn!== HUMAN || state.phase!== "decision") return;
+if (state.players[HUMAN].hand.some(function (c) { return c.joker;}) && anyOpponentHasExchangeableCard()) return;
+humanDraw(undefined, true); // 自動ドローは本人の操作に数えない（4倍速は終わらない）
+}, 1000);
+}
+function awardK(idx) {
+if (!state.players[0].place &&!state.players.some(function (p) { return p.place === 1;})) {
+state.players[idx].place = 1;
+log("★ " + pname(idx) + " がKを獲得して！ 2位が決まるまで " + pname(idx) + " の出番は飛ばす。");
+return false;
+}
+state.players[idx].place = 2;
+log("★ " + pname(idx) + " がKを獲得して！ ゲームセット。");
+state.over = true; state.phase = "over";
+bgmSetMode("ending");
+return true;
+}
+// 獲得して手元へ。6枚なら捨て選択へ（human）／自動で捨てる（cpu）。戻り値: 手続きが終わったら endTurn すべきか
+function gainCard(idx, card) {
+var p = state.players[idx];
+p.hand.push(card);
+if (p.hand.length <= 5) return true;
+if (idx === HUMAN) {
+state.phase = "discardChoice"; state.pendingEnd = true;
+log("手元が6枚になった。捨てるカードを1枚選んでください。");
+return false;
+}
+var di = cpuDiscardIdx(p.hand, idx);
+var d = p.hand.splice(di, 1)[0];
+discardCard(d);
+log(pname(idx) + " は手元が6枚になったので " + cardName(d) + " を捨てた。");
+return true;
+}
+
+// ---------- human actions ----------
+function humanDraw(which, fromAuto) {
+if (state.phase!== "decision") return;
+if (!fromAuto) humanActed(); // 自分で操作して引いた時点で4倍速を終了する（自動ドローは数えない）
+cancelPendingAuto();
+if (which!== "low" && which!== "high") which = chooseDeck(HUMAN); // 自動・引いたカードのタップは判断骨格で選ぶ
+if (!which) { log("引けるカードがない。"); endTurn(); return;}
+if (deckAvailable(which) === 0) {
+// 選んだ山が山札・捨札ともに尽きていて引けない場合は、残っている方の山から引く
+var other = which === "low"? "high": "low";
+log((which === "low"? "低い": "高い") + "山札はもう引けないので、" + (other === "low"? "低い": "高い") + "山札から引く。");
+which = other;
+}
+var card = drawFromDeck(which);
+if (!card) { log("引けるカードがない。"); endTurn(); return;}
+log("あなたは" + (which === "low"? "低い": "高い") + "山札から1枚引いた。");
+state.drawn = card;
+state.phase = "busy"; // 引いたカードを表示している間は他の操作を受け付けない
+render();
+var tok = gameToken;
+later(function () { if (tok === gameToken &&!state.over) resolveDrawn(HUMAN, card, true);}, 650);
+}
+function resolveDrawn(idx, card, isHuman) {
+if (isHuman) state.phase = "busy"; // 対話が必要な分岐では後で phase を上書きする
+var p = state.players[idx];
+if (card.joker) {
+log(pname(idx) + " はジョーカーを引いた。そのまま手元に加えて出番は終わる。");
+state.drawn = null;
+var done = gainCard(idx, card);
+render();
+if (done) later(endTurn, isHuman? 500: 900);
+return;
+}
+if (card.rank === "K") {
+var kc = findCombos(p.hand, 25, true);
+log(pname(idx) + " はK（戦力25）を引いた。" + (kc.length? "3枚で25を作れる！": "25を作れず、Kは捨札になった。"));
+if (!kc.length) { discardCard(card); state.drawn = null; render(); later(endTurn, isHuman? 500: 900); return;}
+if (isHuman && p.hand.length < 5) {
+// 手元が上限に達していない間は自動で獲得する（Kは手元に加わらない）
+log("あなたは " + kc[0].map(cardName).join("＋") + " で25を作り、Kを自動で獲得した！ Kはそのまま消費される。");
+state.drawn = null;
+var overK = awardK(idx);
+render();
+if (!overK) later(endTurn, 600);
+return;
+}
+if (isHuman) { state.combos = kc; state.selCombo = 0; state.phase = "drawnK"; render(); return;}
+state.drawn = null;
+var over = awardK(idx);
+render();
+if (!over) later(endTurn, 900);
+return;
+}
+if (card.rank === "A") {
+// Aの特例（ver.1.6）: 山札から引いたAは、戦力を一致させなくても無条件に獲得できる。
+// Aが山札に現れるのは、初期のAが捨てられ、低い山の切り直しで戻った場合のみ。
+log(pname(idx) + " は " + cardName(card) + "（A）を引いた。Aは戦力を合わせなくても獲得できる。");
+state.drawn = null;
+var doneAce = gainCard(idx, card);
+render();
+if (doneAce) later(endTurn, isHuman? 500: 900);
+return;
+}
+// 魔物
+var combos = findCombos(p.hand, card.power, false);
+if (!combos.length) {
+log(pname(idx) + " は " + cardName(card) + "（戦力" + card.power + "）を引いたが、戦力を合わせられず捨札になった。");
+discardCard(card); state.drawn = null; render(); later(endTurn, isHuman? 500: 900); return;
+}
+if (isHuman) {
+if (p.hand.length < 5) {
+// 手元が上限に達していない間は、組み合わせを選ばせず自動で獲得する
+log("あなたは " + cardName(card) + "（戦力" + card.power + "）を " + combos[0].map(cardName).join("＋") + " の戦力で自動で獲得した！");
+state.drawn = null;
+var doneA = gainCard(idx, card);
+render();
+if (doneA) later(endTurn, 500);
+return;
+}
+state.combos = combos; state.selCombo = 0; state.phase = "drawnMonster"; render(); return;
+}
+log(pname(idx) + " は " + cardName(card) + "（戦力" + card.power + "）を引いて、" +
+combos[0].map(cardName).join("＋") + " の戦力と一致。獲得した！");
+state.drawn = null;
+var done2 = gainCard(idx, card);
+render();
+if (done2) later(endTurn, 900);
+}
+function humanAcquire() {
+var card = state.drawn, combo = state.combos[state.selCombo];
+if (!card ||!combo) return;
+humanActed();
+if (card.rank === "K") {
+log("あなたは " + combo.map(cardName).join("＋") + " で25を作り、Kを獲得した！ Kはそのまま消費される。");
+state.drawn = null;
+state.phase = "busy"; // renderActions が drawnK 分岐で null を参照しないよう、他の分岐と同じ busy に倒す
+var over = awardK(HUMAN);
+render();
+if (!over) later(endTurn, 600);
+return;
+}
+log("あなたは " + cardName(card) + "（戦力" + card.power + "）を " + combo.map(cardName).join("＋") + " の戦力で獲得した！");
+state.drawn = null;
+var done = gainCard(HUMAN, card);
+render();
+if (done) later(endTurn, 500);
+}
+function humanPass() {
+var card = state.drawn;
+if (!card) return;
+humanActed();
+log("あなたは " + cardName(card) + " を獲得せず、捨札にした。");
+discardCard(card); state.drawn = null;
+endTurn();
+}
+function humanDiscardPick(cardId) {
+var p = state.players[HUMAN];
+var i = p.hand.findIndex(function (c) { return c.id === cardId;});
+if (i < 0) return;
+// 捨てるカードにジョーカーも含まれる（正本3-3）。捨てたジョーカーは discardCard が低い山の捨札へ置く（正本4-2）。
+humanActed();
+var d = p.hand.splice(i, 1)[0];
+discardCard(d);
+log("あなたは " + cardName(d) + " を捨てた。");
+state.phase = "busy";
+render();
+later(endTurn, 400);
+}
+// ---------- exchange (human) ----------
+// 交換で渡すのは自分のジョーカーで固定。交換相手を選ぶ段階はない。
+// 上部（相手の手元）のカードをタッチしたら、確認ボタンは挟まずそのまま交換する。
+// 自分のジョーカーをタップして交換モードに入った後はもちろん、
+// decision の段階で相手の手元を直接タップした場合も、そのタップで即交換する。
+// 画面下の操作（獲得の組み合わせ選択など）は従来どおり確認を伴う慎重な操作のまま。
+// 自分が渡すカードを選ぶ段階もない。
+function startExchange() {
+humanActed(); // ジョーカー交換の一連の操作は本人の操作に数える
+cancelPendingAuto();
+var jk = state.players[HUMAN].hand.find(function (c) { return c.joker;});
+state.phase = "exchange";
+state.exch = { step: 0, jokerId: jk? jk.id: null, opp: null, takeId: null};
+render();
+}
+function cancelExchange() { state.exch = null; state.phase = "decision"; render(); scheduleHumanAutoDraw();}
+// 上部タッチによる即時交換: 相手のカードをタップした時点で交換を実行し、出番を終える。
+function immediateExchange(cardId, ownerSeat) {
+// タップされたカードの持ち主を交換相手とする（相手を選ぶ段階は挟まない）。
+// 持ち主が渡されていない場合は、手元を走査して持ち主を特定する。
+var opp = ownerSeat;
+if (typeof opp !== "number" || !state.players[opp] || !state.players[opp].hand.some(function (c) { return c.id === cardId;})) {
+opp = -1;
+for (var s = 0; s < 4; s++) {
+if (s !== HUMAN && state.players[s].hand.some(function (c) { return c.id === cardId;})) { opp = s; break;}
+}
+}
+if (opp < 0 || opp === HUMAN || state.players[opp].place === 1) return;
+var jk = state.players[HUMAN].hand.find(function (c) { return c.joker;});
+if (!jk) return;
+var take = state.players[opp].hand.find(function (c) { return c.id === cardId;});
+if (!take || take.joker) return;
+humanActed();
+cancelPendingAuto();
+var jokerId = (state.exch && state.exch.jokerId) ? state.exch.jokerId : jk.id;
+state.exch = null;
+if (!doExchange(HUMAN, jokerId, opp, cardId, true)) { render(); return;}
+state.phase = "busy";
+render();
+later(endTurn, 500);
+}
+function exchPickTake(cardId, ownerSeat) {
+if (!state.exch) return;
+immediateExchange(cardId, ownerSeat);
+}
+function exchBack() {
+render();
+}
+// ジョーカー交換の実行: 自分のジョーカーが相手の手元へ移り、相手のカード1枚が自分の手元へ来る。
+// ジョーカーは消費されず、捨札にもならない（2枚とも対戦を通してゲームの中に残り続ける）。
+function doExchange(idx, jokerId, oppIdx, takeId, isHuman) {
+var me = state.players[idx], op = state.players[oppIdx];
+var ji = me.hand.findIndex(function (c) { return c.id === jokerId;});
+var ti = op.hand.findIndex(function (c) { return c.id === takeId;});
+if (ji < 0 || ti < 0) return false;
+var jk = me.hand[ji], take = op.hand[ti];
+me.hand[ji] = take; op.hand[ti] = jk;
+log(pname(idx) + " はカードを引く代わりにジョーカーを出し、" + pname(oppIdx) + " の " + cardName(take) + " と交換した。ジョーカーは " + pname(oppIdx) + " の手元へ移った。");
+return true;
+}
+function humanExchangeConfirm() {
+var ex = state.exch; if (!ex || ex.step!== 1) return;
+humanActed();
+doExchange(HUMAN, ex.jokerId, ex.opp, ex.takeId, true);
+state.exch = null;
+state.phase = "busy";
+render();
+later(endTurn, 500);
+}
+
+// ---------- CPU ----------
+function achievableSums(hand) {
+var el = eligible(hand), set = {};
+function rec(start, sum, size) {
+if (size >= 1) set[sum] = true;
+if (size === 3) return;
+for (var i = start; i < el.length; i++) rec(i + 1, sum + el[i].power, size + 1);
+}
+rec(0, 0, 0);
+return set;
+}
+// 「3を奪う交換」の最善案を返す（無ければ null）。
+// 相手（自分以外・1位確定でない）の手札にある戦力3のカードを取る交換だけを候補にし、
+// 交換後の自分の手元を handValue で評価して最も良いものを選ぶ。
+// 交換で渡るのはジョーカー自身（相手は3を失いジョーカーを得る）なので、
+// 渡した札で相手が新たに25を作れるようになる心配はない。
+function steal3Plan(idx, hand) {
+var jk = hand.find(function (c) { return c.joker;});
+if (!jk) return null;
+var best = null, bestVal = -Infinity;
+for (var o = 0; o < 4; o++) {
+if (o === idx || state.players[o].place === 1) continue;
+var oh = state.players[o].hand;
+for (var ti = 0; ti < oh.length; ti++) {
+var take = oh[ti];
+if (take.joker || take.power!== 3) continue;
+var nh = hand.filter(function (c) { return c.id!== jk.id;});
+nh.push(take);
+var v = handValue(nh);
+if (v > bestVal) { bestVal = v; best = { opp: o, takeId: take.id, jokerId: jk.id};}
+}
+}
+return best;
+}
+// 交換の「対の増分」: 交換後の実際の両手元で評価した、
+// （自分の手元の価値の増分）＋（相手の手元の価値の増分）。
+// 相手の増分には、相手がジョーカーを得る分も含まれる前提で評価する。
+// ジョーカーが消費されず残り続ける仕様では、自分の増分だけを見て交換すると、
+// 奪ったカードを相手が奪い返したり、複数人でカードが巡回したりして対局が進まなくなる。
+// 対の増分が正の交換だけなら、全員の手元の価値の合計は交換のたびに増え続け、
+// 合計には上限があるため、交換の巡回は起きず、奪い返しも起きない
+// （評価は全て公開情報のみ。handValue 自体は変えない）。
+function exchangePairGain(idx, hand, oppIdx, takeId) {
+var jk = hand.find(function (c) { return c.joker;});
+if (!jk) return -Infinity;
+var oppHand = state.players[oppIdx].hand;
+var take = oppHand.find(function (c) { return c.id === takeId;});
+if (!take) return -Infinity;
+var myAfter = hand.filter(function (c) { return c.id!== jk.id;});
+myAfter.push(take);
+var oppAfter = oppHand.filter(function (c) { return c.id!== take.id;});
+oppAfter.push(jk);
+return (handValue(myAfter) - handValue(hand)) + (handValue(oppAfter) - handValue(oppHand));
+}
+// 歯止め(a): 渡した札で相手が新たに25を作れるようになる交換はしない。
+// 交換で渡るのはジョーカー（戦力なし）なので通常は起こり得ないが、交換後の相手の手元で
+// 明示的に確認する（相手が元々25を作れる場合は「新たに」ではないので対象外）。
+function exchangeEnablesOpponent25(idx, oppIdx, takeId) {
+var oppHand = state.players[oppIdx].hand;
+if (canMake25(oppHand)) return false;
+var jk = state.players[idx].hand.find(function (c) { return c.joker;});
+if (!jk) return false;
+var oppAfter = oppHand.filter(function (c) { return c.id!== takeId;});
+oppAfter.push(jk);
+return canMake25(oppAfter);
+}
+// 交換候補の全列挙（公開情報のみで評価する）。
+// 従来の通常交換は「自分の増分が最大の候補1つ」だけを、しかも増分100以上という
+// 粗い段差でのみ判定していたため、(1) その候補が対の増分で弾かれると、対の増分が
+// 正になる別の候補があっても交換しない、(2) 作れる合計が1種類だけ広がる交換
+// （増分は 100−30＝70 止まり）には決して踏み切らない、という取りこぼしがあった。
+// ここでは全候補を列挙し、歯止めを満たすものだけを残す:
+//   (a) 渡した札で相手が新たに25を作れるようになる交換は除外する。
+//   (b) 交換後の実際の両手元で評価した対の増分（自分の増分＋相手の増分。
+//       相手がジョーカーを得る分を含む）が正の交換だけを残す。
+//   さらに自分の増分も正であること（自分が損をする交換は、3を奪う交換の側でのみ扱う）。
+// 並びは対の増分が大きい順、同点なら自分の増分が大きい順、さらに戦力3を優先する。
+function allExchangeCandidates(idx) {
+var p = state.players[idx];
+var jk = p.hand.find(function (c) { return c.joker;});
+if (!jk) return [];
+var base = handValue(p.hand);
+var out = [];
+for (var o = 0; o < 4; o++) {
+if (o === idx || state.players[o].place === 1) continue;
+var oh = state.players[o].hand;
+for (var ti = 0; ti < oh.length; ti++) {
+var take = oh[ti];
+if (take.joker) continue;
+if (exchangeEnablesOpponent25(idx, o, take.id)) continue; // 歯止め(a)
+var myAfter = p.hand.filter(function (c) { return c.id!== jk.id;});
+myAfter.push(take);
+var myGain = handValue(myAfter) - base;
+if (myGain <= 0) continue;
+var pairGain = exchangePairGain(idx, p.hand, o, take.id);
+if (pairGain <= 0) continue; // 歯止め(b)
+out.push({ opp: o, takeId: take.id, jokerId: jk.id, gain: myGain, pairGain: pairGain, takePower: take.power});
+}
+}
+out.sort(function (a, b) {
+if (b.pairGain!== a.pairGain) return b.pairGain - a.pairGain;
+if (b.gain!== a.gain) return b.gain - a.gain;
+return (b.takePower === 3? 1: 0) - (a.takePower === 3? 1: 0);
+});
+return out;
+}
+// CPUの交換判断: 3を奪う交換を通常の交換判断より先に検討する（従来どおり）。
+// どちらの交換も、歯止め(a)(b)を満たす時だけ行う。通常の交換は全候補の中から
+// 対の増分が最大のものを選ぶ（従来は自分の増分最大の候補1つだけを判定し、
+// 増分100未満の候補は一律に切り捨てていた）。
+function decideExchange(idx) {
+var p = state.players[idx];
+if (!p.hand.some(function (c) { return c.joker;})) return null;
+if (canMake25(p.hand)) return null; // 詰まっていない
+var steal = steal3Plan(idx, p.hand); // 相手が3を持っているなら、通常の交換判断より先に3を奪う
+if (steal && !exchangeEnablesOpponent25(idx, steal.opp, steal.takeId) && exchangePairGain(idx, p.hand, steal.opp, steal.takeId) > 0) return steal;
+var cands = allExchangeCandidates(idx);
+return cands.length? cands[0]: null;
+}
+function cpuTryExchange(idx) {
+var d = decideExchange(idx);
+if (!d) return false;
+return doExchange(idx, d.jokerId, d.opp, d.takeId, false);
+}
+function cpuTurn() {
+if (state.over) return;
+var idx = state.turn;
+if (state.players[idx].place === 1) { endTurn(); return;}
+if (cpuTryExchange(idx)) { render(); later(endTurn, 1000); return;}
+var whichDeck = cpuChooseDeck(idx);
+if (!whichDeck) { endTurn(); return;}
+var card = drawFromDeck(whichDeck);
+if (!card) { endTurn(); return;}
+log(pname(idx) + " は" + (whichDeck === "low"? "低い": "高い") + "山札から1枚引いた。");
+state.drawn = card;
+render();
+var tok = gameToken;
+later(function () { if (tok === gameToken &&!state.over) resolveDrawn(idx, card, false);}, 650);
+}
+
+// ---------- render ----------
+function $(id) { return document.getElementById(id);}
+function handHTML(i, opts) {
+opts = opts || {};
+var p = state.players[i];
+return p.hand.map(function (c) {
+var cls = "";
+if (opts.pickable && opts.pickable(c)) cls += " pickable";
+if (opts.pickedId === c.id) cls += " picked";
+if (opts.pickable && opts.pickable(c)) {
+return '<button type="button" class="card-btn" data-pick="' + c.id + '" data-owner="' + i + '" aria-label="' + cardName(c) + 'を選ぶ">' + cardHTML(c, cls.trim()) + "</button>";
+}
+return '<span style="display:inline-block">' + cardHTML(c, cls.trim()) + "</span>";
+}).join("");
+}
+function playerPanel(i, isMe) {
+var p = state.players[i];
+var active = state.turn === i &&!state.over;
+var opts = {};
+if (isMe) {
+if (state.phase === "discardChoice") opts.pickable = function (c) { return true;}; // 捨てる候補にはジョーカーも含まれる（正本3-3）
+else if (state.phase === "decision" && state.turn === HUMAN && !state.over
+&& p.hand.some(function (c) { return c.joker;}) && anyOpponentHasExchangeableCard())
+opts.pickable = function (c) { return c.joker;}; // 自分の出番では手元のジョーカーをタップして交換を始められる（交換できる相手がいる時だけ）
+} else if (p.place !== 1 && ((state.phase === "exchange" && state.exch && state.exch.step === 0) ||
+(state.phase === "decision" && state.turn === HUMAN && !state.over &&
+state.players[HUMAN].hand.some(function (c) { return c.joker;}) && anyOpponentHasExchangeableCard()))) {
+// 上部の相手の手元は直接タップ可能。decision でも交換モードでも、
+// タップした時点で確認なしにそのまま交換する（相手を選ぶ段階はない）。
+// 1位確定の相手は交換相手に選べないので対象外。ジョーカー同士の交換は対象外。
+opts.pickable = function (c) { return !c.joker;};
+}
+var place = p.place? '<span class="place-badge">' + p.place + "位</span>": "";
+var turnMark = active? '<span class="p-tag" style="background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:800">出番</span>': "";
+return '<section class="player' + (isMe? " me": "") + (active? " active": "") + (p.place === 1? " finished": "") + '">' +
+'<div class="p-head"><span class="p-name">' + pname(i) + "</span>" +
+(isMe? '<span class="p-tag you">YOU</span>': '<span class="p-tag">CPU</span>') + place + turnMark +
+'<span class="p-count">手元 ' + p.hand.length + " / 5枚</span></div>" +
+'<div class="hand">' + handHTML(i, opts) + "</div></section>";
+}
+function comboLabel(combo, target) {
+var sum = combo.reduce(function (a, c) { return a + c.power;}, 0);
+return combo.map(cardName).join(" ＋ ") + " ＝ 戦力" + sum;
+}
+function renderActions() {
+var el = $("actionPanel");
+var p = state.players[HUMAN];
+if (state.over) {
+var first = state.players.findIndex(function (x) { return x.place === 1;});
+var second = state.players.findIndex(function (x) { return x.place === 2;});
+el.innerHTML = "<h2>ゲームセット</h2><p>1位は " + pname(first) + "、2位は " + pname(second) + " です。おつかれさまでした。</p>" +
+'<div class="btn-row"><button type="button" class="primary" id="againBtn">もう一局</button></div>';
+$("againBtn").addEventListener("click", newGame);
+return;
+}
+if (state.turn!== HUMAN) {
+el.innerHTML = "<h2>" + pname(state.turn) + " の出番</h2><p class='hint'>CPUが考えています…</p>";
+return;
+}
+if (state.phase === "decision") {
+var hasJoker = p.hand.some(function (c) { return c.joker;});
+// ジョーカーの選択肢を出すのは、交換相手に選べる相手が戦力2〜10のカードを
+// 持っている時だけ。それ以外はジョーカーを持っていない時と同じ通常表示にする。
+var jokerStops = hasJoker && anyOpponentHasExchangeableCard();
+var canExchange = jokerStops;
+el.innerHTML = "<h2>あなたの出番です</h2>" +
+(jokerStops? "<p>低い山札か高い山札から1枚引くか、手持ちのジョーカーで交換できます。山札の枠をタップして引くこともできます。交換は、画面上部の相手の手元のカードをタップした時点で、そのまま交換します（確認ボタンは不要です）。手元のジョーカーをタップしてから相手のカードを選ぶこともできます。</p>"
+: "<p>まもなく自動で山札から1枚引きます（引く山は自動で選びます）。低い山札・高い山札の枠か「引いたカード」のボックスを押すと、待たずに引けます。</p>") +
+'<div class="btn-row">' +
+'<button type="button" class="primary" id="drawLowBtn">低い山札から引く</button>' +
+'<button type="button" class="primary" id="drawHighBtn">高い山札から引く</button>' +
+(canExchange? '<button type="button" class="gold" id="exBtn">ジョーカーで交換する</button>': "") +
+"</div>" +
+(hasJoker? (jokerStops? "": '<p class="hint">交換できる相手がいないため、この出番は通常どおり引きます。</p>') : '<p class="hint">ジョーカーは持っていません。</p>');
+$("drawLowBtn").addEventListener("click", function () { humanDraw("low");});
+$("drawHighBtn").addEventListener("click", function () { humanDraw("high");});
+if (canExchange) $("exBtn").addEventListener("click", startExchange);
+return;
+}
+if (state.phase === "drawnMonster" || state.phase === "drawnK") {
+var card = state.drawn, isK = state.phase === "drawnK";
+var combos = state.combos.map(function (cb, i) {
+return '<button type="button" class="combo' + (i === state.selCombo? " sel": "") + '" data-combo="' + i + '">' +
+"<span>" + comboLabel(cb, card.power) + '</span><span class="mini-cards">' + cb.map(miniHTML).join("") + "</span></button>";
+}).join("");
+el.innerHTML = "<h2>" + (isK? "ボス（K）を引いた！": cardName(card) + "（戦力" + card.power + "）を引いた") + "</h2>" +
+"<p>" + (isK? "3枚で合計25を作れます。使う組み合わせを選んで獲得してください。獲得したKはそのまま消費されます。不要な時は、引いたカードの横の「不要」カードを選んでください。"
+: "戦力の合う組み合わせがあります。使う組み合わせを選んで獲得できます（使ったカードは手元に残ります）。不要な時は、引いたカードの横の「不要」カードを選んでください。") + "</p>" +
+'<div class="combo-list">' + combos + "</div>" +
+'<div class="btn-row"><button type="button" class="primary" id="acqBtn">獲得する</button>' +
+'<button type="button" id="passBtn">獲得しない（捨札にする）</button></div>' +
+(p.hand.length >= 5 &&!isK? '<p class="hint">獲得すると手元が6枚になるため、その後1枚捨てます。</p>': "");
+$("acqBtn").addEventListener("click", humanAcquire);
+$("passBtn").addEventListener("click", humanPass);
+el.querySelectorAll("[data-combo]").forEach(function (b) {
+b.addEventListener("click", function () { humanActed(); state.selCombo = Number(b.getAttribute("data-combo")); render();});
+});
+return;
+}
+if (state.phase === "discardChoice") {
+el.innerHTML = "<h2>手元が6枚になりました</h2><p>捨てるカードを1枚、あなたの手元からクリックして選んでください（獲得したばかりのカードでも、ジョーカーでも構いません）。</p>";
+return;
+}
+if (state.phase === "exchange") {
+el.innerHTML = "<h2>ジョーカーで交換</h2>" +
+"<p>全ての対戦相手の手元が選択できます。受け取りたいカードを、相手の手元（画面上部）から直接タップしてください。タップした時点で確認なしにそのまま交換し、出番は終わります。あなたのジョーカーが、そのカードの持ち主の手元へ移ります。</p>" +
+'<div class="btn-row"><button type="button" class="ghost" id="exCancel">キャンセル</button></div>';
+$("exCancel").addEventListener("click", cancelExchange);
+return;
+}
+el.innerHTML = "<h2>あなたの出番</h2><p class='hint'>進行中…</p>";
+}
+function render() {
+if (!state) return;
+$("deckLowCount").textContent = "残り " + state.deckLow.length + "枚";
+$("deckHighCount").textContent = "残り " + state.deckHigh.length + "枚";
+// 捨札は山ごとに分かれた2つの置き場に表示する（正本 ver.1.7 4-2）。一番上のカードと枚数を出す。
+var dlTop = state.discardLow.length? state.discardLow[state.discardLow.length - 1]: null;
+$("discardLowSlot").innerHTML = dlTop? cardHTML(dlTop): '<div class="card empty-slot"><span style="font-size:.7rem">―</span></div>';
+$("discardLowCount").textContent = state.discardLow.length + "枚";
+var dhTop = state.discardHigh.length? state.discardHigh[state.discardHigh.length - 1]: null;
+$("discardHighSlot").innerHTML = dhTop? cardHTML(dhTop): '<div class="card empty-slot"><span style="font-size:.7rem">―</span></div>';
+$("discardHighCount").textContent = state.discardHigh.length + "枚";
+// 自分の出番（decision）では、両方の山札をタップして引く山を選べる
+var canTapDeck = !state.over && state.turn === HUMAN && state.phase === "decision";
+[["deckLowPile", "低い山札：タップして低い山札から1枚引く"], ["deckHighPile", "高い山札：タップして高い山札から1枚引く"]].forEach(function (pair) {
+var pileEl = $(pair[0]);
+if (!pileEl) return;
+pileEl.classList.toggle("tappable", canTapDeck);
+if (canTapDeck) {
+pileEl.setAttribute("role", "button");
+pileEl.setAttribute("tabindex", "0");
+pileEl.setAttribute("aria-label", pair[1]);
+pileEl.title = pair[1];
+} else {
+pileEl.removeAttribute("role");
+pileEl.removeAttribute("tabindex");
+pileEl.removeAttribute("aria-label");
+pileEl.removeAttribute("title");
+}
+});
+var showFuyou = !!state.drawn && !state.over && state.turn === HUMAN && (state.phase === "drawnMonster" || state.phase === "drawnK");
+if (state.drawn && showFuyou) {
+$("drawnSlot").innerHTML = '<div class="drawn-cards">' + cardHTML(state.drawn) +
+'<button type="button" class="fuyou-btn" data-fuyou="1" aria-label="不要：このカードを獲得しない" title="不要（獲得しない）"><div class="card fuyou"><span class="rk">不</span><span class="rk">要</span></div></button>' +
+"</div>";
+var fuyouBtn = $("drawnSlot").querySelector("[data-fuyou]");
+if (fuyouBtn) fuyouBtn.addEventListener("click", function (e) { e.stopPropagation(); humanPass(); });
+} else {
+$("drawnSlot").innerHTML = state.drawn? cardHTML(state.drawn): '<div class="card empty-slot"><span style="font-size:.7rem">―</span></div>';
+}
+var drawnPileEl = $("drawnPile");
+if (drawnPileEl) {
+var canTapDraw = !state.over && state.turn === HUMAN && state.phase === "decision";
+// 獲得できる場面（drawnMonster / drawnK）では、ボックス全体が獲得のタップ領域になる。
+// 獲得可否の判定と使う組み合わせ（state.selCombo）は従来どおりで一切変えない。
+var canTapAcquire = !state.over && state.turn === HUMAN && (state.phase === "drawnMonster" || state.phase === "drawnK");
+var drawnTappable = canTapDraw || canTapAcquire;
+drawnPileEl.classList.toggle("tappable", drawnTappable);
+if (drawnTappable) {
+var drawnLabel = canTapAcquire? "引いたカード：タップして獲得する": "引いたカード：タップして山札から1枚引く";
+drawnPileEl.setAttribute("role", "button");
+drawnPileEl.setAttribute("tabindex", "0");
+drawnPileEl.setAttribute("aria-label", drawnLabel);
+drawnPileEl.title = drawnLabel;
+} else {
+drawnPileEl.removeAttribute("role");
+drawnPileEl.removeAttribute("tabindex");
+drawnPileEl.removeAttribute("aria-label");
+drawnPileEl.removeAttribute("title");
+}
+}
+$("cpuRow").innerHTML = [0, 1, 2].map(function (i) { return playerPanel(i, false);}).join("");
+$("meSlot").innerHTML = playerPanel(HUMAN, true);
+// result
+if (state.over) {
+var f = state.players.findIndex(function (x) { return x.place === 1;});
+var s = state.players.findIndex(function (x) { return x.place === 2;});
+$("resultSlot").innerHTML = '<div class="result"><h2>ゲームセット</h2><div class="places">' +
+'<div class="pl"><small>1位</small>' + pname(f) + '</div>' +
+'<div class="pl"><small>2位</small>' + pname(s) + "</div></div>" +
+'<button type="button" class="primary" id="againBtn2">もう一局</button></div>';
+$("againBtn2").addEventListener("click", newGame);
+} else {
+$("resultSlot").innerHTML = "";
+}
+renderActions();
+$("logList").innerHTML = state.logs.map(function (m, i) {
+return '<li><span class="t">' + (state.logs.length - i) + "</span>" + m + "</li>";
+}).join("");
+// card click delegation (rebind each render; panels are rebuilt)
+document.querySelectorAll("[data-pick]").forEach(function (elm) {
+elm.addEventListener("click", function () {
+var id = Number(elm.getAttribute("data-pick"));
+var owner = Number(elm.getAttribute("data-owner"));
+if (owner === HUMAN) {
+if (state.phase === "discardChoice") humanDiscardPick(id);
+else if (state.phase === "decision") {
+// 手元のジョーカーのタップで交換を始める（引く代わりの行動として合法な場面だけ、
+// playerPanel 側でジョーカーを選択可能にしている。ジョーカー以外・他の場面では何も起きない）
+var picked = state.players[HUMAN].hand.find(function (c) { return c.id === id;});
+if (picked && picked.joker) startExchange();
+}
+} else if (state.phase === "exchange") {
+exchPickTake(id, owner);
+} else if (state.phase === "decision" && state.turn === HUMAN && !state.over) {
+// 上部の相手の手元を decision の段階で直接タップした場合も、そのタップで即交換する
+immediateExchange(id, owner);
+}
+});
+});
+}
+// ---------- BGM（デフォルトはミュート。ボタンを押した時だけ鳴る） ----------
+// 通常プレイリスト（11曲）＋状況曲プール（有利4曲／不利6曲）＋終了後曲。モードに応じて src を切り替える。
+var BGM_PLAYLIST = [
+"assets/bgm-normal01.mp3",
+"assets/bgm-normal02.mp3",
+"assets/bgm-normal03.mp3",
+"assets/bgm-normal04.mp3",
+"assets/bgm-normal05.mp3",
+"assets/bgm-normal06.mp3",
+"assets/bgm-normal07.mp3",
+"assets/bgm-normal08.mp3",
+// bgm-normal09.mp3（Dance field）は通常曲ローテーションから除外（2026-12-07 本人指示: 1分未満で短く、繋ぎが良くないため）。ファイル自体は残す。
+"assets/bgm-normal10.mp3",
+"assets/bgm-normal11.mp3",
+"assets/bgm-normal12.mp3"
+];
+// 状況曲はプール制: モードが変わるたびにプールからランダムに1曲選び、モードが続く間は同じ曲を維持する。
+var BGM_MODE_SRC = {
+advantage: [
+"assets/bgm-adv1.mp3",
+"assets/bgm-adv2.mp3",
+"assets/bgm-adv3.mp3",
+"assets/bgm-adv4.mp3"
+],
+disadvantage: [
+"assets/bgm-dis1.mp3",
+"assets/bgm-dis2.mp3",
+"assets/bgm-dis3.mp3",
+"assets/bgm-dis4.mp3",
+"assets/bgm-dis5.mp3",
+"assets/bgm-dis6.mp3"
+],
+ending: [
+"assets/bgm-ending.mp3"
+]
+};
+var bgmOn = false;
+var bgmMode = "normal"; // normal|advantage|disadvantage|ending
+var bgmIndex = 0; // 通常モードで再生中のプレイリスト位置
+var bgmModeTrack = ""; // 状況モードで現在選ばれている曲（モード継続中は維持）
+// BGM音量の唯一の保持値（デフォルト10%）。Audio要素は再生経路によっては
+// 作り直されることがあるため、要素へ一度だけ設定しても実際の再生に届かない。
+// 音量はこの値を正とし、src設定・再生開始・再生イベント・バー操作の
+// 全ての経路で、その時点の要素へ再適用する（bgmApplyVolume）。
+// さらに、環境によっては要素の volume プロパティ自体が再生音に効かない
+// （iOS の Safari / WebView では volume は読み取り専用扱いで無視される）。
+// そのため要素を Web Audio の GainNode 経由でも再生し、音量はゲインにも
+// 反映する。ゲインは iOS でも効く。0 の時は要素の muted も併用して確実に消す。
+var bgmVolume = 0.1;
+var bgmCtx = null;
+var bgmGain = null;
+function bgmAudio() { return document.getElementById("bgm");}
+// 要素→GainNode→出力 の経路を一度だけ作る。AudioContext はユーザー操作の
+// 中でしか開始できないため、ボタンやバーの操作ハンドラから呼ばれる。
+// 既に作ってあれば、止まっている時だけ再開を試みる。
+function bgmEnsureGraph() {
+var a = bgmAudio();
+if (!a) return;
+if (bgmGain) {
+if (bgmCtx && bgmCtx.state === "suspended") { try { bgmCtx.resume(); } catch (e) {} }
+return;
+}
+try {
+var AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) return;
+bgmCtx = new AC();
+var srcNode = bgmCtx.createMediaElementSource(a);
+bgmGain = bgmCtx.createGain();
+bgmGain.gain.value = bgmVolume;
+srcNode.connect(bgmGain);
+bgmGain.connect(bgmCtx.destination);
+if (bgmCtx.state === "suspended") bgmCtx.resume();
+} catch (e) { bgmCtx = null; bgmGain = null; }
+}
+function bgmApplyVolume() {
+var a = bgmAudio();
+if (a) { try { a.volume = bgmVolume; a.muted = bgmVolume <= 0; } catch (e) {} }
+if (bgmGain) { try { bgmGain.gain.value = bgmVolume; } catch (e) {} }
+}
+// 現在の要素へ、終了処理と「再生が始まったら音量を再適用する」フックを結び直す。
+// 要素が作り直されても、src設定と再生のたびに呼ばれるのでフックが途切れない。
+function bgmBindAudio(a) {
+if (!a || a.__bgmBound) return;
+a.__bgmBound = true;
+a.addEventListener("ended", bgmOnEnded);
+a.addEventListener("play", bgmApplyVolume);
+a.addEventListener("playing", bgmApplyVolume);
+a.addEventListener("canplay", bgmApplyVolume);
+a.addEventListener("loadedmetadata", bgmApplyVolume);
+}
+function bgmPickModeTrack(mode) {
+var pool = BGM_MODE_SRC[mode];
+return pool[Math.floor(Math.random() * pool.length)];
+}
+function bgmCurrentSrc() {
+if (bgmMode === "normal") return BGM_PLAYLIST[bgmIndex];
+return bgmModeTrack;
+}
+function bgmApplySrc() {
+var audio = bgmAudio();
+if (!audio) return;
+bgmBindAudio(audio);
+var src = bgmCurrentSrc();
+if (audio.getAttribute("src") !== src) audio.src = src;
+bgmApplyVolume(); // src を差し替えた要素にも、その場で音量を効かせる
+}
+function bgmPlay() {
+var audio = bgmAudio();
+if (!audio) return;
+bgmEnsureGraph(); // 経路があれば再開し、ゲイン側にも音量が効く状態にする
+bgmApplySrc();
+bgmApplyVolume(); // 再生直前に必ず現在の要素へ音量を適用する
+var pr = audio.play();
+bgmApplyVolume(); // 再生開始で要素が作り直されても取りこぼさない
+if (pr && pr.catch) pr.catch(function () {});
+}
+// 曲が終わった時の処理（loop 属性は使わない）。
+// 通常モード: 同じ曲の繰り返しにはせず、今の曲とは別の通常曲をランダムに選んで次へ進む。
+// 状況曲（有利・不利）・終了曲: 従来どおり同じ曲を繰り返す。
+function bgmOnEnded() {
+if (bgmMode === "normal") {
+if (BGM_PLAYLIST.length > 1) {
+var next = bgmIndex;
+while (next === bgmIndex) next = Math.floor(Math.random() * BGM_PLAYLIST.length);
+bgmIndex = next;
+}
+bgmApplySrc();
+} else {
+var audio = bgmAudio();
+if (audio) audio.currentTime = 0;
+}
+if (bgmOn) bgmPlay();
+}
+// モード切替: 変わった時だけ曲を切り替える。状況モードへ移る時はプールから1曲選び直す。
+// ミュート中は鳴らさず、解除時に現在のモードの曲が鳴る。
+function bgmSetMode(mode) {
+if (mode === bgmMode) return;
+bgmMode = mode;
+if (mode !== "normal") bgmModeTrack = bgmPickModeTrack(mode);
+bgmApplySrc();
+if (bgmOn) bgmPlay();
+}
+// 新しいゲーム: 通常モードへ戻し、開始曲をランダムに選ぶ。
+function bgmNewGame() {
+bgmMode = "normal";
+bgmIndex = Math.floor(Math.random() * BGM_PLAYLIST.length);
+bgmApplySrc();
+if (bgmOn) bgmPlay();
+}
+// 状況判定（出番の区切り＝endTurn でのみ呼ぶ。全員の手元は表向き＝公開情報のみ）
+// 「25を作れる」＝手元のカード1〜3枚の合計戦力がちょうど25になる組み合わせがある状態。
+// ジョーカーは戦力がないので含めない。Kの戦力は25。
+// 不利: 相手の誰かが25を作れる。有利: 自分だけが25を作れる（相手も作れるなら不利が優先）。
+function bgmCanMake25(hand) {
+return findCombos(hand, 25, false).length > 0;
+}
+function bgmJudgeMode() {
+if (!state || state.over) return;
+var oppCan = false;
+for (var i = 0; i < state.players.length; i++) {
+if (i === HUMAN) continue;
+if (bgmCanMake25(state.players[i].hand)) { oppCan = true; break;}
+}
+var mode = "normal";
+if (oppCan) mode = "disadvantage";
+else if (bgmCanMake25(state.players[HUMAN].hand)) mode = "advantage";
+bgmSetMode(mode);
+}
+(function () {
+// 初期化: 現在の要素へフックを結び、保持値（デフォルト10%）を適用する。
+// 以後は bgmPlay / bgmApplySrc / 再生イベントが全経路で再適用する。
+bgmBindAudio(bgmAudio());
+bgmApplyVolume();
+var btn = document.getElementById("bgmBtn");
+var waves = document.getElementById("bgmWaves");
+var muteMark = document.getElementById("bgmMuteMark");
+function paint() {
+btn.classList.toggle("muted", !bgmOn);
+btn.setAttribute("aria-pressed", bgmOn ? "true" : "false");
+btn.setAttribute("aria-label", bgmOn ? "BGMをミュートする" : "BGMのミュートを解除する");
+waves.style.display = bgmOn ? "" : "none";
+muteMark.style.display = bgmOn ? "none" : "";
+}
+btn.addEventListener("click", function () {
+var audio = bgmAudio(); // 要素は作り直され得るので、押下のたびに現在の要素を取り直す
+if (!audio) return;
+bgmEnsureGraph(); // ユーザー操作の中で AudioContext を作り、ゲイン経路を用意する
+bgmBindAudio(audio);
+if (bgmOn) {
+audio.pause();
+bgmOn = false;
+paint();
+} else {
+// ミュート解除: 通常モードの時はプレイリストの次の曲へ進めてから再生する。
+// 優勢・劣勢・終了後の時は、そのモードの曲をそのまま再生する。
+if (bgmMode === "normal") bgmIndex = (bgmIndex + 1) % BGM_PLAYLIST.length;
+bgmApplySrc();
+bgmApplyVolume();
+var pr = audio.play();
+bgmApplyVolume();
+if (pr && pr.catch) pr.catch(function () { bgmOn = false; paint(); });
+bgmOn = true;
+paint();
+}
+});
+// 中断などで AudioContext が止まっていたら、次のタップで再開する（ゲイン経路のまま固まらせない）。
+document.addEventListener("pointerdown", function () {
+if (bgmCtx && bgmCtx.state === "suspended") { try { bgmCtx.resume(); } catch (e) {} }
+}, true);
+paint();
+})();
+
+// ⚙️メニュー（高い山札の右側に重ねて配置）: 開閉とBGM音量バー。
+// バーは保持値 bgmVolume を書き換え、その場で現在の要素へ適用する（ミュートとは独立）。
+// バーの初期表示は保持値どおり10%。メニューを開くたびに保持値へ表示を同期する。
+(function () {
+var btn = document.getElementById("menuBtn");
+var panel = document.getElementById("menuPanel");
+var vol = document.getElementById("bgmVol");
+var volVal = document.getElementById("bgmVolVal");
+if (!btn || !panel) return;
+function syncVolUI() {
+if (!vol) return;
+var pct = Math.round(bgmVolume * 100);
+vol.value = String(pct);
+if (volVal) volVal.textContent = pct + "%";
+}
+function setOpen(open) {
+panel.hidden = !open;
+btn.setAttribute("aria-expanded", open ? "true" : "false");
+btn.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+if (open) syncVolUI();
+}
+btn.addEventListener("click", function () { setOpen(panel.hidden); });
+document.addEventListener("click", function (e) {
+if (panel.hidden) return;
+if (e.target && e.target.closest && e.target.closest("#menuPanel, #menuBtn")) return;
+setOpen(false);
+});
+document.addEventListener("keydown", function (e) {
+if (e.key === "Escape" && !panel.hidden) setOpen(false);
+});
+if (vol) {
+var onVol = function () {
+var pct = Number(vol.value);
+if (isNaN(pct)) return;
+pct = Math.max(0, Math.min(100, pct));
+bgmVolume = pct / 100; // 保持値を更新し、以後の全再生経路にもこの音量が効く
+bgmEnsureGraph(); // バー操作もユーザー操作なので、ここでゲイン経路を用意・再開できる
+bgmApplyVolume(); // 再生中のBGMへその場で反映する（要素volume・muted・ゲインの全て）
+if (volVal) volVal.textContent = pct + "%";
+};
+vol.addEventListener("input", onVol);
+vol.addEventListener("change", onVol);
+syncVolUI();
+}
+})();
+
+// 「引いたカード」ボックスのタップ:
+// ・自分の出番・decision の時は引く（humanDraw 側でも phase を確認するので二重ドローにはならない）。
+// ・獲得できる場面（drawnMonster / drawnK）の時は、ボックスのどこを押しても獲得する。
+//   獲得可否の判定と使う組み合わせは humanAcquire 側の従来どおりで変えない。
+// ・それ以外の場面では何もしない（獲得できない場面で押しても獲得にはならない）。
+(function () {
+var pile = document.getElementById("drawnPile");
+if (!pile) return;
+function tryTap(e) {
+if (e && e.target && e.target.closest && e.target.closest("[data-fuyou]")) return; // 「不要」カードは獲得ではなくパスとして扱う
+if (!state || state.over || state.turn !== HUMAN) return;
+if (state.phase === "drawnMonster" || state.phase === "drawnK") { humanAcquire(); return;}
+if (state.phase === "decision") humanDraw();
+}
+pile.addEventListener("click", tryTap);
+pile.addEventListener("keydown", function (e) {
+if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tryTap();}
+});
+})();
+
+// 山札の枠のタップで、その山から引く（自分の出番・decision の時だけ）。
+// 枠内にあるBGMボタン・⚙️ボタン・メニューパネルのタップは、引く操作として扱わない。
+(function () {
+function bindDeckPile(id, which) {
+var pile = document.getElementById(id);
+if (!pile) return;
+function tryDraw(e) {
+if (e && e.target && e.target.closest && e.target.closest("#bgmBtn, #menuBtn, #menuPanel")) return;
+if (state && !state.over && state.turn === HUMAN && state.phase === "decision") humanDraw(which);
+}
+pile.addEventListener("click", tryDraw);
+pile.addEventListener("keydown", function (e) {
+if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tryDraw(e);}
+});
+}
+bindDeckPile("deckLowPile", "low");
+bindDeckPile("deckHighPile", "high");
+})();
+
+newGame();
+</script>
+</body>
+</html>

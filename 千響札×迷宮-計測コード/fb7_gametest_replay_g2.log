@@ -1,0 +1,43 @@
+seed 138904694 history entries 30
+OK cpu first move matches
+final idx 29 prev user idx 27
+final: ユ（あなた）: 爆壁が(4,5)から(4,6)へ移動した、壁を(4,6)の下に置いた。相手の縦走・爆壁（(6,5)）が取り除かれた。相手の縦走（(5,5)）が取り除かれた。呼吸点(6,6)が消滅した。
+prev user: ユ（あなた）: 爆壁が(4,4)から壁を破壊して(4,5)へ進んだ、壁を(4,5)の下に置いた。
+OK replayed hist[1] + cpu reply
+OK replayed hist[3] + cpu reply
+OK replayed hist[5] + cpu reply
+OK replayed hist[7] + cpu reply
+OK replayed hist[9] + cpu reply
+OK replayed hist[11] + cpu reply
+OK replayed hist[13] + cpu reply
+OK replayed hist[15] + cpu reply
+OK replayed hist[17] + cpu reply
+OK replayed hist[19] + cpu reply
+OK replayed hist[21] + cpu reply
+OK replayed hist[23] + cpu reply
+OK replayed hist[25] + cpu reply
+CHECKPOINT before hist[27]: ユ（あなた）: 爆壁が(4,4)から壁を破壊して(4,5)へ進んだ、壁を(4,5)の下に置いた。
+OK replayed hist[27] + cpu reply
+CHECKPOINT before hist[29]: ユ（あなた）: 爆壁が(4,5)から(4,6)へ移動した、壁を(4,6)の下に置いた。相手の縦走・爆壁（(6,5)）が取り除かれた。相手の縦走（(5,5)）が取り除かれた。呼吸点(6,6)が消滅した。
+OK replayed final hist[29]
+replay complete, over = True result = ユ（あなた）の勝ち（通常勝敗: 相手の駒を4つ取った）
+
+=== checkpoint before hist[27] ===
+score t0/t1: 3 3 turn: 1
+legal actions for user: 41
+user actual move: 爆壁が(4,4)から壁を破壊して(4,5)へ進んだ、壁を(4,5)の下に置いた。 -> in legal: True
+fb6: same_as_user=True ends_game=None [think 0.15s]
+  爆壁が(4,4)から壁を破壊して(4,5)へ進んだ、壁を(4,5)の下に置いた。
+fb7: same_as_user=True ends_game=None [think 0.18s]
+  爆壁が(4,4)から壁を破壊して(4,5)へ進んだ、壁を(4,5)の下に置いた。
+user actual move ends game: None
+
+=== checkpoint before hist[29] ===
+score t0/t1: 3 3 turn: 1
+legal actions for user: 46
+user actual move: 爆壁が(4,5)から(4,6)へ移動した、壁を(4,6)の下に置いた。相手の縦走・爆壁（(6,5)）が取り除かれた。相手の縦走（(5,5)）が取り除かれた。呼吸点(6,6)が消滅した。 -> in legal: True
+fb6: same_as_user=True ends_game=ユ（あなた）の勝ち（通常勝敗: 相手の駒を4つ取った） [think 0.00s]
+  爆壁が(4,5)から(4,6)へ移動した、壁を(4,6)の下に置いた。相手の縦走・爆壁（(6,5)）が取り除かれた。相手の縦走（(5,5)）が取り除かれた。呼吸点(6,6)が消滅した。
+fb7: same_as_user=True ends_game=ユ（あなた）の勝ち（通常勝敗: 相手の駒を4つ取った） [think 0.00s]
+  爆壁が(4,5)から(4,6)へ移動した、壁を(4,6)の下に置いた。相手の縦走・爆壁（(6,5)）が取り除かれた。相手の縦走（(5,5)）が取り除かれた。呼吸点(6,6)が消滅した。
+user actual move ends game: ユ（あなた）の勝ち（通常勝敗: 相手の駒を4つ取った）

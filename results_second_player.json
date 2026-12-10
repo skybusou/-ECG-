@@ -1,0 +1,55 @@
+{
+  "games_per_arm": 300,
+  "seed_base": 20261210,
+  "note": "paired seeds; same simple-vs-simple policies both arms",
+  "arms": [
+    {
+      "arm": "S worker-first (baseline)",
+      "first_player": 0,
+      "config_override": null,
+      "seed_base": 20261210,
+      "worker_policy": "simple_policy",
+      "charon_policy": "simple_policy",
+      "games": 300,
+      "finished": 300,
+      "charon_wins": 64,
+      "reason_score": 300,
+      "ruby_uses_total": 22,
+      "shumatsu_uses": 58,
+      "kuro_uses": 48,
+      "units_removed": 1449,
+      "forced_passes": 123,
+      "worker_wins": 236,
+      "avg_end_turn": 16.19
+    },
+    {
+      "arm": "G charon-first (worker second)",
+      "first_player": 1,
+      "config_override": {
+        "ruby_turns": [
+          25,
+          29,
+          33,
+          37,
+          41,
+          45
+        ],
+        "concession_turn": 47
+      },
+      "seed_base": 20261210,
+      "worker_policy": "simple_policy",
+      "charon_policy": "simple_policy",
+      "games": 300,
+      "finished": 300,
+      "worker_wins": 53,
+      "reason_score": 300,
+      "ruby_uses_total": 8,
+      "shumatsu_uses": 49,
+      "kuro_uses": 39,
+      "units_removed": 1399,
+      "forced_passes": 107,
+      "charon_wins": 247,
+      "avg_end_turn": 15.5
+    }
+  ]
+}

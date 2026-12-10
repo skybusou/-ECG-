@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BGM試聴</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #14161c;
+    --surface: #1d2029;
+    --surface-playing: #262b1e;
+    --border: #333845;
+    --border-playing: #8a9a3b;
+    --text: #eceef2;
+    --muted: #a8adb9;
+    --accent: #c8d94e;
+    --accent-dark: #20240f;
+    --tag-bg: #2b2f3b;
+    --tag-text: #c9cedb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  header.intro { padding: 8px 0 4px; }
+  header.intro h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.02em; }
+  header.intro p { color: var(--muted); font-size: 0.92rem; margin-top: 8px; }
+
+  .controls {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; margin: 18px 0 6px;
+  }
+  .controls .label { font-size: 0.95rem; font-weight: 600; }
+  .controls .hint { color: var(--muted); font-size: 0.8rem; display: block; font-weight: 400; }
+
+  .switch { display: inline-flex; align-items: center; flex: none; min-height: 44px; cursor: pointer; }
+  .switch input {
+    appearance: none; -webkit-appearance: none;
+    width: 56px; height: 32px; border-radius: 999px; margin: 0; flex: none;
+    background: #3a3f4d; cursor: pointer; position: relative;
+    transition: background 0.15s;
+  }
+  .switch input::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #dfe3ea; transition: transform 0.15s, background 0.15s;
+  }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { transform: translateX(24px); background: #fff; }
+  .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  h2.section {
+    font-size: 1.15rem; font-weight: 700; margin: 28px 0 4px;
+    padding-bottom: 6px; border-bottom: 2px solid var(--border);
+  }
+  h3.sub { font-size: 0.9rem; color: var(--muted); font-weight: 600; margin: 16px 0 8px; }
+
+  .track {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 10px;
+  }
+  .track.playing { background: var(--surface-playing); border-color: var(--border-playing); }
+  .track-head { display: flex; align-items: flex-start; gap: 10px; }
+  .num {
+    flex: none; min-width: 2em; text-align: center;
+    font-size: 1.05rem; font-weight: 700; color: var(--muted); padding-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .track.playing .num { color: var(--accent); }
+  .meta { flex: 1; min-width: 0; }
+  .title { font-size: 1.02rem; font-weight: 700; word-break: break-word; }
+  .title .note { font-size: 0.82rem; font-weight: 400; color: var(--muted); margin-left: 0.5em; }
+  .artist { color: var(--muted); font-size: 0.88rem; }
+  .tag {
+    flex: none; font-size: 0.75rem; font-weight: 600;
+    background: var(--tag-bg); color: var(--tag-text);
+    border-radius: 999px; padding: 3px 10px; margin-top: 4px; white-space: nowrap;
+  }
+
+  .player { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .play-btn {
+    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    border: none; background: var(--accent); color: var(--accent-dark);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .play-btn svg { width: 20px; height: 20px; fill: currentColor; display: block; }
+  .play-btn:active { filter: brightness(0.9); }
+  .seek { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .seek input[type="range"] {
+    flex: 1; min-width: 0; height: 36px; accent-color: var(--accent); cursor: pointer;
+  }
+  .time {
+    flex: none; font-size: 0.8rem; color: var(--muted);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  footer { color: var(--muted); font-size: 0.8rem; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="intro">
+    <h1>BGM試聴</h1>
+    <p>現在のBGM構成を、タイトル・通常・有利・不利の役割別に聴けるページです。各行の再生ボタンでその場で聴けます。同時に鳴るのは1曲だけで、別の曲を再生すると前の曲は止まります。曲は全て OpenGameArt の CC0 です。</p>
+  </header>
+
+  <div class="controls">
+    <span class="label">連続再生<span class="hint">オンにすると、曲が終わったら次の曲が自動で流れます</span></span>
+    <label class="switch">
+      <input type="checkbox" id="continuousToggle" aria-label="連続再生のオン・オフ">
+    </label>
+  </div>
+
+  <h2 class="section">現在のBGM（役割別）</h2>
+  <h3 class="sub">タイトル</h3>
+  <div id="list-title"></div>
+  <h3 class="sub">通常</h3>
+  <div id="list-normal"></div>
+  <h3 class="sub">有利</h3>
+  <div id="list-advantage"></div>
+  <h3 class="sub">不利</h3>
+  <div id="list-disadvantage"></div>
+
+  <footer>全24曲 ／ 出典：OpenGameArt（CC0）</footer>
+
+</div>
+
+<script>
+  var TRACKS = [
+    // タイトル
+    { n: 1,  title: "Party sector",       artist: "Joth",          cat: "タイトル", file: "assets/07-party-sector.mp3",     group: "title" },
+    { n: 2,  title: "Arion",              artist: "congusbongus",  cat: "タイトル", file: "assets/c4-arion.mp3",            group: "title" },
+    { n: 3,  title: "Boss Battle (loop)", artist: "Pro Sensory",   cat: "タイトル", file: "assets/x24-boss-battle-loop.mp3", group: "title" },
+    // 通常
+    { n: 4,  title: "Stop For A Moment",  artist: "vitalezzz",     cat: "通常", file: "assets/03-stop-for-a-moment.mp3",  group: "normal" },
+    { n: 5,  title: "Rhythm Garden",      artist: "congusbongus",  cat: "通常", file: "assets/05-rhythm-garden.mp3",     group: "normal" },
+    { n: 6,  title: "Second Cruise",      artist: "congusbongus",  cat: "通常", file: "assets/04-second-cruise.mp3",     group: "normal", note: "終了曲も兼ねる" },
+    { n: 7,  title: "Glitch Stairs",      artist: "Fupi",          cat: "通常", file: "assets/08-glitch-stairs.mp3",      group: "normal" },
+    { n: 8,  title: "Neon sign Circuit",  artist: "MintoDog",      cat: "通常", file: "assets/c1a-neon-sign-circuit.mp3", group: "normal", note: "通常版 BPM145" },
+    { n: 9,  title: "Hyper Ultra-Racing", artist: "cynicmusic",    cat: "通常", file: "assets/c2-hyper-ultra-racing.mp3", group: "normal" },
+    { n: 10, title: "Hyperflight Racing", artist: "cynicmusic",    cat: "通常", file: "assets/c3-hyperflight-racing.mp3", group: "normal" },
+    { n: 11, title: "Midnight Drive",     artist: "congusbongus",  cat: "通常", file: "assets/c5-midnight-drive.mp3",    group: "normal" },
+    { n: 12, title: "JRPG Epic Rock Battle Theme #1", artist: "HydroGene", cat: "通常", file: "assets/x22-jrpg-epic-rock.mp3", group: "normal" },
+    { n: 13, title: "Battle RPG Theme",   artist: "Cleyton Kauffman", cat: "通常", file: "assets/x27-battle-rpg-theme.mp3", group: "normal", note: "長尺化の候補" },
+    { n: 14, title: "The World Is Ours",  artist: "Zane Little Music", cat: "通常", file: "assets/x29-the-world-is-ours.mp3", group: "normal", note: "ローグ以外（25クエスト・迷宮）でのみ通常曲に加わる" },
+    // 有利
+    { n: 15, title: "Black Diamond",      artist: "Joth",          cat: "有利", file: "assets/09-black-diamond.mp3",           group: "advantage" },
+    { n: 16, title: "Neon sign Circuit",  artist: "MintoDog",      cat: "有利", file: "assets/c1b-neon-sign-circuit-climax.mp3", group: "advantage", note: "Climax版 BPM160" },
+    { n: 17, title: "Espelhar",           artist: "Fupi",          cat: "有利", file: "assets/c6-espelhar.mp3",               group: "advantage" },
+    { n: 18, title: "QaziJamJam",         artist: "Emma_MA",       cat: "有利", file: "assets/x26-qazijamjam.mp3",            group: "advantage", note: "長尺化の候補" },
+    // 不利
+    { n: 19, title: "Dark Forces",        artist: "Pro Sensory",   cat: "不利", file: "assets/10-dark-forces.mp3",        group: "disadvantage" },
+    { n: 20, title: "Cosmic Creature",    artist: "vitalezzz",     cat: "不利", file: "assets/06-cosmic-creature.mp3",    group: "disadvantage" },
+    { n: 21, title: "Warp Drive",         artist: "vitalezzz",     cat: "不利", file: "assets/02-warp-drive.mp3",        group: "disadvantage" },
+    { n: 22, title: "Cynic Battle Loop",  artist: "Alex Smith (cynicmusic)／ループ編集: Ferk", cat: "不利", file: "assets/x21-cynic-battle-loop.mp3", group: "disadvantage" },
+    { n: 23, title: "Intense Fight",      artist: "Pro Sensory",   cat: "不利", file: "assets/x23-intense-fight.mp3",     group: "disadvantage" },
+    { n: 24, title: "Medieval: Battle",   artist: "RandomMind",    cat: "不利", file: "assets/x28-medieval-battle.mp3",   group: "disadvantage" }
+  ];
+
+  var ICON_PLAY  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+
+  var audio = new Audio();
+  audio.preload = "metadata";
+  var current = -1; // index into TRACKS, -1 = none loaded
+  var durations = {};
+  var rows = [];
+
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    sec = Math.floor(sec);
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function buildRow(t, idx) {
+    var el = document.createElement("div");
+    el.className = "track";
+
+    var titleHtml = "";
+    titleHtml += t.title;
+    if (t.note) titleHtml += '<span class="note">' + t.note + "</span>";
+
+    el.innerHTML =
+      '<div class="track-head">' +
+        '<div class="num">' + t.n + "</div>" +
+        '<div class="meta"><div class="title">' + titleHtml + '</div>' +
+        '<div class="artist">' + t.artist + "</div></div>" +
+        '<span class="tag">' + t.cat + "</span>" +
+      "</div>" +
+      '<div class="player">' +
+        '<button type="button" class="play-btn" aria-label="' + t.title + ' を再生">' + ICON_PLAY + "</button>" +
+        '<div class="seek">' +
+          '<input type="range" min="0" max="1000" value="0" aria-label="' + t.title + ' の再生位置">' +
+          '<span class="time">0:00 / 0:00</span>' +
+        "</div>" +
+      "</div>";
+
+    var btn = el.querySelector(".play-btn");
+    var range = el.querySelector('input[type="range"]');
+    var time = el.querySelector(".time");
+
+    btn.addEventListener("click", function () { togglePlay(idx); });
+    range.addEventListener("input", function () {
+      if (idx !== current || !isFinite(audio.duration) || audio.duration <= 0) return;
+      audio.currentTime = (range.value / 1000) * audio.duration;
+    });
+
+    return { el: el, btn: btn, range: range, time: time };
+  }
+
+  var containers = {
+    title: document.getElementById("list-title"),
+    normal: document.getElementById("list-normal"),
+    advantage: document.getElementById("list-advantage"),
+    disadvantage: document.getElementById("list-disadvantage")
+  };
+  TRACKS.forEach(function (t, idx) {
+    var row = buildRow(t, idx);
+    rows.push(row);
+    containers[t.group].appendChild(row.el);
+  });
+
+  function setPlayingUI(idx, isPlaying) {
+    rows.forEach(function (r, i) {
+      var active = i === idx;
+      r.el.classList.toggle("playing", active);
+      r.btn.innerHTML = active && isPlaying ? ICON_PAUSE : ICON_PLAY;
+      r.btn.setAttribute("aria-label",
+        TRACKS[i].title + (active && isPlaying ? " を一時停止" : " を再生"));
+    });
+  }
+
+  function resetRowProgress(idx) {
+    rows[idx].range.value = 0;
+    rows[idx].time.textContent = "0:00 / " + fmt(durations[idx] || 0);
+  }
+
+  function playTrack(idx) {
+    if (current >= 0 && current !== idx) resetRowProgress(current);
+    current = idx;
+    audio.src = TRACKS[idx].file;
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () {});
+    setPlayingUI(idx, true);
+    rows[idx].el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function togglePlay(idx) {
+    if (idx === current && audio.src && !audio.paused && !audio.ended) {
+      audio.pause();
+    } else if (idx === current && audio.src && !audio.ended) {
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+    } else {
+      playTrack(idx);
+    }
+  }
+
+  audio.addEventListener("loadedmetadata", function () {
+    if (current < 0) return;
+    durations[current] = audio.duration;
+    rows[current].time.textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration);
+  });
+  audio.addEventListener("timeupdate", function () {
+    if (current < 0 || !isFinite(audio.duration) || audio.duration <= 0) return;
+    rows[current].range.value = Math.round((audio.currentTime / audio.duration) * 1000);
+    rows[current].time.textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration);
+  });
+  audio.addEventListener("play", function () { if (current >= 0) setPlayingUI(current, true); });
+  audio.addEventListener("pause", function () {
+    if (current >= 0 && !audio.ended) setPlayingUI(current, false);
+  });
+  audio.addEventListener("ended", function () {
+    var finished = current;
+    if (finished >= 0) resetRowProgress(finished);
+    var continuous = document.getElementById("continuousToggle").checked;
+    if (continuous && finished >= 0 && finished < TRACKS.length - 1) {
+      current = -1;
+      playTrack(finished + 1);
+    } else {
+      current = -1;
+      setPlayingUI(-1, false);
+    }
+  });
+</script>
+</body>
+</html>
