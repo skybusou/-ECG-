@@ -1,0 +1,860 @@
+{
+ "conditions": {
+  "note": "パイロット計測 (参考値)。局数が少ないため数字は参考値。",
+  "board": "7x7, 4v4 only",
+  "engine": "現行 maze_engine5 (ver.3.5 条件(4)・ver.3.6 通路条件を含む)",
+  "fb7": "maze_cpu19 AntiStallVentHuntSealDeepV31: fb6 の評価・モード判定のまま探索を3プライ化。絞り込み BEAM1=6, OPP_KEEP=3, REPLY_KEEP=6",
+  "fb6": "maze_cpu18 AntiStallVentHuntSealV31 (2プライ)",
+  "seed_base": 20261215,
+  "start_positions": "gen_position_counts, seed = seed_base + 4*1000003 + i*131, i=0..9, taken 2/2",
+  "cap_plies": 800
+ },
+ "h2h_fb7_vs_fb6": {
+  "games": 20,
+  "wins": {
+   "fb7": 10,
+   "fb6": 9,
+   "undecided": 1
+  },
+  "win_rate_fb7_decided": 0.5263157894736842,
+  "plies_mean": 59.8,
+  "endings": {
+   "capture": 18,
+   "cap": 1,
+   "separation_majority": 1
+  },
+  "errors": 0,
+  "releases_total": 0
+ },
+ "fb7_stats": {
+  "sd_any": 0,
+  "sd_avoidable": 0,
+  "moves": 599,
+  "think_calls": 599,
+  "think_total_sec": 103.34,
+  "think_mean_sec_per_move": 0.173
+ },
+ "games": [
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 15,
+   "stats": [
+    {
+     "moves": 8,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 7,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 0,
+   "plies": 49,
+   "stats": [
+    {
+     "moves": 25,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 24,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 10,
+   "stats": [
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 0,
+   "plies": 10,
+   "stats": [
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 1
+    },
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 10,
+   "stats": [
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 0,
+   "plies": 26,
+   "stats": [
+    {
+     "moves": 13,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 1
+    },
+    {
+     "moves": 13,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 20,
+   "stats": [
+    {
+     "moves": 10,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 10,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 0,
+   "plies": 52,
+   "stats": [
+    {
+     "moves": 26,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 26,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 14,
+   "stats": [
+    {
+     "moves": 7,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 7,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 0,
+   "plies": 8,
+   "stats": [
+    {
+     "moves": 4,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 4,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 17,
+   "stats": [
+    {
+     "moves": 9,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 8,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 1,
+   "plies": 18,
+   "stats": [
+    {
+     "moves": 9,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 9,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 23,
+   "stats": [
+    {
+     "moves": 12,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 11,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": null,
+   "plies": 800,
+   "stats": [
+    {
+     "moves": 400,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 400,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "cap",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 1,
+   "plies": 26,
+   "stats": [
+    {
+     "moves": 13,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 13,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "separation_majority",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 1,
+   "plies": 29,
+   "stats": [
+    {
+     "moves": 14,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 15,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 0,
+   "plies": 11,
+   "stats": [
+    {
+     "moves": 6,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 0,
+   "plies": 13,
+   "stats": [
+    {
+     "moves": 7,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 6,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb7",
+   "second": "fb6",
+   "winner": 1,
+   "plies": 34,
+   "stats": [
+    {
+     "moves": 17,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    },
+    {
+     "moves": 17,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 1,
+     "vent_loss": 1,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  },
+  {
+   "first": "fb6",
+   "second": "fb7",
+   "winner": 0,
+   "plies": 11,
+   "stats": [
+    {
+     "moves": 6,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 1
+    },
+    {
+     "moves": 5,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 0,
+     "vent_loss": 0,
+     "own_lost_total": 0
+    }
+   ],
+   "ending": "capture",
+   "error": null,
+   "releases": 0
+  }
+ ],
+ "elapsed_sec": 181.1
+}

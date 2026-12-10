@@ -1,0 +1,207 @@
+{
+ "conditions": {
+  "board": "7x7 (49 cells), standard vents",
+  "model": "ルール正本 ver.3.1 (2026-12-09): 白駒の接敵は隣接+通常ずらしと直線2マス先からの接近のみ (被さり・四方は対等を廃止)。八方の後ろ側は R1とその左右とBの斜め後ろの両方 (R1の左右はR1経路で壁判定)。爆壁の接敵はP基準。新ルール「硬直解消」を手番終了時⑦に適用 (封殺成立時は発動しない)。fb5 = maze_cpu17 (fb4 の engine5 移植 maze_cpu14 + 膠着対策 + 硬直解消後の呼吸点ハント、本人の裁定 2026-12-09)、fb3 = maze_cpu16。探索中の盤面更新にも⑦を含む。形式は 4v4 のみ (本人の指示)。条件とシード基準 (20261215)、開始局面の標本は前回の ver.3.1 計測と同一",
+  "counting": "piece death credits the opponent regardless of cause (engine settle); win at taken >= 4 or opponent annihilation (engine winner())",
+  "formats": {
+   "4v4": {
+    "pieces_each": 4,
+    "start_taken_each": 2,
+    "captures_needed": 2
+   }
+  },
+  "start_positions": "6v6: new_state; 5v5/4v4: gen_position_counts (advanced position, pieces removed, all pieces in >=2-vent regions), taken counts overwritten to the format values",
+  "cap_plies": 800,
+  "n_pair_positions_per_format": 50,
+  "n_mirror_each_per_format": 30,
+  "seed_base": 20261215
+ },
+ "formats": {
+  "4v4": {
+   "h2h_fb5_vs_fb3": {
+    "games": 100,
+    "wins": {
+     "fb5": 39,
+     "fb3": 29,
+     "undecided": 32
+    },
+    "win_rate_a_decided": 0.5735294117647058,
+    "plies_mean": 269.76,
+    "plies_min": 3,
+    "plies_max": 800,
+    "endings": {
+     "capture": 68,
+     "cap": 32
+    },
+    "errors": 0
+   },
+   "mirror_results": {
+    "fb3": {
+     "games": 30,
+     "wins": {
+      "fb3": 18,
+      "undecided": 12
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 328.8666666666667,
+     "plies_min": 1,
+     "plies_max": 800,
+     "endings": {
+      "capture": 18,
+      "cap": 12
+     },
+     "errors": 0
+    },
+    "fb5": {
+     "games": 30,
+     "wins": {
+      "fb5": 19,
+      "undecided": 11
+     },
+     "win_rate_a_decided": 0.5,
+     "plies_mean": 306.26666666666665,
+     "plies_min": 1,
+     "plies_max": 800,
+     "endings": {
+      "capture": 19,
+      "cap": 11
+     },
+     "errors": 0
+    }
+   },
+   "endings_by_loser_policy": {
+    "fb3": {
+     "capture": 57
+    },
+    "fb5": {
+     "capture": 48
+    }
+   },
+   "policy_stats_all": {
+    "fb3": {
+     "moves": 23353,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 10,
+     "vent_loss": 10,
+     "own_lost_total": 7,
+     "games_played": 160,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    },
+    "fb5": {
+     "moves": 22677,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 34,
+     "vent_loss": 34,
+     "own_lost_total": 9,
+     "games_played": 160,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_h2h": {
+    "fb3": {
+     "moves": 13487,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 6,
+     "vent_loss": 6,
+     "own_lost_total": 4,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    },
+    "fb5": {
+     "moves": 13489,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 18,
+     "vent_loss": 18,
+     "own_lost_total": 6,
+     "games_played": 100,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "policy_stats_mirror": {
+    "fb3": {
+     "moves": 9866,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 4,
+     "vent_loss": 4,
+     "own_lost_total": 3,
+     "games_played": 60,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    },
+    "fb5": {
+     "moves": 9188,
+     "sd_any": 0,
+     "sd_wall": 0,
+     "sd_wall2": 0,
+     "sd_avoidable": 0,
+     "sd_wall_avoidable": 0,
+     "sd_mover": 0,
+     "sd_bystander": 0,
+     "sd_multi": 0,
+     "sd_pieces": 0,
+     "vent_only": 16,
+     "vent_loss": 16,
+     "own_lost_total": 3,
+     "games_played": 60,
+     "sd_per_100moves": 0.0,
+     "sd_avoidable_per_100moves": 0.0,
+     "sd_wall_per_100moves": 0.0
+    }
+   },
+   "n_errors": 0,
+   "first_error": null,
+   "releases_total": 1760,
+   "releases_games": 81
+  }
+ },
+ "elapsed_sec": 2306.3964462280273
+}
