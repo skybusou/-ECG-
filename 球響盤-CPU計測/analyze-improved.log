@@ -1,0 +1,5 @@
+改善CPUの勝ち: 128/160
+改善CPUの手の内訳: {"claw":{"turns":709,"ownFallTurns":27,"foeFallTurns":194},"defense":{"turns":134,"ownFallTurns":2,"foeFallTurns":13},"strong":{"turns":117,"ownFallTurns":2,"foeFallTurns":5}}
+現行CPUの手の内訳: {"strong":{"turns":542,"ownFallTurns":21,"foeFallTurns":26},"defense":{"turns":263,"ownFallTurns":7,"foeFallTurns":11},"claw":{"turns":127,"ownFallTurns":4,"foeFallTurns":26}}
+改善CPUの手番: 自落率 3.2%, 敵落率 22.1% (手番数 960)
+改善CPUの負け 32 件の内訳: 自爆 6, 成長 6, 相手の発射 10, 相手の鉤爪 10
