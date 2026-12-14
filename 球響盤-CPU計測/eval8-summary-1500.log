@@ -1,0 +1,160 @@
+
+=== ablate replace=claw chunks=8 games=200 stuck=0 avgTurns=15.98 ===
+focalWins=84/200 (42.0%, SE~3.5pt) green=49.0% first=60.0% focalFirst=52/100 focalSecond=32/100
+[focal] turns=1574 moveTypes={"strong":629,"defense":259,"claw":0,"combo":460,"swap":226} swapSel=226/1285 (17.6% of swap-alive, 14.4% of turns) enhPlays=4
+  swaps=53 perSwapPlay=0.235 perGame=0.265 playsWithSwap=47/226 (20.8%) dist={"0":179,"1":41,"2+":6}
+  receiverTypes={"strong":12,"defense":16,"claw":0,"combo":14,"swap":11} attackerTypes={"strong":16,"defense":19,"claw":0,"combo":10,"swap":8}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=676.25 preRecvSpeedAvg=0.00 recvGapAvg=232.95 atkGapAvg=235.28
+  swappedFallsSameTurn recvOwn=0 recvFoe=7 atkOwn=1 atkFoe=0
+  swapPlayFalls own=20 foe=23 (perPlay own=0.088 foe=0.102) window own=74 foe=40 complete=210 clawFiredInSwapPlay=0 fallenTotal=456
+[other] turns=1569 moveTypes={"strong":664,"defense":243,"claw":0,"combo":458,"swap":204} swapSel=204/1309 (15.6% of swap-alive, 13.0% of turns) enhPlays=4
+  swaps=0 perSwapPlay=0.000 perGame=0.000 playsWithSwap=0/204 (0.0%) dist={"0":204,"1":0,"2+":0}
+  swappedFallsSameTurn recvOwn=0 recvFoe=0 atkOwn=0 atkFoe=0
+  swapPlayFalls own=19 foe=9 (perPlay own=0.093 foe=0.044) window own=55 foe=28 complete=191 clawFiredInSwapPlay=0 fallenTotal=407
+[both] turns=3143 moveTypes={"strong":1293,"defense":502,"claw":0,"combo":918,"swap":430} swapSel=430/2594 (16.6% of swap-alive, 13.7% of turns) enhPlays=8
+  swaps=53 perSwapPlay=0.123 perGame=0.265 playsWithSwap=47/430 (10.9%) dist={"0":383,"1":41,"2+":6}
+  receiverTypes={"strong":12,"defense":16,"claw":0,"combo":14,"swap":11} attackerTypes={"strong":16,"defense":19,"claw":0,"combo":10,"swap":8}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=676.25 preRecvSpeedAvg=0.00 recvGapAvg=232.95 atkGapAvg=235.28
+  swappedFallsSameTurn recvOwn=0 recvFoe=7 atkOwn=1 atkFoe=0
+  swapPlayFalls own=39 foe=32 (perPlay own=0.091 foe=0.074) window own=129 foe=68 complete=401 clawFiredInSwapPlay=0 fallenTotal=863
+
+=== ablate replace=combo chunks=8 games=200 stuck=0 avgTurns=13.29 ===
+focalWins=91/200 (45.5%, SE~3.5pt) green=54.5% first=52.5% focalFirst=48/100 focalSecond=43/100
+[focal] turns=1311 moveTypes={"strong":408,"defense":175,"claw":573,"combo":0,"swap":155} swapSel=155/1046 (14.8% of swap-alive, 11.8% of turns) enhPlays=0
+  swaps=27 perSwapPlay=0.174 perGame=0.135 playsWithSwap=23/155 (14.8%) dist={"0":132,"1":19,"2+":4}
+  receiverTypes={"strong":6,"defense":10,"claw":6,"combo":0,"swap":5} attackerTypes={"strong":10,"defense":9,"claw":5,"combo":0,"swap":3}
+  recvEnh=1 atkEnh=1 powerEnhSwaps=0 preAtkSpeedAvg=626.53 preRecvSpeedAvg=0.00 recvGapAvg=217.04 atkGapAvg=223.87
+  swappedFallsSameTurn recvOwn=1 recvFoe=1 atkOwn=1 atkFoe=0
+  swapPlayFalls own=8 foe=12 (perPlay own=0.052 foe=0.077) window own=47 foe=21 complete=146 clawFiredInSwapPlay=0 fallenTotal=444
+[other] turns=1321 moveTypes={"strong":441,"defense":167,"claw":576,"combo":0,"swap":137} swapSel=137/1002 (13.7% of swap-alive, 10.4% of turns) enhPlays=4
+  swaps=0 perSwapPlay=0.000 perGame=0.000 playsWithSwap=0/137 (0.0%) dist={"0":137,"1":0,"2+":0}
+  swappedFallsSameTurn recvOwn=0 recvFoe=0 atkOwn=0 atkFoe=0
+  swapPlayFalls own=6 foe=8 (perPlay own=0.044 foe=0.058) window own=32 foe=11 complete=127 clawFiredInSwapPlay=0 fallenTotal=409
+[both] turns=2632 moveTypes={"strong":849,"defense":342,"claw":1149,"combo":0,"swap":292} swapSel=292/2048 (14.3% of swap-alive, 11.1% of turns) enhPlays=4
+  swaps=27 perSwapPlay=0.092 perGame=0.135 playsWithSwap=23/292 (7.9%) dist={"0":269,"1":19,"2+":4}
+  receiverTypes={"strong":6,"defense":10,"claw":6,"combo":0,"swap":5} attackerTypes={"strong":10,"defense":9,"claw":5,"combo":0,"swap":3}
+  recvEnh=1 atkEnh=1 powerEnhSwaps=0 preAtkSpeedAvg=626.53 preRecvSpeedAvg=0.00 recvGapAvg=217.04 atkGapAvg=223.87
+  swappedFallsSameTurn recvOwn=1 recvFoe=1 atkOwn=1 atkFoe=0
+  swapPlayFalls own=14 foe=20 (perPlay own=0.048 foe=0.068) window own=79 foe=32 complete=273 clawFiredInSwapPlay=0 fallenTotal=853
+
+=== ablate replace=defense chunks=8 games=200 stuck=0 avgTurns=11.86 ===
+focalWins=101/200 (50.5%, SE~3.5pt) green=44.5% first=57.5% focalFirst=58/100 focalSecond=43/100
+[focal] turns=1178 moveTypes={"strong":317,"defense":0,"claw":563,"combo":189,"swap":109} swapSel=109/965 (11.3% of swap-alive, 9.3% of turns) enhPlays=2
+  swaps=27 perSwapPlay=0.248 perGame=0.135 playsWithSwap=22/109 (20.2%) dist={"0":87,"1":19,"2+":3}
+  receiverTypes={"strong":5,"defense":0,"claw":10,"combo":6,"swap":6} attackerTypes={"strong":8,"defense":0,"claw":5,"combo":6,"swap":8}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=789.29 preRecvSpeedAvg=0.00 recvGapAvg=222.10 atkGapAvg=223.55
+  swappedFallsSameTurn recvOwn=0 recvFoe=2 atkOwn=2 atkFoe=0
+  swapPlayFalls own=11 foe=6 (perPlay own=0.101 foe=0.055) window own=32 foe=11 complete=101 clawFiredInSwapPlay=2 fallenTotal=426
+[other] turns=1175 moveTypes={"strong":343,"defense":0,"claw":510,"combo":215,"swap":107} swapSel=107/968 (11.1% of swap-alive, 9.1% of turns) enhPlays=2
+  swaps=0 perSwapPlay=0.000 perGame=0.000 playsWithSwap=0/107 (0.0%) dist={"0":107,"1":0,"2+":0}
+  swappedFallsSameTurn recvOwn=0 recvFoe=0 atkOwn=0 atkFoe=0
+  swapPlayFalls own=8 foe=6 (perPlay own=0.075 foe=0.056) window own=27 foe=17 complete=101 clawFiredInSwapPlay=0 fallenTotal=416
+[both] turns=2353 moveTypes={"strong":660,"defense":0,"claw":1073,"combo":404,"swap":216} swapSel=216/1933 (11.2% of swap-alive, 9.2% of turns) enhPlays=4
+  swaps=27 perSwapPlay=0.125 perGame=0.135 playsWithSwap=22/216 (10.2%) dist={"0":194,"1":19,"2+":3}
+  receiverTypes={"strong":5,"defense":0,"claw":10,"combo":6,"swap":6} attackerTypes={"strong":8,"defense":0,"claw":5,"combo":6,"swap":8}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=789.29 preRecvSpeedAvg=0.00 recvGapAvg=222.10 atkGapAvg=223.55
+  swappedFallsSameTurn recvOwn=0 recvFoe=2 atkOwn=2 atkFoe=0
+  swapPlayFalls own=19 foe=12 (perPlay own=0.088 foe=0.056) window own=59 foe=28 complete=202 clawFiredInSwapPlay=2 fallenTotal=842
+
+=== ablate replace=strong chunks=8 games=200 stuck=0 avgTurns=13.54 ===
+focalWins=106/200 (53.0%, SE~3.5pt) green=51.0% first=57.0% focalFirst=60/100 focalSecond=46/100
+[focal] turns=1338 moveTypes={"strong":0,"defense":151,"claw":730,"combo":308,"swap":149} swapSel=149/1028 (14.5% of swap-alive, 11.1% of turns) enhPlays=6
+  swaps=31 perSwapPlay=0.208 perGame=0.155 playsWithSwap=25/149 (16.8%) dist={"0":124,"1":21,"2+":4}
+  receiverTypes={"strong":0,"defense":12,"claw":8,"combo":6,"swap":5} attackerTypes={"strong":0,"defense":8,"claw":11,"combo":7,"swap":5}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=659.60 preRecvSpeedAvg=7.55 recvGapAvg=215.63 atkGapAvg=213.44
+  swappedFallsSameTurn recvOwn=0 recvFoe=2 atkOwn=0 atkFoe=0
+  swapPlayFalls own=4 foe=8 (perPlay own=0.027 foe=0.054) window own=40 foe=11 complete=141 clawFiredInSwapPlay=1 fallenTotal=413
+[other] turns=1332 moveTypes={"strong":0,"defense":153,"claw":668,"combo":360,"swap":151} swapSel=151/1028 (14.7% of swap-alive, 11.3% of turns) enhPlays=3
+  swaps=0 perSwapPlay=0.000 perGame=0.000 playsWithSwap=0/151 (0.0%) dist={"0":151,"1":0,"2+":0}
+  swappedFallsSameTurn recvOwn=0 recvFoe=0 atkOwn=0 atkFoe=0
+  swapPlayFalls own=14 foe=3 (perPlay own=0.093 foe=0.020) window own=56 foe=18 complete=143 clawFiredInSwapPlay=0 fallenTotal=435
+[both] turns=2670 moveTypes={"strong":0,"defense":304,"claw":1398,"combo":668,"swap":300} swapSel=300/2056 (14.6% of swap-alive, 11.2% of turns) enhPlays=9
+  swaps=31 perSwapPlay=0.103 perGame=0.155 playsWithSwap=25/300 (8.3%) dist={"0":275,"1":21,"2+":4}
+  receiverTypes={"strong":0,"defense":12,"claw":8,"combo":6,"swap":5} attackerTypes={"strong":0,"defense":8,"claw":11,"combo":7,"swap":5}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=659.60 preRecvSpeedAvg=7.55 recvGapAvg=215.63 atkGapAvg=213.44
+  swappedFallsSameTurn recvOwn=0 recvFoe=2 atkOwn=0 atkFoe=0
+  swapPlayFalls own=18 foe=11 (perPlay own=0.060 foe=0.037) window own=96 foe=29 complete=284 clawFiredInSwapPlay=1 fallenTotal=848
+
+=== self replace=claw chunks=4 games=100 stuck=0 avgTurns=16.41 ===
+focalWins=45/100 (45.0%, SE~5.0pt) green=49.0% first=61.0% focalFirst=28/50 focalSecond=17/50
+[focal] turns=805 moveTypes={"strong":325,"defense":133,"claw":0,"combo":218,"swap":129} swapSel=129/674 (19.1% of swap-alive, 16.0% of turns) enhPlays=0
+  swaps=33 perSwapPlay=0.256 perGame=0.330 playsWithSwap=28/129 (21.7%) dist={"0":101,"1":24,"2+":4}
+  receiverTypes={"strong":6,"defense":12,"claw":0,"combo":9,"swap":6} attackerTypes={"strong":10,"defense":12,"claw":0,"combo":9,"swap":2}
+  recvEnh=0 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=552.07 preRecvSpeedAvg=0.00 recvGapAvg=245.17 atkGapAvg=243.79
+  swappedFallsSameTurn recvOwn=0 recvFoe=1 atkOwn=1 atkFoe=0
+  swapPlayFalls own=15 foe=13 (perPlay own=0.116 foe=0.101) window own=45 foe=22 complete=122 clawFiredInSwapPlay=0 fallenTotal=225
+[other] turns=806 moveTypes={"strong":348,"defense":126,"claw":0,"combo":223,"swap":109} swapSel=109/663 (16.4% of swap-alive, 13.5% of turns) enhPlays=3
+  swaps=25 perSwapPlay=0.229 perGame=0.250 playsWithSwap=23/109 (21.1%) dist={"0":86,"1":21,"2+":2}
+  receiverTypes={"strong":9,"defense":6,"claw":0,"combo":6,"swap":4} attackerTypes={"strong":8,"defense":10,"claw":0,"combo":4,"swap":3}
+  recvEnh=0 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=699.80 preRecvSpeedAvg=0.00 recvGapAvg=246.21 atkGapAvg=241.92
+  swappedFallsSameTurn recvOwn=0 recvFoe=4 atkOwn=3 atkFoe=0
+  swapPlayFalls own=16 foe=11 (perPlay own=0.147 foe=0.101) window own=31 foe=19 complete=98 clawFiredInSwapPlay=0 fallenTotal=209
+[both] turns=1611 moveTypes={"strong":673,"defense":259,"claw":0,"combo":441,"swap":238} swapSel=238/1337 (17.8% of swap-alive, 14.8% of turns) enhPlays=3
+  swaps=58 perSwapPlay=0.244 perGame=0.580 playsWithSwap=51/238 (21.4%) dist={"0":187,"1":45,"2+":6}
+  receiverTypes={"strong":15,"defense":18,"claw":0,"combo":15,"swap":10} attackerTypes={"strong":18,"defense":22,"claw":0,"combo":13,"swap":5}
+  recvEnh=0 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=615.75 preRecvSpeedAvg=0.00 recvGapAvg=245.62 atkGapAvg=242.98
+  swappedFallsSameTurn recvOwn=0 recvFoe=5 atkOwn=4 atkFoe=0
+  swapPlayFalls own=31 foe=24 (perPlay own=0.130 foe=0.101) window own=76 foe=41 complete=220 clawFiredInSwapPlay=0 fallenTotal=434
+
+=== self replace=combo chunks=4 games=100 stuck=0 avgTurns=13.30 ===
+focalWins=49/100 (49.0%, SE~5.0pt) green=53.0% first=51.0% focalFirst=25/50 focalSecond=24/50
+[focal] turns=655 moveTypes={"strong":203,"defense":86,"claw":290,"combo":0,"swap":76} swapSel=76/505 (15.0% of swap-alive, 11.6% of turns) enhPlays=0
+  swaps=13 perSwapPlay=0.171 perGame=0.130 playsWithSwap=10/76 (13.2%) dist={"0":66,"1":7,"2+":3}
+  receiverTypes={"strong":3,"defense":5,"claw":4,"combo":0,"swap":1} attackerTypes={"strong":6,"defense":3,"claw":1,"combo":0,"swap":3}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=701.17 preRecvSpeedAvg=0.00 recvGapAvg=242.25 atkGapAvg=249.05
+  swappedFallsSameTurn recvOwn=0 recvFoe=0 atkOwn=1 atkFoe=0
+  swapPlayFalls own=4 foe=5 (perPlay own=0.053 foe=0.066) window own=21 foe=12 complete=72 clawFiredInSwapPlay=0 fallenTotal=209
+[other] turns=659 moveTypes={"strong":206,"defense":65,"claw":305,"combo":0,"swap":83} swapSel=83/505 (16.4% of swap-alive, 12.6% of turns) enhPlays=4
+  swaps=17 perSwapPlay=0.205 perGame=0.170 playsWithSwap=13/83 (15.7%) dist={"0":70,"1":10,"2+":3}
+  receiverTypes={"strong":6,"defense":4,"claw":3,"combo":0,"swap":4} attackerTypes={"strong":4,"defense":2,"claw":7,"combo":0,"swap":4}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=780.24 preRecvSpeedAvg=0.00 recvGapAvg=246.79 atkGapAvg=241.61
+  swappedFallsSameTurn recvOwn=0 recvFoe=2 atkOwn=0 atkFoe=0
+  swapPlayFalls own=5 foe=4 (perPlay own=0.060 foe=0.048) window own=21 foe=10 complete=75 clawFiredInSwapPlay=1 fallenTotal=213
+[both] turns=1314 moveTypes={"strong":409,"defense":151,"claw":595,"combo":0,"swap":159} swapSel=159/1010 (15.7% of swap-alive, 12.1% of turns) enhPlays=4
+  swaps=30 perSwapPlay=0.189 perGame=0.300 playsWithSwap=23/159 (14.5%) dist={"0":136,"1":17,"2+":6}
+  receiverTypes={"strong":9,"defense":9,"claw":7,"combo":0,"swap":5} attackerTypes={"strong":10,"defense":5,"claw":8,"combo":0,"swap":7}
+  recvEnh=2 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=745.98 preRecvSpeedAvg=0.00 recvGapAvg=244.82 atkGapAvg=244.83
+  swappedFallsSameTurn recvOwn=0 recvFoe=2 atkOwn=1 atkFoe=0
+  swapPlayFalls own=9 foe=9 (perPlay own=0.057 foe=0.057) window own=42 foe=22 complete=147 clawFiredInSwapPlay=1 fallenTotal=422
+
+=== self replace=defense chunks=4 games=100 stuck=0 avgTurns=11.98 ===
+focalWins=49/100 (49.0%, SE~5.0pt) green=47.0% first=65.0% focalFirst=32/50 focalSecond=17/50
+[focal] turns=592 moveTypes={"strong":174,"defense":0,"claw":272,"combo":96,"swap":50} swapSel=50/480 (10.4% of swap-alive, 8.4% of turns) enhPlays=2
+  swaps=10 perSwapPlay=0.200 perGame=0.100 playsWithSwap=7/50 (14.0%) dist={"0":43,"1":5,"2+":2}
+  receiverTypes={"strong":4,"defense":0,"claw":4,"combo":1,"swap":1} attackerTypes={"strong":2,"defense":0,"claw":4,"combo":3,"swap":1}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=1036.56 preRecvSpeedAvg=0.00 recvGapAvg=223.88 atkGapAvg=224.12
+  swappedFallsSameTurn recvOwn=0 recvFoe=2 atkOwn=0 atkFoe=0
+  swapPlayFalls own=1 foe=4 (perPlay own=0.020 foe=0.080) window own=16 foe=7 complete=47 clawFiredInSwapPlay=0 fallenTotal=217
+[other] turns=596 moveTypes={"strong":173,"defense":0,"claw":263,"combo":103,"swap":57} swapSel=57/484 (11.8% of swap-alive, 9.6% of turns) enhPlays=2
+  swaps=14 perSwapPlay=0.246 perGame=0.140 playsWithSwap=10/57 (17.5%) dist={"0":47,"1":7,"2+":3}
+  receiverTypes={"strong":2,"defense":0,"claw":5,"combo":1,"swap":6} attackerTypes={"strong":3,"defense":0,"claw":5,"combo":4,"swap":2}
+  recvEnh=0 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=956.93 preRecvSpeedAvg=0.00 recvGapAvg=239.92 atkGapAvg=248.31
+  swappedFallsSameTurn recvOwn=0 recvFoe=1 atkOwn=0 atkFoe=0
+  swapPlayFalls own=6 foe=4 (perPlay own=0.105 foe=0.070) window own=16 foe=7 complete=51 clawFiredInSwapPlay=2 fallenTotal=207
+[both] turns=1188 moveTypes={"strong":347,"defense":0,"claw":535,"combo":199,"swap":107} swapSel=107/964 (11.1% of swap-alive, 9.0% of turns) enhPlays=4
+  swaps=24 perSwapPlay=0.224 perGame=0.240 playsWithSwap=17/107 (15.9%) dist={"0":90,"1":12,"2+":5}
+  receiverTypes={"strong":6,"defense":0,"claw":9,"combo":2,"swap":7} attackerTypes={"strong":5,"defense":0,"claw":9,"combo":7,"swap":3}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=2 preAtkSpeedAvg=990.11 preRecvSpeedAvg=0.00 recvGapAvg=233.23 atkGapAvg=238.23
+  swappedFallsSameTurn recvOwn=0 recvFoe=3 atkOwn=0 atkFoe=0
+  swapPlayFalls own=7 foe=8 (perPlay own=0.065 foe=0.075) window own=32 foe=14 complete=98 clawFiredInSwapPlay=2 fallenTotal=424
+
+=== self replace=strong chunks=4 games=100 stuck=0 avgTurns=13.66 ===
+focalWins=50/100 (50.0%, SE~5.0pt) green=46.0% first=56.0% focalFirst=28/50 focalSecond=22/50
+[focal] turns=673 moveTypes={"strong":0,"defense":67,"claw":377,"combo":157,"swap":72} swapSel=72/508 (14.2% of swap-alive, 10.7% of turns) enhPlays=1
+  swaps=18 perSwapPlay=0.250 perGame=0.180 playsWithSwap=14/72 (19.4%) dist={"0":58,"1":12,"2+":2}
+  receiverTypes={"strong":0,"defense":7,"claw":5,"combo":2,"swap":4} attackerTypes={"strong":0,"defense":5,"claw":5,"combo":6,"swap":2}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=716.22 preRecvSpeedAvg=0.00 recvGapAvg=219.36 atkGapAvg=219.09
+  swappedFallsSameTurn recvOwn=0 recvFoe=1 atkOwn=0 atkFoe=0
+  swapPlayFalls own=1 foe=4 (perPlay own=0.014 foe=0.056) window own=16 foe=6 complete=67 clawFiredInSwapPlay=1 fallenTotal=220
+[other] turns=674 moveTypes={"strong":0,"defense":76,"claw":364,"combo":165,"swap":69} swapSel=69/522 (13.2% of swap-alive, 10.2% of turns) enhPlays=1
+  swaps=11 perSwapPlay=0.159 perGame=0.110 playsWithSwap=11/69 (15.9%) dist={"0":58,"1":11,"2+":0}
+  receiverTypes={"strong":0,"defense":2,"claw":2,"combo":5,"swap":2} attackerTypes={"strong":0,"defense":1,"claw":1,"combo":6,"swap":3}
+  recvEnh=0 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=582.46 preRecvSpeedAvg=0.00 recvGapAvg=298.48 atkGapAvg=298.65
+  swappedFallsSameTurn recvOwn=0 recvFoe=0 atkOwn=0 atkFoe=0
+  swapPlayFalls own=5 foe=4 (perPlay own=0.072 foe=0.058) window own=31 foe=8 complete=67 clawFiredInSwapPlay=0 fallenTotal=211
+[both] turns=1347 moveTypes={"strong":0,"defense":143,"claw":741,"combo":322,"swap":141} swapSel=141/1030 (13.7% of swap-alive, 10.5% of turns) enhPlays=2
+  swaps=29 perSwapPlay=0.206 perGame=0.290 playsWithSwap=25/141 (17.7%) dist={"0":116,"1":23,"2+":2}
+  receiverTypes={"strong":0,"defense":9,"claw":7,"combo":7,"swap":6} attackerTypes={"strong":0,"defense":6,"claw":6,"combo":12,"swap":5}
+  recvEnh=1 atkEnh=0 powerEnhSwaps=0 preAtkSpeedAvg=665.48 preRecvSpeedAvg=0.00 recvGapAvg=249.37 atkGapAvg=249.26
+  swappedFallsSameTurn recvOwn=0 recvFoe=1 atkOwn=0 atkFoe=0
+  swapPlayFalls own=6 foe=8 (perPlay own=0.043 foe=0.057) window own=47 foe=14 complete=134 clawFiredInSwapPlay=1 fallenTotal=431

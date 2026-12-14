@@ -1,0 +1,55 @@
+chunks=80
+
+== ch2 self chunks=16 games=400 stuck=0 avgTurns=12.48
+  focalWin=204/400=51.0% (SE~2.5pt, 95%CI 46.1-55.9%) greenWin=51.5% firstWin=53.0% focalFirst=108/200 focalSecond=96/200
+  focal: turns=2474 moves={"strong":624,"defense":257,"claw":1163,"combo":430} fallen=835
+    combo: plays=430/1894=22.7% of alive, enhPlays=1
+    playFalls own/foe=30/53 perPlay own=0.070 foe=0.123
+    windowFalls own/foe=140/101 (complete=404) perPlay foe=0.235
+    trapRefl ownTurn/foeTurn=2621/6200 total=8821 perPlay=20.51
+    wallFalls strict/active=84/95 perPlay=0.195/0.221
+  other: turns=2475 moves={"strong":654,"defense":256,"claw":1127,"combo":438} fallen=854
+    combo: plays=438/1939=22.6% of alive, enhPlays=1
+    playFalls own/foe=32/64 perPlay own=0.073 foe=0.146
+    windowFalls own/foe=146/117 (complete=404) perPlay foe=0.267
+    trapRefl ownTurn/foeTurn=2923/6822 total=9745 perPlay=22.25
+    wallFalls strict/active=95/110 perPlay=0.217/0.251
+  [both sides]
+  both: turns=4949 moves={"strong":1278,"defense":513,"claw":2290,"combo":868} fallen=1689
+    combo: plays=868/3833=22.6% of alive, enhPlays=2
+    playFalls own/foe=62/117 perPlay own=0.071 foe=0.135
+    windowFalls own/foe=286/218 (complete=808) perPlay foe=0.251
+    trapRefl ownTurn/foeTurn=5544/13022 total=18566 perPlay=21.39
+    wallFalls strict/active=179/205 perPlay=0.206/0.236
+
+== ch2 ablate chunks=32 games=800 stuck=0 avgTurns=12.71
+  focalWin=449/800=56.1% (SE~1.8pt, 95%CI 52.7-59.5%) greenWin=50.9% firstWin=52.6% focalFirst=235/400 focalSecond=214/400
+  focal: turns=5043 moves={"strong":1330,"defense":511,"claw":2309,"combo":893} fallen=1605
+    combo: plays=893/3905=22.9% of alive, enhPlays=10
+    playFalls own/foe=45/126 perPlay own=0.050 foe=0.141
+    windowFalls own/foe=250/227 (complete=827) perPlay foe=0.254
+    trapRefl ownTurn/foeTurn=4646/13231 total=17877 perPlay=20.02
+    wallFalls strict/active=186/214 perPlay=0.208/0.240
+  other: turns=5039 moves={"strong":1465,"defense":646,"claw":2302,"combo":626} fallen=1767
+    combo: plays=626/3956=15.8% of alive, enhPlays=12
+    playFalls own/foe=44/49 perPlay own=0.070 foe=0.078
+    windowFalls own/foe=218/77 (complete=589) perPlay foe=0.123
+    trapRefl ownTurn/foeTurn=0/0 total=0 perPlay=0.00
+    wallFalls strict/active=0/0 perPlay=0.000/0.000
+
+== ch2 enh chunks=32 games=800 stuck=0 avgTurns=12.39
+  focalWin=403/800=50.4% (SE~1.8pt, 95%CI 46.9-53.8%) greenWin=51.6% firstWin=54.9% focalFirst=221/400 focalSecond=182/400
+  focal: turns=4925 moves={"strong":1214,"defense":488,"claw":2192,"combo":1031} fallen=1705
+    combo: plays=1031/3741=27.6% of alive, enhPlays=1031
+    playFalls own/foe=77/224 perPlay own=0.075 foe=0.217
+    windowFalls own/foe=358/310 (complete=955) perPlay foe=0.301
+    trapRefl ownTurn/foeTurn=5691/13742 total=19433 perPlay=18.85
+    wallFalls strict/active=237/306 perPlay=0.230/0.297
+  other: turns=4915 moves={"strong":1356,"defense":519,"claw":2208,"combo":832} fallen=1746
+    combo: plays=832/3811=21.8% of alive, enhPlays=9
+    playFalls own/foe=65/136 perPlay own=0.078 foe=0.163
+    windowFalls own/foe=307/218 (complete=775) perPlay foe=0.262
+    trapRefl ownTurn/foeTurn=5610/13060 total=18670 perPlay=22.44
+    wallFalls strict/active=176/207 perPlay=0.212/0.249
+
+wrote eval12-summary.json

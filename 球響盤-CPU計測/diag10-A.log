@@ -1,0 +1,7 @@
+A: ch3 swap timing, improved self, games=100
+  swapAlive turns=1082 chosen=204 (18.9%)
+  mean minFoeGap chosen=155.0 notChosen=173.0
+  minFoeGap<60 share chosen=22.5% notChosen=14.2%
+  foeInDanger=0: turns=1024 chosen=187 (18.3%)
+  foeInDanger=1: turns=57 chosen=17 (29.8%)
+  foeInDanger=2+: turns=1 chosen=0 (0.0%)

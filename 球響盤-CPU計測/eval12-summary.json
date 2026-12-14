@@ -1,0 +1,188 @@
+{
+ "ablate": {
+  "mode": "ablate",
+  "chunks": 32,
+  "games": 800,
+  "stuck": 0,
+  "turnsSum": 10169,
+  "focalWins": 449,
+  "otherWins": 351,
+  "greenWins": 407,
+  "redWins": 393,
+  "firstWins": 421,
+  "focalFirstWins": 235,
+  "focalFirstN": 400,
+  "focalSecondWins": 214,
+  "focalSecondN": 400,
+  "sides": {
+   "focal": {
+    "turns": 5043,
+    "moveTypes": {
+     "strong": 1330,
+     "defense": 511,
+     "claw": 2309,
+     "combo": 893
+    },
+    "fallenTotal": 1605,
+    "comboAliveTurns": 3905,
+    "comboPlays": 893,
+    "comboEnhancedPlays": 10,
+    "comboPlayOwnFalls": 45,
+    "comboPlayFoeFalls": 126,
+    "comboWindowOwnFalls": 250,
+    "comboWindowFoeFalls": 227,
+    "comboWindowComplete": 827,
+    "comboReflOwnTurn": 4646,
+    "comboReflFoeTurn": 13231,
+    "comboWallFallsStrict": 186,
+    "comboWallFallsActive": 214
+   },
+   "other": {
+    "turns": 5039,
+    "moveTypes": {
+     "strong": 1465,
+     "defense": 646,
+     "claw": 2302,
+     "combo": 626
+    },
+    "fallenTotal": 1767,
+    "comboAliveTurns": 3956,
+    "comboPlays": 626,
+    "comboEnhancedPlays": 12,
+    "comboPlayOwnFalls": 44,
+    "comboPlayFoeFalls": 49,
+    "comboWindowOwnFalls": 218,
+    "comboWindowFoeFalls": 77,
+    "comboWindowComplete": 589,
+    "comboReflOwnTurn": 0,
+    "comboReflFoeTurn": 0,
+    "comboWallFallsStrict": 0,
+    "comboWallFallsActive": 0
+   }
+  }
+ },
+ "enh": {
+  "mode": "enh",
+  "chunks": 32,
+  "games": 800,
+  "stuck": 0,
+  "turnsSum": 9915,
+  "focalWins": 403,
+  "otherWins": 397,
+  "greenWins": 413,
+  "redWins": 387,
+  "firstWins": 439,
+  "focalFirstWins": 221,
+  "focalFirstN": 400,
+  "focalSecondWins": 182,
+  "focalSecondN": 400,
+  "sides": {
+   "focal": {
+    "turns": 4925,
+    "moveTypes": {
+     "strong": 1214,
+     "defense": 488,
+     "claw": 2192,
+     "combo": 1031
+    },
+    "fallenTotal": 1705,
+    "comboAliveTurns": 3741,
+    "comboPlays": 1031,
+    "comboEnhancedPlays": 1031,
+    "comboPlayOwnFalls": 77,
+    "comboPlayFoeFalls": 224,
+    "comboWindowOwnFalls": 358,
+    "comboWindowFoeFalls": 310,
+    "comboWindowComplete": 955,
+    "comboReflOwnTurn": 5691,
+    "comboReflFoeTurn": 13742,
+    "comboWallFallsStrict": 237,
+    "comboWallFallsActive": 306
+   },
+   "other": {
+    "turns": 4915,
+    "moveTypes": {
+     "strong": 1356,
+     "defense": 519,
+     "claw": 2208,
+     "combo": 832
+    },
+    "fallenTotal": 1746,
+    "comboAliveTurns": 3811,
+    "comboPlays": 832,
+    "comboEnhancedPlays": 9,
+    "comboPlayOwnFalls": 65,
+    "comboPlayFoeFalls": 136,
+    "comboWindowOwnFalls": 307,
+    "comboWindowFoeFalls": 218,
+    "comboWindowComplete": 775,
+    "comboReflOwnTurn": 5610,
+    "comboReflFoeTurn": 13060,
+    "comboWallFallsStrict": 176,
+    "comboWallFallsActive": 207
+   }
+  }
+ },
+ "self": {
+  "mode": "self",
+  "chunks": 16,
+  "games": 400,
+  "stuck": 0,
+  "turnsSum": 4994,
+  "focalWins": 204,
+  "otherWins": 196,
+  "greenWins": 206,
+  "redWins": 194,
+  "firstWins": 212,
+  "focalFirstWins": 108,
+  "focalFirstN": 200,
+  "focalSecondWins": 96,
+  "focalSecondN": 200,
+  "sides": {
+   "focal": {
+    "turns": 2474,
+    "moveTypes": {
+     "strong": 624,
+     "defense": 257,
+     "claw": 1163,
+     "combo": 430
+    },
+    "fallenTotal": 835,
+    "comboAliveTurns": 1894,
+    "comboPlays": 430,
+    "comboEnhancedPlays": 1,
+    "comboPlayOwnFalls": 30,
+    "comboPlayFoeFalls": 53,
+    "comboWindowOwnFalls": 140,
+    "comboWindowFoeFalls": 101,
+    "comboWindowComplete": 404,
+    "comboReflOwnTurn": 2621,
+    "comboReflFoeTurn": 6200,
+    "comboWallFallsStrict": 84,
+    "comboWallFallsActive": 95
+   },
+   "other": {
+    "turns": 2475,
+    "moveTypes": {
+     "strong": 654,
+     "defense": 256,
+     "claw": 1127,
+     "combo": 438
+    },
+    "fallenTotal": 854,
+    "comboAliveTurns": 1939,
+    "comboPlays": 438,
+    "comboEnhancedPlays": 1,
+    "comboPlayOwnFalls": 32,
+    "comboPlayFoeFalls": 64,
+    "comboWindowOwnFalls": 146,
+    "comboWindowFoeFalls": 117,
+    "comboWindowComplete": 404,
+    "comboReflOwnTurn": 2923,
+    "comboReflFoeTurn": 6822,
+    "comboWallFallsStrict": 95,
+    "comboWallFallsActive": 110
+   }
+  }
+ }
+}

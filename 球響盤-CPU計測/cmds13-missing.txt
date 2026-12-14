@@ -1,0 +1,7 @@
+node eval9.js 4 ablate combo swap 20261213 25 25 eval13-out/ch4-ablate-combo-A-25.json > eval13-out/ch4-ablate-combo-A-25.log 2>&1
+node eval9.js 4 ablate combo swap 20261213 50 25 eval13-out/ch4-ablate-combo-A-50.json > eval13-out/ch4-ablate-combo-A-50.log 2>&1
+node eval9.js 4 ablate combo swap 20261213 75 25 eval13-out/ch4-ablate-combo-A-75.json > eval13-out/ch4-ablate-combo-A-75.log 2>&1
+node eval9.js 4 ablate combo swap 20262213 0 25 eval13-out/ch4-ablate-combo-B-0.json > eval13-out/ch4-ablate-combo-B-0.log 2>&1
+node eval9.js 4 ablate combo swap 20262213 25 25 eval13-out/ch4-ablate-combo-B-25.json > eval13-out/ch4-ablate-combo-B-25.log 2>&1
+node eval9.js 4 ablate combo swap 20262213 50 25 eval13-out/ch4-ablate-combo-B-50.json > eval13-out/ch4-ablate-combo-B-50.log 2>&1
+node eval9.js 4 ablate combo swap 20262213 75 25 eval13-out/ch4-ablate-combo-B-75.json > eval13-out/ch4-ablate-combo-B-75.log 2>&1

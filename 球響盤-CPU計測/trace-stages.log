@@ -1,0 +1,18 @@
+
+===== トレース 第1章 (中盤局面 120 件, K=6) =====
+  legal: 平均候補数 8.9, 種別平均 {"defense":"3.2","strong":"2.6","claw":"3.1"}
+  pruned: 平均候補数 6.7, 種別平均 {"defense":"2.4","strong":"2.1","claw":"2.3"}, 絞りで落ちた向き合計 270
+  stage1(pLose): 平均候補数 6.3, 種別平均 {"defense":"2.3","strong":"2.0","claw":"2.0"}
+  stage2(pWin): 平均候補数 4.2, 種別平均 {"defense":"1.5","strong":"1.3","claw":"1.5"}
+  stage3(fallDiff): 平均候補数 1.8, 種別平均 {"claw":"0.9","defense":"0.4","strong":"0.5"}
+  stage4(exposure): 平均候補数 1.6, 種別平均 {"claw":"0.8","defense":"0.4","strong":"0.4"}
+  最終選択の種別: { claw: 74, defense: 22, strong: 24 }  / 4段目で複数候補が残りタイブレークが決めた局面: 31/120
+
+===== トレース 第2章 (中盤局面 120 件, K=6) =====
+  legal: 平均候補数 13.2, 種別平均 {"defense":"3.4","combo":"3.4","claw":"3.2","strong":"3.2"}
+  pruned: 平均候補数 9.7, 種別平均 {"defense":"2.5","combo":"2.5","claw":"2.3","strong":"2.4"}, 絞りで落ちた向き合計 422
+  stage1(pLose): 平均候補数 9.7, 種別平均 {"defense":"2.5","combo":"2.5","claw":"2.3","strong":"2.4"}
+  stage2(pWin): 平均候補数 7.5, 種別平均 {"claw":"1.9","defense":"1.8","strong":"1.9","combo":"1.9"}
+  stage3(fallDiff): 平均候補数 1.3, 種別平均 {"claw":"0.8","strong":"0.4","defense":"0.1","combo":"0.1"}
+  stage4(exposure): 平均候補数 1.2, 種別平均 {"claw":"0.7","strong":"0.3","defense":"0.1","combo":"0.1"}
+  最終選択の種別: { claw: 77, strong: 33, combo: 8, defense: 2 }  / 4段目で複数候補が残りタイブレークが決めた局面: 18/120

@@ -1,0 +1,84 @@
+
+########## limit=500 ##########
+self strong: games=100 avgTurns=13.58 plays=142 swaps=11 perPlay=0.077 perGame=0.110 playsWith=11
+self defense: games=100 avgTurns=12.17 plays=91 swaps=0 perPlay=0.000 perGame=0.000 playsWith=0
+self claw: games=100 avgTurns=16.00 plays=204 swaps=16 perPlay=0.078 perGame=0.160 playsWith=16
+self combo: games=100 avgTurns=13.22 plays=158 swaps=9 perPlay=0.057 perGame=0.090 playsWith=9
+self TOTAL: games=400 plays=595 swaps=36 perPlay=0.061 perGame=0.090 playsWith=36/595
+ablate strong: focalWins=104/200 (52.0%) focalPlays=141 focalSwaps=6
+ablate defense: focalWins=102/200 (51.0%) focalPlays=93 focalSwaps=5
+ablate claw: focalWins=89/200 (44.5%) focalPlays=212 focalSwaps=23
+ablate combo: focalWins=95/200 (47.5%) focalPlays=126 focalSwaps=10
+ablate TOTAL: focalWins=390/800 (48.8%, SE~1.8pt)
+effective combined: plays=1167 swaps=80 perPlay=0.069 playsWith=77 (6.6%)
+  preAtkSpeedAvg=306.6 gapAvg(recv+atk)=203.9 recvGap=203.3 atkGap=204.5
+  swappedBallFallsSameTurn=5 (recvOwn=0 recvFoe=3 atkOwn=2 atkFoe=0) / swaps=80
+  receiverTypes={"strong":9,"defense":17,"claw":12,"combo":23,"swap":19} attackerTypes={"strong":16,"defense":21,"claw":10,"combo":16,"swap":17}
+  enhPlays=23 powerEnhSwaps=1 recvEnh=2 atkEnh=1 clawFired=0
+  swapPlayFalls own=99 foe=62 (perPlay own=0.085 foe=0.053)
+  red-both-remain: self 16/295=0.054  ablateFocal 28/305=0.092  combined 44/600=0.073
+  red-one-gone: self 20/300=0.067  ablateFocal 16/267=0.060  combined 36/567=0.063
+  red-both self attackerTypes={"strong":7,"defense":5,"claw":0,"combo":3,"swap":1} totalSwaps=16 redAttackers=10 (63%)
+
+########## limit=750 ##########
+self strong: games=100 avgTurns=13.55 plays=143 swaps=18 perPlay=0.126 perGame=0.180 playsWith=17
+self defense: games=100 avgTurns=12.14 plays=94 swaps=4 perPlay=0.043 perGame=0.040 playsWith=4
+self claw: games=100 avgTurns=16.52 plays=212 swaps=22 perPlay=0.104 perGame=0.220 playsWith=22
+self combo: games=100 avgTurns=13.64 plays=166 swaps=14 perPlay=0.084 perGame=0.140 playsWith=12
+self TOTAL: games=400 plays=615 swaps=58 perPlay=0.094 perGame=0.145 playsWith=55/615
+ablate strong: focalWins=106/200 (53.0%) focalPlays=146 focalSwaps=14
+ablate defense: focalWins=101/200 (50.5%) focalPlays=95 focalSwaps=9
+ablate claw: focalWins=88/200 (44.0%) focalPlays=215 focalSwaps=31
+ablate combo: focalWins=96/200 (48.0%) focalPlays=146 focalSwaps=19
+ablate TOTAL: focalWins=391/800 (48.9%, SE~1.8pt)
+effective combined: plays=1217 swaps=131 perPlay=0.108 playsWith=121 (9.9%)
+  preAtkSpeedAvg=429.5 gapAvg(recv+atk)=216.4 recvGap=214.6 atkGap=218.2
+  swappedBallFallsSameTurn=14 (recvOwn=0 recvFoe=8 atkOwn=6 atkFoe=0) / swaps=131
+  receiverTypes={"strong":19,"defense":28,"claw":23,"combo":35,"swap":26} attackerTypes={"strong":29,"defense":29,"claw":18,"combo":29,"swap":26}
+  enhPlays=21 powerEnhSwaps=0 recvEnh=3 atkEnh=2 clawFired=1
+  swapPlayFalls own=93 foe=74 (perPlay own=0.076 foe=0.061)
+  red-both-remain: self 26/306=0.085  ablateFocal 40/310=0.129  combined 66/616=0.107
+  red-one-gone: self 32/309=0.104  ablateFocal 33/292=0.113  combined 65/601=0.108
+  red-both self attackerTypes={"strong":10,"defense":6,"claw":1,"combo":6,"swap":3} totalSwaps=26 redAttackers=16 (62%)
+
+########## limit=1000 ##########
+self strong: games=100 avgTurns=13.63 plays=147 swaps=27 perPlay=0.184 perGame=0.270 playsWith=21
+self defense: games=100 avgTurns=11.99 plays=99 swaps=11 perPlay=0.111 perGame=0.110 playsWith=10
+self claw: games=100 avgTurns=16.69 plays=208 swaps=31 perPlay=0.149 perGame=0.310 playsWith=28
+self combo: games=100 avgTurns=13.55 plays=169 swaps=27 perPlay=0.160 perGame=0.270 playsWith=21
+self TOTAL: games=400 plays=623 swaps=96 perPlay=0.154 perGame=0.240 playsWith=80/623
+ablate strong: focalWins=104/200 (52.0%) focalPlays=142 focalSwaps=26
+ablate defense: focalWins=103/200 (51.5%) focalPlays=103 focalSwaps=15
+ablate claw: focalWins=87/200 (43.5%) focalPlays=225 focalSwaps=43
+ablate combo: focalWins=93/200 (46.5%) focalPlays=151 focalSwaps=26
+ablate TOTAL: focalWins=387/800 (48.4%, SE~1.8pt)
+effective combined: plays=1244 swaps=206 perPlay=0.166 playsWith=176 (14.1%)
+  preAtkSpeedAvg=554.2 gapAvg(recv+atk)=238.8 recvGap=237.6 atkGap=240.1
+  swappedBallFallsSameTurn=21 (recvOwn=0 recvFoe=15 atkOwn=6 atkFoe=0) / swaps=206
+  receiverTypes={"strong":38,"defense":51,"claw":29,"combo":41,"swap":47} attackerTypes={"strong":48,"defense":45,"claw":34,"combo":39,"swap":40}
+  enhPlays=23 powerEnhSwaps=3 recvEnh=7 atkEnh=2 clawFired=6
+  swapPlayFalls own=76 foe=87 (perPlay own=0.061 foe=0.070)
+  red-both-remain: self 42/307=0.137  ablateFocal 58/328=0.177  combined 100/635=0.157
+  red-one-gone: self 54/316=0.171  ablateFocal 52/293=0.177  combined 106/609=0.174
+  red-both self attackerTypes={"strong":16,"defense":8,"claw":4,"combo":9,"swap":5} totalSwaps=42 redAttackers=25 (60%)
+
+########## limit=1250 ##########
+self strong: games=100 avgTurns=13.65 plays=146 swaps=24 perPlay=0.164 perGame=0.240 playsWith=20
+self defense: games=100 avgTurns=11.89 plays=102 swaps=19 perPlay=0.186 perGame=0.190 playsWith=18
+self claw: games=100 avgTurns=16.74 plays=241 swaps=51 perPlay=0.212 perGame=0.510 playsWith=43
+self combo: games=100 avgTurns=13.19 plays=159 swaps=27 perPlay=0.170 perGame=0.270 playsWith=20
+self TOTAL: games=400 plays=648 swaps=121 perPlay=0.187 perGame=0.302 playsWith=101/648
+ablate strong: focalWins=104/200 (52.0%) focalPlays=146 focalSwaps=29
+ablate defense: focalWins=103/200 (51.5%) focalPlays=113 focalSwaps=26
+ablate claw: focalWins=86/200 (43.0%) focalPlays=222 focalSwaps=47
+ablate combo: focalWins=90/200 (45.0%) focalPlays=153 focalSwaps=28
+ablate TOTAL: focalWins=383/800 (47.9%, SE~1.8pt)
+effective combined: plays=1282 swaps=251 perPlay=0.196 playsWith=212 (16.5%)
+  preAtkSpeedAvg=626.7 gapAvg(recv+atk)=233.8 recvGap=232.9 atkGap=234.7
+  swappedBallFallsSameTurn=27 (recvOwn=1 recvFoe=16 atkOwn=10 atkFoe=0) / swaps=251
+  receiverTypes={"strong":50,"defense":64,"claw":35,"combo":51,"swap":51} attackerTypes={"strong":59,"defense":57,"claw":38,"combo":49,"swap":48}
+  enhPlays=24 powerEnhSwaps=5 recvEnh=8 atkEnh=2 clawFired=7
+  swapPlayFalls own=84 foe=90 (perPlay own=0.066 foe=0.070)
+  red-both-remain: self 70/343=0.204  ablateFocal 73/335=0.218  combined 143/678=0.211
+  red-one-gone: self 51/305=0.167  ablateFocal 57/299=0.191  combined 108/604=0.179
+  red-both self attackerTypes={"strong":19,"defense":17,"claw":7,"combo":16,"swap":11} totalSwaps=70 redAttackers=35 (50%)

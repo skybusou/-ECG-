@@ -1,0 +1,109 @@
+chunks=48
+
+== ch4|ablate|claw|swap chunks=8 games=200 stuck=0 avgTurns=16.20 focalWin=115/200=57.5% (SE~3.5pt) greenWin=48.5% firstWin=54.5%
+  focal: turns=1592 moves={"strong":649,"defense":299,"claw":0,"combo":465,"swap":0,"naraku":179} fallen=403
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=1347 plays=179 (13.3% of alive) enhPlays=2 stats={"plays":179,"enhancedPlays":2,"relaunches":161,"holesCreated":160,"delayedCreated":1,"pendingSet":1,"holeFalls":11,"delayedHoleFalls":0,"relaunchLegOwnFalls":17,"relaunchLegFoeFalls":15,"narakuFellFirstLeg":14,"narakuFellRelaunchLeg":9,"completeLegs":160,"incompleteLegs":1} playFalls own/foe=34/31 window own/foe=61/45 (complete=160)
+  other: turns=1588 moves={"strong":651,"defense":311,"claw":0,"combo":449,"swap":0,"naraku":177} fallen=462
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=1393 plays=177 (12.7% of alive) enhPlays=3 stats={"plays":0,"enhancedPlays":0,"relaunches":0,"holesCreated":0,"delayedCreated":0,"pendingSet":0,"holeFalls":0,"delayedHoleFalls":0,"relaunchLegOwnFalls":0,"relaunchLegFoeFalls":0,"narakuFellFirstLeg":0,"narakuFellRelaunchLeg":0,"completeLegs":0,"incompleteLegs":0} playFalls own/foe=16/13 window own/foe=61/30 (complete=160)
+  both: swapPlays=0 narakuPlays=356
+
+== ch4|ablate|combo|swap chunks=8 games=200 stuck=0 avgTurns=13.36 focalWin=106/200=53.0% (SE~3.5pt) greenWin=42.0% firstWin=55.0%
+  focal: turns=1321 moves={"strong":396,"defense":169,"claw":602,"combo":0,"swap":0,"naraku":154} fallen=419
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=1054 plays=154 (14.6% of alive) enhPlays=3 stats={"plays":154,"enhancedPlays":3,"relaunches":151,"holesCreated":151,"delayedCreated":0,"pendingSet":0,"holeFalls":17,"delayedHoleFalls":0,"relaunchLegOwnFalls":10,"relaunchLegFoeFalls":6,"narakuFellFirstLeg":5,"narakuFellRelaunchLeg":8,"completeLegs":151,"incompleteLegs":0} playFalls own/foe=19/17 window own/foe=49/46 (complete=141)
+  other: turns=1324 moves={"strong":408,"defense":208,"claw":612,"combo":0,"swap":0,"naraku":96} fallen=442
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=993 plays=96 (9.7% of alive) enhPlays=3 stats={"plays":0,"enhancedPlays":0,"relaunches":0,"holesCreated":0,"delayedCreated":0,"pendingSet":0,"holeFalls":0,"delayedHoleFalls":0,"relaunchLegOwnFalls":0,"relaunchLegFoeFalls":0,"narakuFellFirstLeg":0,"narakuFellRelaunchLeg":0,"completeLegs":0,"incompleteLegs":0} playFalls own/foe=12/10 window own/foe=45/16 (complete=87)
+  both: swapPlays=0 narakuPlays=250
+
+== ch4|ablate|defense|swap chunks=8 games=200 stuck=0 avgTurns=11.79 focalWin=105/200=52.5% (SE~3.5pt) greenWin=42.5% firstWin=56.5%
+  focal: turns=1172 moves={"strong":305,"defense":0,"claw":562,"combo":198,"swap":0,"naraku":107} fallen=426
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=925 plays=107 (11.6% of alive) enhPlays=1 stats={"plays":107,"enhancedPlays":1,"relaunches":100,"holesCreated":100,"delayedCreated":0,"pendingSet":0,"holeFalls":18,"delayedHoleFalls":0,"relaunchLegOwnFalls":8,"relaunchLegFoeFalls":9,"narakuFellFirstLeg":7,"narakuFellRelaunchLeg":5,"completeLegs":100,"incompleteLegs":0} playFalls own/foe=17/18 window own/foe=30/37 (complete=92)
+  other: turns=1173 moves={"strong":376,"defense":0,"claw":488,"combo":200,"swap":0,"naraku":109} fallen=432
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=943 plays=109 (11.6% of alive) enhPlays=7 stats={"plays":0,"enhancedPlays":0,"relaunches":0,"holesCreated":0,"delayedCreated":0,"pendingSet":0,"holeFalls":0,"delayedHoleFalls":0,"relaunchLegOwnFalls":0,"relaunchLegFoeFalls":0,"narakuFellFirstLeg":0,"narakuFellRelaunchLeg":0,"completeLegs":0,"incompleteLegs":0} playFalls own/foe=7/8 window own/foe=30/25 (complete=101)
+  both: swapPlays=0 narakuPlays=216
+
+== ch4|ablate|strong|swap chunks=8 games=200 stuck=0 avgTurns=12.89 focalWin=111/200=55.5% (SE~3.5pt) greenWin=51.5% firstWin=55.5%
+  focal: turns=1278 moves={"strong":0,"defense":162,"claw":668,"combo":281,"swap":0,"naraku":167} fallen=399
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=1008 plays=167 (16.6% of alive) enhPlays=0 stats={"plays":167,"enhancedPlays":0,"relaunches":159,"holesCreated":159,"delayedCreated":0,"pendingSet":0,"holeFalls":9,"delayedHoleFalls":0,"relaunchLegOwnFalls":5,"relaunchLegFoeFalls":15,"narakuFellFirstLeg":4,"narakuFellRelaunchLeg":2,"completeLegs":159,"incompleteLegs":0} playFalls own/foe=10/27 window own/foe=46/38 (complete=157)
+  other: turns=1279 moves={"strong":0,"defense":165,"claw":704,"combo":308,"swap":0,"naraku":102} fallen=433
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=988 plays=102 (10.3% of alive) enhPlays=0 stats={"plays":0,"enhancedPlays":0,"relaunches":0,"holesCreated":0,"delayedCreated":0,"pendingSet":0,"holeFalls":0,"delayedHoleFalls":0,"relaunchLegOwnFalls":0,"relaunchLegFoeFalls":0,"narakuFellFirstLeg":0,"narakuFellRelaunchLeg":0,"completeLegs":0,"incompleteLegs":0} playFalls own/foe=11/6 window own/foe=39/12 (complete=93)
+  both: swapPlays=0 narakuPlays=269
+
+== ch4|self|claw|swap chunks=4 games=100 stuck=0 avgTurns=15.85 focalWin=52/100=52.0% (SE~5.0pt) greenWin=52.0% firstWin=44.0%
+  focal: turns=778 moves={"strong":337,"defense":127,"claw":0,"combo":222,"swap":0,"naraku":92} fallen=222
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=605 plays=92 (15.2% of alive) enhPlays=1 stats={"plays":92,"enhancedPlays":1,"relaunches":86,"holesCreated":86,"delayedCreated":0,"pendingSet":0,"holeFalls":12,"delayedHoleFalls":0,"relaunchLegOwnFalls":5,"relaunchLegFoeFalls":9,"narakuFellFirstLeg":6,"narakuFellRelaunchLeg":3,"completeLegs":86,"incompleteLegs":0} playFalls own/foe=12/16 window own/foe=32/32 (complete=85)
+  other: turns=784 moves={"strong":286,"defense":148,"claw":0,"combo":266,"swap":0,"naraku":84} fallen=233
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=614 plays=84 (13.7% of alive) enhPlays=0 stats={"plays":84,"enhancedPlays":0,"relaunches":76,"holesCreated":76,"delayedCreated":0,"pendingSet":0,"holeFalls":4,"delayedHoleFalls":0,"relaunchLegOwnFalls":10,"relaunchLegFoeFalls":6,"narakuFellFirstLeg":7,"narakuFellRelaunchLeg":5,"completeLegs":76,"incompleteLegs":0} playFalls own/foe=20/11 window own/foe=34/17 (complete=76)
+  both: swapPlays=0 narakuPlays=176
+
+== ch4|self|combo|swap chunks=4 games=100 stuck=0 avgTurns=12.32 focalWin=52/100=52.0% (SE~5.0pt) greenWin=62.0% firstWin=56.0%
+  focal: turns=611 moves={"strong":183,"defense":62,"claw":304,"combo":0,"swap":0,"naraku":62} fallen=213
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=422 plays=62 (14.7% of alive) enhPlays=0 stats={"plays":62,"enhancedPlays":0,"relaunches":54,"holesCreated":54,"delayedCreated":0,"pendingSet":0,"holeFalls":3,"delayedHoleFalls":0,"relaunchLegOwnFalls":5,"relaunchLegFoeFalls":4,"narakuFellFirstLeg":7,"narakuFellRelaunchLeg":3,"completeLegs":54,"incompleteLegs":0} playFalls own/foe=14/10 window own/foe=31/13 (complete=54)
+  other: turns=612 moves={"strong":153,"defense":76,"claw":299,"combo":0,"swap":0,"naraku":84} fallen=227
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=493 plays=84 (17.0% of alive) enhPlays=3 stats={"plays":84,"enhancedPlays":3,"relaunches":85,"holesCreated":84,"delayedCreated":0,"pendingSet":0,"holeFalls":7,"delayedHoleFalls":0,"relaunchLegOwnFalls":5,"relaunchLegFoeFalls":6,"narakuFellFirstLeg":1,"narakuFellRelaunchLeg":3,"completeLegs":84,"incompleteLegs":1} playFalls own/foe=10/10 window own/foe=30/20 (complete=75)
+  both: swapPlays=0 narakuPlays=146
+
+== ch4|self|defense|swap chunks=4 games=100 stuck=0 avgTurns=11.70 focalWin=54/100=54.0% (SE~5.0pt) greenWin=52.0% firstWin=54.0%
+  focal: turns=584 moves={"strong":157,"defense":0,"claw":276,"combo":91,"swap":0,"naraku":60} fallen=213
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=464 plays=60 (12.9% of alive) enhPlays=1 stats={"plays":60,"enhancedPlays":1,"relaunches":55,"holesCreated":53,"delayedCreated":0,"pendingSet":2,"holeFalls":4,"delayedHoleFalls":0,"relaunchLegOwnFalls":3,"relaunchLegFoeFalls":7,"narakuFellFirstLeg":2,"narakuFellRelaunchLeg":1,"completeLegs":53,"incompleteLegs":2} playFalls own/foe=7/11 window own/foe=20/12 (complete=49)
+  other: turns=580 moves={"strong":156,"defense":0,"claw":241,"combo":113,"swap":0,"naraku":70} fallen=229
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=464 plays=70 (15.1% of alive) enhPlays=0 stats={"plays":70,"enhancedPlays":0,"relaunches":67,"holesCreated":67,"delayedCreated":0,"pendingSet":0,"holeFalls":8,"delayedHoleFalls":0,"relaunchLegOwnFalls":3,"relaunchLegFoeFalls":4,"narakuFellFirstLeg":2,"narakuFellRelaunchLeg":2,"completeLegs":67,"incompleteLegs":0} playFalls own/foe=8/5 window own/foe=30/14 (complete=66)
+  both: swapPlays=0 narakuPlays=130
+
+== ch4|self|strong|swap chunks=4 games=100 stuck=0 avgTurns=13.01 focalWin=49/100=49.0% (SE~5.0pt) greenWin=57.0% firstWin=53.0%
+  focal: turns=647 moves={"strong":0,"defense":87,"claw":355,"combo":121,"swap":0,"naraku":84} fallen=221
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=501 plays=84 (16.8% of alive) enhPlays=5 stats={"plays":84,"enhancedPlays":5,"relaunches":84,"holesCreated":84,"delayedCreated":0,"pendingSet":0,"holeFalls":7,"delayedHoleFalls":0,"relaunchLegOwnFalls":5,"relaunchLegFoeFalls":11,"narakuFellFirstLeg":2,"narakuFellRelaunchLeg":3,"completeLegs":84,"incompleteLegs":0} playFalls own/foe=7/17 window own/foe=20/23 (complete=75)
+  other: turns=644 moves={"strong":0,"defense":63,"claw":335,"combo":169,"swap":0,"naraku":77} fallen=208
+    swap: aliveTurns=0 plays=0 (- of alive) enhPlays=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} playFalls own/foe=0/0 window own/foe=0/0 (complete=0)
+    naraku: aliveTurns=459 plays=77 (16.8% of alive) enhPlays=6 stats={"plays":77,"enhancedPlays":6,"relaunches":78,"holesCreated":77,"delayedCreated":1,"pendingSet":1,"holeFalls":7,"delayedHoleFalls":0,"relaunchLegOwnFalls":3,"relaunchLegFoeFalls":9,"narakuFellFirstLeg":3,"narakuFellRelaunchLeg":3,"completeLegs":77,"incompleteLegs":1} playFalls own/foe=9/12 window own/foe=29/17 (complete=71)
+  both: swapPlays=0 narakuPlays=161
+
+===== POOLED =====
+
+ch4 self: games=400 stuck=0 avgTurns=13.22 focalWin=207/400=51.8% (SE~2.5pt) greenWin=55.8% firstWin=51.8%
+  focal: turns=2620 moves={"strong":677,"defense":276,"claw":935,"combo":434,"swap":0,"naraku":298} fallen=869
+    swap plays=0/0=- enh=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0}
+    swap playFalls own/foe=0/0 window=0/0 complete=0
+    naraku plays=298/1992=15.0% enh=7 stats={"plays":298,"enhancedPlays":7,"relaunches":279,"holesCreated":277,"delayedCreated":0,"pendingSet":2,"holeFalls":26,"delayedHoleFalls":0,"relaunchLegOwnFalls":18,"relaunchLegFoeFalls":31,"narakuFellFirstLeg":17,"narakuFellRelaunchLeg":10,"completeLegs":277,"incompleteLegs":2}
+    naraku playFalls own/foe=40/54 window=103/80 complete=263
+  other: turns=2620 moves={"strong":595,"defense":287,"claw":875,"combo":548,"swap":0,"naraku":315} fallen=897
+    swap plays=0/0=- enh=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0}
+    swap playFalls own/foe=0/0 window=0/0 complete=0
+    naraku plays=315/2030=15.5% enh=9 stats={"plays":315,"enhancedPlays":9,"relaunches":306,"holesCreated":304,"delayedCreated":1,"pendingSet":1,"holeFalls":26,"delayedHoleFalls":0,"relaunchLegOwnFalls":21,"relaunchLegFoeFalls":25,"narakuFellFirstLeg":13,"narakuFellRelaunchLeg":13,"completeLegs":304,"incompleteLegs":2}
+    naraku playFalls own/foe=47/38 window=123/68 complete=288
+  both: swapPlays=0 narakuPlays=613 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} naraku={"plays":613,"enhancedPlays":16,"relaunches":585,"holesCreated":581,"delayedCreated":1,"pendingSet":3,"holeFalls":52,"delayedHoleFalls":0,"relaunchLegOwnFalls":39,"relaunchLegFoeFalls":56,"narakuFellFirstLeg":30,"narakuFellRelaunchLeg":23,"completeLegs":581,"incompleteLegs":4}
+
+ch4 ablate: games=800 stuck=0 avgTurns=13.56 focalWin=437/800=54.6% (SE~1.8pt) greenWin=46.1% firstWin=55.4%
+  focal: turns=5363 moves={"strong":1350,"defense":630,"claw":1832,"combo":944,"swap":0,"naraku":607} fallen=1647
+    swap plays=0/0=- enh=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0}
+    swap playFalls own/foe=0/0 window=0/0 complete=0
+    naraku plays=607/4334=14.0% enh=6 stats={"plays":607,"enhancedPlays":6,"relaunches":571,"holesCreated":570,"delayedCreated":1,"pendingSet":1,"holeFalls":55,"delayedHoleFalls":0,"relaunchLegOwnFalls":40,"relaunchLegFoeFalls":45,"narakuFellFirstLeg":30,"narakuFellRelaunchLeg":24,"completeLegs":570,"incompleteLegs":1}
+    naraku playFalls own/foe=80/93 window=186/166 complete=550
+  other: turns=5364 moves={"strong":1435,"defense":684,"claw":1804,"combo":957,"swap":0,"naraku":484} fallen=1769
+    swap plays=0/0=- enh=0 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0}
+    swap playFalls own/foe=0/0 window=0/0 complete=0
+    naraku plays=484/4317=11.2% enh=13 stats={"plays":0,"enhancedPlays":0,"relaunches":0,"holesCreated":0,"delayedCreated":0,"pendingSet":0,"holeFalls":0,"delayedHoleFalls":0,"relaunchLegOwnFalls":0,"relaunchLegFoeFalls":0,"narakuFellFirstLeg":0,"narakuFellRelaunchLeg":0,"completeLegs":0,"incompleteLegs":0}
+    naraku playFalls own/foe=46/37 window=175/83 complete=441
+  both: swapPlays=0 narakuPlays=1091 grow={"activations":0,"enhancedActivations":0,"enlargedFalls":0,"enlargedAbyssFalls":0,"enlargedHoleFalls":0} naraku={"plays":607,"enhancedPlays":6,"relaunches":571,"holesCreated":570,"delayedCreated":1,"pendingSet":1,"holeFalls":55,"delayedHoleFalls":0,"relaunchLegOwnFalls":40,"relaunchLegFoeFalls":45,"narakuFellFirstLeg":30,"narakuFellRelaunchLeg":24,"completeLegs":570,"incompleteLegs":1}
+
+ch4 self narakuReplaces=swap: games=400 avgTurns=13.22 focalWin=207/400=51.8% (SE~2.5pt)
+  focal naraku plays=298 stats={"plays":298,"enhancedPlays":7,"relaunches":279,"holesCreated":277,"delayedCreated":0,"pendingSet":2,"holeFalls":26,"delayedHoleFalls":0,"relaunchLegOwnFalls":18,"relaunchLegFoeFalls":31,"narakuFellFirstLeg":17,"narakuFellRelaunchLeg":10,"completeLegs":277,"incompleteLegs":2}
+
+ch4 ablate narakuReplaces=swap: games=800 avgTurns=13.56 focalWin=437/800=54.6% (SE~1.8pt)
+  focal naraku plays=607 stats={"plays":607,"enhancedPlays":6,"relaunches":571,"holesCreated":570,"delayedCreated":1,"pendingSet":1,"holeFalls":55,"delayedHoleFalls":0,"relaunchLegOwnFalls":40,"relaunchLegFoeFalls":45,"narakuFellFirstLeg":30,"narakuFellRelaunchLeg":24,"completeLegs":570,"incompleteLegs":1}
+
+wrote eval11-summary.json

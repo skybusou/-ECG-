@@ -18,11 +18,13 @@ function baselineCpu(st, color, rng) {
     base += Math.max(0, 150 - nearFoe) * 0.35;
     if (b.type === 'strong') base += 12;
     if (b.type === 'defense') base += 6;
+    if (b.type === 'swap') base += 8; // 旧転重時代のスペース cpuCandidates の値を継続 (追補9、新転重でも同値の仮定。奈落にはボーナス無し)
     if (b.type === 'combo') {
-      base += mine.length * 7;
-      for (const m2 of mine) {
-        const cd2 = Math.hypot(m2.x - CX, m2.y - CY) - E.abyssR(st);
-        if (cd2 < 50) base -= (50 - cd2) * 0.5;
+      // 現行スペースのヒューリスティック: 内円の壁は、壁が立つ時点で
+      // 内円の中にいる敵球が多いほど価値が高い (+4, 敵球1個ごとに +9)
+      base += 4;
+      for (const f of foes) {
+        if (Math.hypot(f.x - CX, f.y - CY) < E.innerR()) base += 9;
       }
     }
     if (st.wallLeft[color] <= 0 || !anyPlaceable(st, b)) {
