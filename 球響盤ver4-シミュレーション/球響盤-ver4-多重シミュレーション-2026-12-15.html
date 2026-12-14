@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>球響盤 ver.4 多重シミュレーション結果</title>
+<style>
+body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;margin:20px;max-width:640px;color:#23282a;background:#f4f5f2}
+h1{font-size:19px} h2{font-size:15px;margin-top:28px;border-left:4px solid #2e7d46;padding-left:8px}
+table{border-collapse:collapse;font-size:13px;margin:8px 0}
+th,td{border:1px solid #c9cec9;padding:4px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.big{font-size:22px;font-weight:700}
+.note{font-size:12px;color:#5a6266}
+.card{background:#fff;border:1px solid #d8dcd8;border-radius:10px;padding:14px 16px;margin:12px 0}
+</style></head><body>
+<h1>球響盤 ver.4 トラック試作 多重シミュレーション</h1>
+<p class="note">200 試行、上限 1440 秒（24 分）。スペースの物理実装を Node に複製して計測。フレーム dt は 1/60 固定。</p>
+
+<div class="card"><h2 style="margin-top:0">中心の数字</h2>
+<p>1440 秒時点でまだ球が動いていた試行<br><span class="big">103 / 200 = 51.5%</span></p>
+<p>本人の予想：90%（50 回中 45 回程度が 24 分続く）<br>参考：600 秒時点では 73.0%、180 秒時点では 89.0% が継続していた。</p></div>
+
+<h2>時間と共に動いている球の数（平均、薄線は四分位）</h2>
+<svg width="560" height="220" viewBox="0 0 560 220"><line x1="46" y1="196" x2="540" y2="196" stroke="#999"/><line x1="46" y1="20" x2="46" y2="196" stroke="#999"/><text x="2" y="26" font-size="11">球の数</text><polyline points="49.43055555555556,20 52.861111111111114,20 56.291666666666664,20 66.58333333333333,20 107.75,20 148.91666666666669,20 251.83333333333334,20 540,20" fill="none" stroke="#bbb" stroke-width="1"/><polyline points="49.43055555555556,20 52.861111111111114,20 56.291666666666664,20 66.58333333333333,42 107.75,42 148.91666666666669,64 251.83333333333334,196 540,196" fill="none" stroke="#bbb" stroke-width="1"/><polyline points="49.43055555555556,23.409999999999997 52.861111111111114,26.05000000000001 56.291666666666664,29.79000000000002 66.58333333333333,35.29000000000002 107.75,46.29000000000002 148.91666666666669,57.06999999999999 251.83333333333334,74.12 540,112.72999999999999" fill="none" stroke="#2e7d46" stroke-width="2.5"/><circle cx="49.43055555555556" cy="23.409999999999997" r="3.5" fill="#2e7d46"/><text x="41.43055555555556" y="214" font-size="11">10秒</text><text x="43.43055555555556" y="15.409999999999997" font-size="11">8</text><circle cx="52.861111111111114" cy="26.05000000000001" r="3.5" fill="#2e7d46"/><text x="44.861111111111114" y="214" font-size="11">20秒</text><text x="46.861111111111114" y="18.05000000000001" font-size="11">8</text><circle cx="56.291666666666664" cy="29.79000000000002" r="3.5" fill="#2e7d46"/><text x="48.291666666666664" y="214" font-size="11">30秒</text><text x="50.291666666666664" y="21.79000000000002" font-size="11">8</text><circle cx="66.58333333333333" cy="35.29000000000002" r="3.5" fill="#2e7d46"/><text x="58.58333333333333" y="214" font-size="11">60秒</text><text x="60.58333333333333" y="27.29000000000002" font-size="11">7</text><circle cx="107.75" cy="46.29000000000002" r="3.5" fill="#2e7d46"/><text x="99.75" y="214" font-size="11">180秒</text><text x="101.75" y="38.29000000000002" font-size="11">7</text><circle cx="148.91666666666669" cy="57.06999999999999" r="3.5" fill="#2e7d46"/><text x="140.91666666666669" y="214" font-size="11">300秒</text><text x="142.91666666666669" y="49.06999999999999" font-size="11">6</text><circle cx="251.83333333333334" cy="74.12" r="3.5" fill="#2e7d46"/><text x="243.83333333333334" y="214" font-size="11">600秒</text><text x="245.83333333333334" y="66.12" font-size="11">6</text><circle cx="540" cy="112.72999999999999" r="3.5" fill="#2e7d46"/><text x="532" y="214" font-size="11">1440秒</text><text x="534" y="104.72999999999999" font-size="11">4</text></svg>
+<p class="note">各時点では「8 球とも動いている」か「0 球（全停止済み）」に集中する。1440 秒時点で 8 球とも動いていたのは 72 試行、全停止済みは 97 試行。</p>
+
+<h2>全球停止までの時間（全停止した 97 試行の分布）</h2>
+<svg width="560" height="92" viewBox="0 0 560 92"><line x1="46" y1="46" x2="540" y2="46" stroke="#999"/><line x1="57.36657407407387" y1="46" x2="539.2681481478123" y2="46" stroke="#666"/><rect x="132.432847222254" y="30" width="208.3033333331462" height="32" fill="#cfe3d2" stroke="#2e7d46"/><line x1="216.08122685180993" y1="30" x2="216.08122685180993" y2="62" stroke="#2e7d46" stroke-width="2.5"/><text x="192.08122685180993" y="20" font-size="12">中央値 496秒</text><text x="57.36657407407387" y="80" font-size="11">最小 33</text><text x="487.2681481478123" y="80" font-size="11">最大 1438</text><text x="122.432847222254" y="80" font-size="11">Q1 252</text><text x="330.7361805554002" y="80" font-size="11">Q3 859</text></svg>
+
+<h2>点数差（緑 − 赤）の絶対値の広がり（中央値と四分位）</h2>
+<svg width="560" height="220" viewBox="0 0 560 220"><line x1="46" y1="196" x2="540" y2="196" stroke="#999"/><line x1="46" y1="20" x2="46" y2="196" stroke="#999"/><text x="2" y="26" font-size="11">点差</text><polyline points="66.58333333333333,153.76 148.91666666666669,106.24 251.83333333333334,76.32 540,39.359999999999985" fill="none" stroke="#bbb" stroke-width="1"/><polyline points="66.58333333333333,185.44 148.91666666666669,173.12 251.83333333333334,169.6 540,162.56" fill="none" stroke="#bbb" stroke-width="1"/><polyline points="66.58333333333333,171.36 148.91666666666669,141.44 251.83333333333334,132.64 540,116.8" fill="none" stroke="#2e7d46" stroke-width="2.5"/><circle cx="66.58333333333333" cy="171.36" r="3.5" fill="#2e7d46"/><text x="58.58333333333333" y="214" font-size="11">60秒</text><text x="60.58333333333333" y="163.36" font-size="11">14</text><circle cx="148.91666666666669" cy="141.44" r="3.5" fill="#2e7d46"/><text x="140.91666666666669" y="214" font-size="11">300秒</text><text x="142.91666666666669" y="133.44" font-size="11">31</text><circle cx="251.83333333333334" cy="132.64" r="3.5" fill="#2e7d46"/><text x="243.83333333333334" y="214" font-size="11">600秒</text><text x="245.83333333333334" y="124.63999999999999" font-size="11">36</text><circle cx="540" cy="116.8" r="3.5" fill="#2e7d46"/><text x="532" y="214" font-size="11">1440秒</text><text x="534" y="108.8" font-size="11">45</text></svg>
+<table><tr><th>時点</th><th>中央値</th><th>Q1</th><th>Q3</th><th>最大</th><th>平均</th></tr>
+<tr><td>60 秒</td><td>14</td><td>6</td><td>24</td><td>57</td><td>16.6</td></tr><tr><td>300 秒</td><td>31</td><td>13</td><td>51</td><td>135</td><td>35.1</td></tr><tr><td>600 秒</td><td>36</td><td>15</td><td>68</td><td>197</td><td>45.5</td></tr><tr><td>1440 秒</td><td>45</td><td>19</td><td>89</td><td>309</td><td>59.6</td></tr>
+</table>
+<p>点数差が 0 に戻った回数：試行あたり中央値 15 回（最大 84 回）。1 回以上戻った試行は 192 / 200。<br>
+試行中の最大の開き：中央値 88、最大 321。<br>
+最終点数差（緑 − 赤）：中央値 -2、範囲 -192 〜 309。</p>
+
+<h2>バンパー個別の発動回数（試行ごとの平均）</h2>
+<svg width="560" height="112" viewBox="0 0 560 112"><text x="0" y="19" font-size="12">左直線バンパー</text><rect x="130" y="7" width="260.48528571428574" height="14" fill="#c9920e"/><text x="396.48528571428574" y="19" font-size="12">493</text><text x="0" y="45" font-size="12">右直線バンパー</text><rect x="130" y="33" width="259.50478571428573" height="14" fill="#c9920e"/><text x="395.50478571428573" y="45" font-size="12">491</text><text x="0" y="71" font-size="12">上曲線バンパー</text><rect x="130" y="59" width="356.77778571428576" height="14" fill="#c9920e"/><text x="492.77778571428576" y="71" font-size="12">675</text><text x="0" y="97" font-size="12">下曲線バンパー</text><rect x="130" y="85" width="356.1540714285714" height="14" fill="#c9920e"/><text x="492.1540714285714" y="97" font-size="12">674</text></svg>
+<p class="note">曲線バンパー（約 674 回）は直線バンパー（約 491 回）の約 1.37 倍。</p>
+
+<h2>停止区画 × 色（全 1600 球）</h2>
+<svg width="560" height="216" viewBox="0 0 560 216"><text x="0" y="19" font-size="12">緑・左直線（自色）</text><rect x="130" y="7" width="338.92" height="14" fill="#2e7d46"/><text x="474.92" y="19" font-size="12">458</text><text x="0" y="45" font-size="12">緑・上曲線（自色）</text><rect x="130" y="33" width="132.46" height="14" fill="#2e7d46"/><text x="268.46000000000004" y="45" font-size="12">179</text><text x="0" y="71" font-size="12">緑・下曲線</text><rect x="130" y="59" width="85.1" height="14" fill="#2e7d46"/><text x="221.1" y="71" font-size="12">115</text><text x="0" y="97" font-size="12">緑・右直線</text><rect x="130" y="85" width="35.52" height="14" fill="#2e7d46"/><text x="171.52" y="97" font-size="12">48</text><text x="0" y="123" font-size="12">赤・右直線（自色）</text><rect x="130" y="111" width="353.72" height="14" fill="#2e7d46"/><text x="489.72" y="123" font-size="12">478</text><text x="0" y="149" font-size="12">赤・下曲線（自色）</text><rect x="130" y="137" width="128.02" height="14" fill="#2e7d46"/><text x="264.02" y="149" font-size="12">173</text><text x="0" y="175" font-size="12">赤・上曲線</text><rect x="130" y="163" width="73.26" height="14" fill="#2e7d46"/><text x="209.26" y="175" font-size="12">99</text><text x="0" y="201" font-size="12">赤・左直線</text><rect x="130" y="189" width="37" height="14" fill="#2e7d46"/><text x="173" y="201" font-size="12">50</text></svg>
+<p>自色区間で止まった割合は 80.5%、相手色区間は 19.5%。</p>
+
+<h2>その他の数字</h2>
+<table>
+<tr><th>項目</th><th>中央値</th><th>平均</th><th>最大</th></tr>
+<tr><td>バンパー発動 合計（試行ごと）</td><td>3087</td><td>2332.6</td><td>3841</td></tr>
+<tr><td>弁の跳ね返し（試行ごと）</td><td>2101</td><td>1575.4</td><td>2540</td></tr>
+<tr><td>周回数（球ごと、概算）</td><td>92.0</td><td>71.2</td><td>122.2</td></tr>
+<tr><td>各球の初回停止時刻</td><td>71.6 秒</td><td>101.5 秒</td><td>756.4 秒</td></tr>
+</table>
+<p>最後まで動いていた球の色（全停止した 97 試行）：緑 50、赤 47。</p>
+<p class="note">詳細な数表は報告書（Markdown）側に残してある。</p>
+</body></html>

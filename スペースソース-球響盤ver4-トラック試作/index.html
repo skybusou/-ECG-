@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>球響盤 ver.4 トラック試作</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #eef0ec;
+        --panel: #ffffff;
+        --ink: #23282a;
+        --ink-dim: #6a7276;
+        --line: #d4d9d4;
+        --btn-bg: #2e7d46;
+        --btn-ink: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14171a;
+          --panel: #1d2126;
+          --ink: #e8ebee;
+          --ink-dim: #98a1a8;
+          --line: #333a40;
+          --btn-bg: #35a05a;
+          --btn-ink: #0c130e;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        overflow: hidden;
+      }
+      .wrap {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px 10px 6px;
+        gap: 8px;
+      }
+      .bar {
+        width: 100%;
+        max-width: 430px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      #startBtn {
+        appearance: none;
+        border: none;
+        border-radius: 10px;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 10px 30px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      #startBtn:active { filter: brightness(1.15); }
+      .left-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sound-btn {
+        flex: 0 0 auto;
+        width: 40px; height: 40px;
+        min-height: 40px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-dim);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .sound-btn svg { width: 20px; height: 20px; display: block; }
+      .sound-btn .slash { display: none; }
+      .sound-btn.muted .slash { display: block; }
+      .sound-btn.muted .waves { display: none; }
+      .sound-btn.muted { opacity: 0.55; }
+      .speed {
+        font-size: 12px;
+        color: var(--ink-dim);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .right-info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+      }
+      .stage {
+        flex: 1 1 auto;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+      canvas { display: block; touch-action: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="bar">
+        <div class="left-group">
+          <button id="startBtn" type="button">リスタート</button>
+          <button class="sound-btn muted" id="soundBtn" type="button" aria-label="音のオン・オフ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+              <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path class="waves" d="M18.2 6a9 9 0 0 1 0 12"></path>
+              <line class="slash" x1="4" y1="4" x2="20" y2="20"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="right-info">
+          <div class="speed" id="bumperCount">バンパー 赤 0回 / 緑 0回</div>
+          <div class="speed" id="speedReadout">速度 min 0 / max 0 px/s</div>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas id="cv"></canvas>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      // ===== コース寸法（論理座標） =====
+      // 中心線（spine）は縦の線分。外周・島はどちらもこの線分からの距離で決まる。
+      // 通路幅 = R_OUT - R_IN = 150 - 38 = 112px（球の直径16pxの7倍）
+      var W = 360, H = 580;
+      var CX = W / 2, CY = H / 2;
+      var HALF = 115;              // 中心線の半分の長さ（線分は CY-HALF 〜 CY+HALF）
+      var R_OUT = 150;             // 中心線から外周までの距離
+      var R_IN  = 38;              // 中心線から島の縁までの距離
+      var BALL_R = 8;              // 球の半径（ver.3 基本 17 の半分 8.5 を切り捨て）
+      var D_MIN = R_IN + BALL_R;   // 球の中心が島側に入れる限界
+      var D_MAX = R_OUT - BALL_R;  // 球の中心が外周側に出られる限界
+
+      var TOP_Y = CY - HALF;       // 中心線の上端点の高さ
+      var BOT_Y = CY + HALF;       // 中心線の下端点の高さ
+
+      // ===== 物理定数（ver.3 の基礎） =====
+      var RETENTION = 0.87;        // 速度100以上750以下は1秒で87%（保持率0.87）
+      var RETENTION_LOW = 0.97;    // 速度100未満は1秒で97%（保持率0.97）。下限なしで減衰し続ける
+      var RETENTION_HIGH = 0.5;    // 速度750を超えたら1秒で50%（保持率0.5）
+      var SPEED_BORDER = 100;      // 減衰率が切り替わる境界 px/s
+      var SPEED_HIGH = 750;        // 高速側の減衰率が切り替わる境界 px/s
+      var STOP_SPEED = 10;         // この速度以下になったら完全停止（速度0）
+      var REST = 0.86;             // 反発係数（壁・弁・球同士）
+      var LAUNCH_SPEED = 350;      // 初速 px/s
+      var ZONE_EXTRA_STRAIGHT = 0.75; // 自色の直線区間では追加で25%減（1秒あたり0.75倍）
+      var ZONE_EXTRA_CURVE = 0.85;    // 自色の曲線区間では追加で15%減（1秒あたり0.85倍）
+
+      var ZONE = { LEFT: "left", RIGHT: "right", TOP: "top", BOTTOM: "bottom" };
+
+      // 中心線への最近点と距離、放射方向・正方向接線を返す
+      function spineInfo(x, y) {
+        var cy = Math.max(TOP_Y, Math.min(BOT_Y, y));
+        var dx = x - CX, dy = y - cy;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var rx, ry;
+        if (d < 1e-9) { rx = 1; ry = 0; d = 0; }
+        else { rx = dx / d; ry = dy / d; }
+        return {
+          cx: CX, cy: cy, d: d, rx: rx, ry: ry,
+          // 反時計回り（右直線は上、左直線は下、下曲線は右、上曲線は左）の接線
+          tx: ry, ty: -rx,
+          cap: (cy === TOP_Y && y < TOP_Y) ? "top" : (cy === BOT_Y && y > BOT_Y) ? "bottom" : null
+        };
+      }
+
+      // 球が今いる区画（将来の計測用に構造として保持する）
+      function zoneOf(x, y) {
+        var info = spineInfo(x, y);
+        if (info.cap === "top") return ZONE.TOP;
+        if (info.cap === "bottom") return ZONE.BOTTOM;
+        return x < CX ? ZONE.LEFT : ZONE.RIGHT;
+      }
+
+      // ===== 区切り線＝一方向の弁 =====
+      // 直線と曲線の接続（中心線の端点の高さ）で通路を横切る4本。
+      // forward: 正方向（反時計回り）に横切る時の y の増減符号。
+      //   左直線→下曲線：下向き(+1) / 下曲線→右直線：上向き(-1)
+      //   右直線→上曲線：上向き(-1) / 上曲線→左直線：下向き(+1)
+      // valve: 弁が有効かどうか。4本全てに逆走防止弁が付いている。
+      // 区切り線の描画は valve の有無によらず4本とも行う。
+      var VALVES = [
+        { y: BOT_Y, x1: CX - R_OUT, x2: CX - R_IN, forward: +1, valve: true }, // 左・下（弁あり）
+        { y: BOT_Y, x1: CX + R_IN,  x2: CX + R_OUT, forward: -1, valve: true }, // 右・下（弁あり）
+        { y: TOP_Y, x1: CX + R_IN,  x2: CX + R_OUT, forward: -1, valve: true }, // 右・上（弁あり）
+        { y: TOP_Y, x1: CX - R_OUT, x2: CX - R_IN, forward: +1, valve: true }  // 左・上（弁あり）
+      ];
+
+      // ===== スタート位置（4本の区切り線） =====
+      // スタート位置は4本の区切り線そのもの。各線に2球ずつ、合計8球（緑4・赤4）。
+      // 各球の中心は、その区切り線から手前（周回方向＝反時計回りの上流側）へ
+      // 垂直に14pxずらした位置。レーンは中心線からの距離で
+      // インコース（島に近い側）＝70px、アウトコース（外周に近い側）＝118px。
+      // 右側の2線（右上・右下）は手前が線の下側で、イン＝赤、アウト＝緑。
+      // 左側の2線（左上・左下）は手前が線の上側で、イン＝緑、アウト＝赤。
+      function startPositions() {
+        return [
+          { x: CX + 70,  y: TOP_Y + 14, team: "red"   }, // 右上・イン
+          { x: CX + 118, y: TOP_Y + 14, team: "green" }, // 右上・アウト
+          { x: CX + 70,  y: BOT_Y + 14, team: "red"   }, // 右下・イン
+          { x: CX + 118, y: BOT_Y + 14, team: "green" }, // 右下・アウト
+          { x: CX - 70,  y: BOT_Y - 14, team: "green" }, // 左下・イン
+          { x: CX - 118, y: BOT_Y - 14, team: "red"   }, // 左下・アウト
+          { x: CX - 70,  y: TOP_Y - 14, team: "green" }, // 左上・イン
+          { x: CX - 118, y: TOP_Y - 14, team: "red"   }  // 左上・アウト
+        ];
+      }
+
+      // ===== バンパー =====
+      // 各直線に1個ずつ＋各曲線に1個ずつ、合計4個。全て区画の出口（次の区切り線）の手前。
+      // 通路幅方向はアウトコース寄りで中心線から116px（曲線も同じ116px）。
+      // 外周との隙間は 150 - 116 - 17 = 17px で、球（直径16px）が
+      // 外側をかろうじて通れる。大きさは ver.3 と同じ半径17px。固定物で動かない。
+      // 直線は中央（CY）から進行方向（反時計回り）へ70px前進した位置で、
+      // 次の区切り線まで残り45px。左直線＝緑（下向きに進むので CY+70）、
+      // 右直線＝赤（上向きに進むので CY-70）。
+      // 曲線は中心線端点を中心とする半径116の円弧に沿って、出口の区切り線まで
+      // 弧長45px手前の位置（角度は 45/116 rad ≈ 22.23°）。
+      // 上曲線＝緑：出口は左上。(180 - 116cosθ, 175 - 116sinθ) ≈ (72.6, 131.1)
+      // 下曲線＝赤：出口は右下。(180 + 116cosθ, 405 + 116sinθ) ≈ (287.4, 448.9)
+      // 触れられるのは相手の色の球だけ（自軍色はすり抜ける）。
+      var BUMPER_R = 17;
+      var BUMPERS = [
+        { x: CX - 116, y: CY + 70, team: "green" }, // 左直線 (64, 360)
+        { x: CX + 116, y: CY - 70, team: "red"   }, // 右直線 (296, 220)
+        { x: 72.6,  y: 131.1, team: "green" },      // 上曲線・出口手前
+        { x: 287.4, y: 448.9, team: "red"   }       // 下曲線・出口手前
+      ];
+      var bumperHitsRed = 0;   // 赤バンパーの発動回数
+      var bumperHitsGreen = 0; // 緑バンパーの発動回数
+
+      // ===== SE（ver.3 の仕組みを流用） =====
+      // 全て WebAudio 合成で、音声ファイルは使わない。デフォルトはミュート中。
+      // SE 音量は 0.70（70%）固定で、調節 UI は持たない。BGM は無い。
+      var audioCtx = null, muted = true;
+      var seGain = null;
+      var seVolume = 0.70;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          if (audioCtx) {
+            try {
+              seGain = audioCtx.createGain();
+              seGain.connect(audioCtx.destination);
+            } catch (e) { seGain = null; }
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function blip(freq, dur, gain) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(seGain || audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      }
+
+      // 声は2つ：tone（オシレータ＋指数減衰）と noiseHit（ノイズ＋フィルタ）
+      var noiseBuf = null;
+      function getNoiseBuf() {
+        if (!noiseBuf && audioCtx) {
+          noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+          var d = noiseBuf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        return noiseBuf;
+      }
+      function noiseSrc() {
+        var s = audioCtx.createBufferSource();
+        s.buffer = getNoiseBuf();
+        s.loop = true;
+        return s;
+      }
+      function tone(freqA, freqB, dur, gain, type, delay) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(Math.max(freqA, 1), t);
+        if (freqB && freqB !== freqA) {
+          o.frequency.exponentialRampToValueAtTime(Math.max(freqB, 1), t + dur);
+        }
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(seGain || audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noiseHit(dur, gain, fType, fA, fB, delay) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var s = noiseSrc();
+        var f = audioCtx.createBiquadFilter();
+        f.type = fType;
+        f.frequency.setValueAtTime(fA, t);
+        if (fB) f.frequency.exponentialRampToValueAtTime(Math.max(fB, 10), t + dur);
+        f.Q.value = 1.1;
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        s.connect(f); f.connect(g); g.connect(seGain || audioCtx.destination);
+        s.start(t); s.stop(t + dur + 0.02);
+      }
+      // 衝突音は物理処理中にキューへ集め、フレーム末尾に最も速い最大4件だけ鳴らす。
+      // 同じ球は 0.06 秒以内は再び鳴らさず、衝突速度 175px/s 未満は無音。
+      // 例外：球同士の衝突で 150px/s 以下のものは、澄んだ鈴の音（playBellSound）を鳴らす。
+      var collQueue = [];
+      function noteCollision(speed, kind, b1, b2) {
+        var bell = kind === "ball" && speed <= 150;
+        if (!bell && speed < 175) return;
+        var nowMs = performance.now();
+        if (b1 && nowMs - (b1.lastHitSe || 0) < 60) return;
+        if (b2 && nowMs - (b2.lastHitSe || 0) < 60) return;
+        if (b1) b1.lastHitSe = nowMs;
+        if (b2) b2.lastHitSe = nowMs;
+        collQueue.push({ speed: speed, kind: kind, bell: bell });
+      }
+      // 低速の球同士の衝突音：澄んだガラス／鈴の音。
+      // 高い純音（サイン波）を基音に、かすかな倍音を添え、約1秒の柔らかい余韻にする。
+      // ノイズ成分は入れない。音程は当たるたびに数種類から選び、風鈴のような揺らぎを持たせる。
+      var BELL_FREQS = [1568, 1760, 2093];
+      function playBellSound() {
+        var f = BELL_FREQS[Math.floor(Math.random() * BELL_FREQS.length)];
+        tone(f, f, 1.0, 0.07, "sine");
+        tone(f * 2, f * 2, 0.55, 0.022, "sine");
+        tone(f * 3, f * 3, 0.3, 0.008, "sine");
+      }
+      function flushCollisions() {
+        if (!collQueue.length) return;
+        collQueue.sort(function (a, b) { return b.speed - a.speed; });
+        var n = Math.min(collQueue.length, 4);
+        for (var i = 0; i < n; i++) {
+          var c = collQueue[i];
+          if (c.bell) { playBellSound(); continue; }
+          var k = Math.min(1, Math.max(0, (c.speed - 175) / (3000 - 175)));
+          var vol = 0.02 + Math.sqrt(k) * 0.15;
+          var base = c.kind === "wall" ? 250 : c.kind === "ball" ? 330 : c.kind === "valve" ? 210 : 290;
+          var fr = base * (0.9 + k * 0.5) * (0.94 + Math.random() * 0.12);
+          tone(fr, fr * 0.8, 0.06, vol, "triangle");
+        }
+        collQueue.length = 0;
+      }
+      function playLaunchSound() {
+        // ver.3 そのまま：lowpass ノイズの小さな噴き出し＋ 470→340Hz のサイン
+        noiseHit(0.09, 0.10, "lowpass", 900, 300);
+        tone(470, 340, 0.07, 0.05, "sine");
+      }
+      var lastBumperSeMs = 0;
+      function playBumperSound() {
+        // ver.3 そのまま。ただし同時多発で重なり過ぎないよう約50msの間引きを付ける
+        var nowMs = performance.now();
+        if (nowMs - lastBumperSeMs < 50) return;
+        lastBumperSeMs = nowMs;
+        tone(740, 740, 0.13, 0.20, "triangle");
+        tone(1480, 1480, 0.09, 0.10, "sine");
+      }
+
+      var balls = [];
+      function resetBalls() {
+        balls = startPositions().map(function (p) {
+          return { x: p.x, y: p.y, px: p.x, py: p.y, vx: 0, vy: 0, team: p.team, zone: zoneOf(p.x, p.y), lastHitSe: 0 };
+        });
+      }
+      resetBalls();
+
+      var running = false;
+      var hasLaunchedOnce = false;
+      function launch() {
+        ensureAudio();
+        if (!hasLaunchedOnce) {
+          hasLaunchedOnce = true;
+          if (muted) {
+            muted = false;
+            var sb = document.getElementById("soundBtn");
+            if (sb) sb.classList.remove("muted");
+          }
+        }
+        bumperHitsRed = 0;
+        bumperHitsGreen = 0;
+        updateBumperCount();
+        resetBalls();
+        for (var i = 0; i < balls.length; i++) {
+          var a = Math.random() * Math.PI * 2; // 全方向ランダム（逆走は弁が止める）
+          balls[i].vx = Math.cos(a) * LAUNCH_SPEED;
+          balls[i].vy = Math.sin(a) * LAUNCH_SPEED;
+        }
+        running = true;
+        playLaunchSound();
+      }
+
+      // ===== 物理ステップ =====
+      function stepBall(b, dt) {
+        b.px = b.x; b.py = b.y;
+
+        // 摩擦（3段減衰：750超は保持率0.50、100以上は保持率0.87、100未満は保持率0.97）
+        // 自色の区間では追加減速が重なる（直線は25%減＝0.75倍、曲線は15%減＝0.85倍）
+        var sp0 = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        var f = Math.pow(sp0 > SPEED_HIGH ? RETENTION_HIGH : sp0 < SPEED_BORDER ? RETENTION_LOW : RETENTION, dt);
+        var zone = zoneOf(b.x, b.y);
+        var zoneExtra = null;
+        if (b.team === "red") {
+          if (zone === ZONE.RIGHT) zoneExtra = ZONE_EXTRA_STRAIGHT;
+          else if (zone === ZONE.BOTTOM) zoneExtra = ZONE_EXTRA_CURVE;
+        } else if (b.team === "green") {
+          if (zone === ZONE.LEFT) zoneExtra = ZONE_EXTRA_STRAIGHT;
+          else if (zone === ZONE.TOP) zoneExtra = ZONE_EXTRA_CURVE;
+        }
+        if (zoneExtra !== null) f *= Math.pow(zoneExtra, dt);
+        b.vx *= f; b.vy *= f;
+
+        // 停止判定：速度が STOP_SPEED 以下になったら完全に止める（リスタートまで止まったまま）
+        var sp1 = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        if (sp1 <= STOP_SPEED) { b.vx = 0; b.vy = 0; }
+
+        // 移動
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // 外周と島（中心線からの距離で判定し、放射方向で反射）
+        var info = spineInfo(b.x, b.y);
+        if (info.d > D_MAX) {
+          var push = D_MAX - info.d;
+          b.x += info.rx * push; b.y += info.ry * push;
+          var vr = b.vx * info.rx + b.vy * info.ry;
+          if (vr > 0) {
+            noteCollision(Math.abs(vr), "wall", b);
+            b.vx -= (1 + REST) * vr * info.rx; b.vy -= (1 + REST) * vr * info.ry;
+          }
+        } else if (info.d < D_MIN) {
+          var push2 = D_MIN - info.d;
+          b.x += info.rx * push2; b.y += info.ry * push2;
+          var vr2 = b.vx * info.rx + b.vy * info.ry;
+          if (vr2 < 0) {
+            noteCollision(Math.abs(vr2), "wall", b);
+            b.vx -= (1 + REST) * vr2 * info.rx; b.vy -= (1 + REST) * vr2 * info.ry;
+          }
+        }
+
+        // 区切り線の一方向弁（中心の前フレーム比較で横切り判定）
+        // valve: false の線は弁なしで、両方向に素通りする。
+        for (var i = 0; i < VALVES.length; i++) {
+          var v = VALVES[i];
+          if (!v.valve) continue;
+          var wasAbove = b.py < v.y, isAbove = b.y < v.y;
+          if (wasAbove === isAbove) continue;
+          var denom = (b.y - b.py);
+          var t = denom !== 0 ? (v.y - b.py) / denom : 0;
+          var crossX = b.px + (b.x - b.px) * t;
+          if (crossX < v.x1 - BALL_R || crossX > v.x2 + BALL_R) continue;
+          var dir = b.y > b.py ? +1 : -1; // 横切った向き（下向き +1）
+          if (dir !== v.forward) {
+            // 逆方向の横切りは自分の区画側へ戻し、線に垂直な成分（y成分）を反射
+            noteCollision(Math.abs(b.vy), "valve", b);
+            b.y = b.py;
+            b.vy = -b.vy * REST;
+          }
+        }
+      }
+
+      function collideBalls() {
+        for (var i = 0; i < balls.length; i++) {
+          for (var j = i + 1; j < balls.length; j++) {
+            var a = balls[i], b = balls[j];
+            var dx = b.x - a.x, dy = b.y - a.y;
+            var d2 = dx * dx + dy * dy, minD = BALL_R * 2;
+            if (d2 >= minD * minD || d2 === 0) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var overlap = (minD - d) / 2;
+            a.x -= nx * overlap; a.y -= ny * overlap;
+            b.x += nx * overlap; b.y += ny * overlap;
+            // 等質量の衝突：法線成分を反発係数つきで交換
+            var van = a.vx * nx + a.vy * ny;
+            var vbn = b.vx * nx + b.vy * ny;
+            var rel = van - vbn;
+            if (rel > 0) {
+              var imp = rel * (1 + REST) / 2;
+              a.vx -= imp * nx; a.vy -= imp * ny;
+              b.vx += imp * nx; b.vy += imp * ny;
+              noteCollision(rel, "ball", a, b);
+            }
+          }
+        }
+      }
+
+      // バンパーとの衝突（ver.3 の発動処理と同じ。クールタイムなし）
+      // 相手の色の球だけが当たる。自軍の色は分離も反射もせずすり抜ける。
+      // 中心間距離が両半径の和（25px）未満になったら法線方向へ25pxに押し出し、
+      // バンパーへ向かう法線成分（vn < 0）があれば完全反射し、速さを +400px/s する。
+      function collideBumpers() {
+        var minD = BALL_R + BUMPER_R;
+        for (var i = 0; i < balls.length; i++) {
+          var b = balls[i];
+          for (var j = 0; j < BUMPERS.length; j++) {
+            var bp = BUMPERS[j];
+            if (b.team === bp.team) continue; // 自軍の色はすり抜ける
+            var dx = b.x - bp.x, dy = b.y - bp.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; d = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            b.x = bp.x + nx * minD;
+            b.y = bp.y + ny * minD;
+            var vn = b.vx * nx + b.vy * ny;
+            if (vn < 0) {
+              b.vx -= 2 * vn * nx;
+              b.vy -= 2 * vn * ny;
+              var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+              if (sp > 1e-9) {
+                var k = (sp + 400) / sp;
+                b.vx *= k; b.vy *= k;
+              }
+              if (bp.team === "red") bumperHitsRed++;
+              else bumperHitsGreen++;
+              updateBumperCount();
+              playBumperSound();
+            }
+          }
+        }
+      }
+
+      function physics(dt) {
+        // 初速 3000px/s でも壁・弁をすり抜けないよう、移動量でサブステップ分割
+        var maxSp = 0;
+        for (var i = 0; i < balls.length; i++) {
+          var s = Math.sqrt(balls[i].vx * balls[i].vx + balls[i].vy * balls[i].vy);
+          if (s > maxSp) maxSp = s;
+        }
+        var n = Math.max(1, Math.min(64, Math.ceil(maxSp * dt / 4)));
+        var sdt = dt / n;
+        for (var k = 0; k < n; k++) {
+          for (var m = 0; m < balls.length; m++) stepBall(balls[m], sdt);
+          collideBalls();
+          collideBumpers();
+        }
+        for (var q = 0; q < balls.length; q++) {
+          balls[q].zone = zoneOf(balls[q].x, balls[q].y);
+        }
+      }
+
+      // ===== 描画 =====
+      var cv = document.getElementById("cv");
+      var ctx = cv.getContext("2d");
+      var scale = 1;
+
+      function palette() {
+        var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        return dark ? {
+          // zones の並びは [左直線, 右直線, 上曲線, 下曲線]。
+          // 左直線と上曲線は緑系、右直線と下曲線は赤系（ダークでは淡色を沈めた調子）
+          zones: ["#3d5140", "#57403d", "#465c4a", "#604744"],
+          island: "#20261f", islandEdge: "#4a5a48",
+          edge: "#79828b", divider: "rgba(230,236,240,0.35)",
+          bumperGold: "#e8b400", bumperInner: "#1a1f2e",
+          bumperRed: "#ff6a5e", bumperGreen: "#3ecf6e"
+        } : {
+          // 左直線と上曲線はパステル緑、右直線と下曲線はパステル赤
+          zones: ["#c9e7c3", "#f6cdc8", "#d3ecd0", "#f9d8d3"],
+          island: "#a9bd9f", islandEdge: "#7d9472",
+          edge: "#6e777e", divider: "rgba(40,48,54,0.35)",
+          bumperGold: "#e8b400", bumperInner: "#ffffff",
+          bumperRed: "#e2483d", bumperGreen: "#1fa855"
+        };
+      }
+
+      function capsulePath(rad) {
+        ctx.beginPath();
+        ctx.moveTo(CX - rad, TOP_Y);
+        ctx.lineTo(CX - rad, BOT_Y);
+        ctx.arc(CX, BOT_Y, rad, Math.PI, 0, true);
+        ctx.lineTo(CX + rad, TOP_Y);
+        ctx.arc(CX, TOP_Y, rad, 0, Math.PI, true);
+        ctx.closePath();
+      }
+
+      function draw() {
+        var pal = palette();
+        ctx.clearRect(0, 0, W, H);
+
+        // 区画ごとの舗装色（クリップして外周キャプセルを塗る）
+        var zoneRects = [
+          { z: 0, x: 0,     y: TOP_Y, w: CX,      h: BOT_Y - TOP_Y }, // 左直線
+          { z: 1, x: CX,    y: TOP_Y, w: W - CX,  h: BOT_Y - TOP_Y }, // 右直線
+          { z: 2, x: 0,     y: 0,     w: W,       h: TOP_Y },         // 上曲線
+          { z: 3, x: 0,     y: BOT_Y, w: W,       h: H - BOT_Y }      // 下曲線
+        ];
+        for (var i = 0; i < zoneRects.length; i++) {
+          var r = zoneRects[i];
+          ctx.save();
+          ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+          capsulePath(R_OUT);
+          ctx.fillStyle = pal.zones[r.z];
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 島
+        capsulePath(R_IN);
+        ctx.fillStyle = pal.island;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = pal.islandEdge;
+        ctx.stroke();
+
+        // 外周の縁
+        capsulePath(R_OUT);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.edge;
+        ctx.stroke();
+
+        // 区切り線（＝弁の位置）
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = pal.divider;
+        for (var vi = 0; vi < VALVES.length; vi++) {
+          var v = VALVES[vi];
+          ctx.beginPath();
+          ctx.moveTo(v.x1, v.y);
+          ctx.lineTo(v.x2, v.y);
+          ctx.stroke();
+        }
+
+        // バンパー（ver.3 の円盤の作り：外円＋内円0.68＋星＋ハイライト。
+        // 主色は金、縁＝サブ色（右・赤／左・緑）、中心の星は両方とも金の塗り＋サブ色の輪郭）
+        for (var pi = 0; pi < BUMPERS.length; pi++) {
+          var bp2 = BUMPERS[pi];
+          var sub = bp2.team === "green" ? pal.bumperGreen : pal.bumperRed;
+          var fr = BUMPER_R;
+          // 外円：地は金、縁（リング）はサブ色
+          ctx.beginPath();
+          ctx.arc(bp2.x, bp2.y, fr, 0, Math.PI * 2);
+          ctx.fillStyle = pal.bumperGold;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          // 内側の円：半径 0.68 倍、地は ver.3 の arena-fill、縁はサブ色
+          ctx.beginPath();
+          ctx.arc(bp2.x, bp2.y, fr * 0.68, 0, Math.PI * 2);
+          ctx.fillStyle = pal.bumperInner;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          // 中心の星（ver.3 の形・比率そのまま：5本、外0.44／内0.19、塗りは金、輪郭はサブ色）
+          ctx.beginPath();
+          var spikes = 5, starOuter = fr * 0.44, starInner = fr * 0.19;
+          for (var si = 0; si < spikes * 2; si++) {
+            var sr = si % 2 === 0 ? starOuter : starInner;
+            var sa = -Math.PI / 2 + si * Math.PI / spikes;
+            var sx = bp2.x + Math.cos(sa) * sr;
+            var sy = bp2.y + Math.sin(sa) * sr;
+            if (si === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = pal.bumperGold;
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          // ハイライト（ver.3 と同じ位置・大きさ・透明度）
+          ctx.beginPath();
+          ctx.arc(bp2.x - fr * 0.34, bp2.y - fr * 0.38, fr * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,.5)";
+          ctx.fill();
+        }
+
+        // 球
+        for (var bi = 0; bi < balls.length; bi++) {
+          var b = balls[bi];
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+          ctx.fillStyle = b.team === "green" ? "#2fa84f" : "#e0483e";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = b.team === "green" ? "#1c6b32" : "#9c2b23";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(b.x - 2.5, b.y - 2.5, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.55)";
+          ctx.fill();
+          // 陣営の印（色に頼らず見分けるため）：緑＝中心に白い丸点、赤＝中心に白い三角
+          ctx.fillStyle = "#ffffff";
+          if (b.team === "green") {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y - 3.8);
+            ctx.lineTo(b.x + 3.4, b.y + 2.4);
+            ctx.lineTo(b.x - 3.4, b.y + 2.4);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // ===== 画面フィット =====
+      function fit() {
+        var stage = cv.parentElement;
+        var availW = stage.clientWidth, availH = stage.clientHeight;
+        var s = Math.min(availW / W, availH / H);
+        var dpr = window.devicePixelRatio || 1;
+        scale = s;
+        cv.style.width = (W * s) + "px";
+        cv.style.height = (H * s) + "px";
+        cv.width = Math.round(W * s * dpr);
+        cv.height = Math.round(H * s * dpr);
+        ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+      }
+      window.addEventListener("resize", fit);
+
+      // ===== メインループ =====
+      var readout = document.getElementById("speedReadout");
+      var bumperEl = document.getElementById("bumperCount");
+      function updateBumperCount() {
+        bumperEl.textContent = "バンパー 赤 " + bumperHitsRed + "回 / 緑 " + bumperHitsGreen + "回";
+      }
+      var last = null, readTimer = 0;
+      function frame(ts) {
+        if (last === null) last = ts;
+        var dt = Math.min(0.033, (ts - last) / 1000);
+        last = ts;
+        if (running && dt > 0) { physics(dt); flushCollisions(); }
+        draw();
+        readTimer += dt;
+        if (readTimer > 0.12) {
+          readTimer = 0;
+          var mn = Infinity, mx = 0;
+          for (var i = 0; i < balls.length; i++) {
+            var sp = Math.sqrt(balls[i].vx * balls[i].vx + balls[i].vy * balls[i].vy);
+            if (sp < mn) mn = sp;
+            if (sp > mx) mx = sp;
+          }
+          readout.textContent = "速度 min " + Math.round(mn) + " / max " + Math.round(mx) + " px/s";
+        }
+        requestAnimationFrame(frame);
+      }
+
+      // スタートボタン：画面側のハンドラへ伝播させない（二重実行防止）
+      document.getElementById("startBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        launch();
+      });
+      // ミュートボタン：デフォルトはミュート中。切り替えは画面タップ＝スタートへ伝播させない
+      var soundBtn = document.getElementById("soundBtn");
+      soundBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        muted = !muted;
+        soundBtn.classList.toggle("muted", muted);
+        if (!muted) blip(660, 0.08, 0.08);
+      });
+      // 画面（プレイ領域全体）のタップ／クリックでもスタートと同じ経路で発射する
+      document.querySelector(".wrap").addEventListener("click", launch);
+      fit();
+      draw();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
