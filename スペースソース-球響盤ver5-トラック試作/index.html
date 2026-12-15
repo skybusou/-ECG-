@@ -1,0 +1,1923 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>球響盤 ver.5 トラック試作</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #f0f3ee;
+        --panel: #ffffff;
+        --ink: #23282a;
+        --ink-dim: #6a7276;
+        --line: #d4d9d4;
+        --btn-bg: #2e7d46;
+        --btn-ink: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16191b;
+          --panel: #1d2126;
+          --ink: #e8ebee;
+          --ink-dim: #98a1a8;
+          --line: #333a40;
+          --btn-bg: #35a05a;
+          --btn-ink: #0c130e;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        overflow: hidden;
+      }
+      .wrap {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px 10px 6px;
+        gap: 8px;
+      }
+      .bar {
+        width: 100%;
+        max-width: 430px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      #startBtn {
+        appearance: none;
+        border: none;
+        border-radius: 10px;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 10px 30px;
+        width: 154px; /* 元の描画幅159pxから5px狭くした（余白ではなく幅の変更） */
+        min-height: 44px;
+        cursor: pointer;
+      }
+      #startBtn:active { filter: brightness(1.15); }
+      .left-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sound-btn {
+        flex: 0 0 auto;
+        width: 40px; height: 40px;
+        min-height: 40px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-dim);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .sound-btn svg { width: 20px; height: 20px; display: block; }
+      .sound-btn .slash { display: none; }
+      .sound-btn.muted .slash { display: block; }
+      .sound-btn.muted .waves { display: none; }
+      .sound-btn.muted { opacity: 0.55; }
+      .settings-panel {
+        position: absolute;
+        top: 58px;
+        left: 10px;
+        width: min(78%, 300px);
+        background: var(--panel);
+        color: var(--ink);
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 10px 28px rgba(20, 30, 25, 0.28);
+        padding: 12px 14px 14px;
+        z-index: 30;
+      }
+      .settings-panel.hidden { display: none; }
+      .settings-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .settings-title {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+      .settings-close {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--ink-dim);
+        font-size: 18px;
+        line-height: 1;
+        width: 32px; height: 32px;
+        min-height: 32px;
+        border-radius: 8px;
+        cursor: pointer;
+        padding: 0;
+      }
+      .settings-close:active { background: var(--line); }
+      .settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--ink-dim);
+        margin-bottom: 2px;
+      }
+      .settings-val {
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        font-weight: 700;
+      }
+      #seVolume {
+        width: 100%;
+        min-height: 28px;
+        accent-color: var(--btn-bg);
+        margin: 0;
+        cursor: pointer;
+      }
+      .settings-box {
+        margin-top: 14px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 10px 4px;
+      }
+      .settings-box-title {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--ink-dim);
+        margin-bottom: 6px;
+      }
+      .task-btn {
+        appearance: none;
+        display: block;
+        width: 100%;
+        border: 1.5px solid var(--line);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 700;
+        text-align: left;
+        padding: 8px 10px;
+        min-height: 40px;
+        cursor: pointer;
+        margin-bottom: 6px;
+      }
+      .task-btn:active { background: var(--line); }
+      .speed {
+        font-size: 12px;
+        color: var(--ink-dim);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+      .right-info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        min-width: 0;
+      }
+      .stage {
+        flex: 1 1 auto;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+      canvas { display: block; touch-action: none; }
+      .wrap { position: relative; }
+      .popup {
+        position: absolute;
+        top: 58px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(92%, 360px);
+        background: var(--panel);
+        color: var(--ink);
+        border: 1.5px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 10px 28px rgba(20, 30, 25, 0.28);
+        padding: 14px 16px 16px;
+        z-index: 20;
+        text-align: center;
+      }
+      .popup.hidden { display: none; }
+      .popup-title {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        margin-bottom: 6px;
+      }
+      .popup-text {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--ink-dim);
+        margin: 0 0 12px;
+      }
+      .popup-btn {
+        appearance: none;
+        border: none;
+        border-radius: 10px;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 10px 34px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .popup-btn:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+        filter: grayscale(0.4);
+      }
+      .popup-btn:not(:disabled):active { filter: brightness(1.15); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="bar">
+        <div class="left-group">
+          <button id="startBtn" type="button">リスタート</button>
+          <button class="sound-btn muted" id="soundBtn" type="button" aria-label="音のオン・オフ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+              <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path class="waves" d="M18.2 6a9 9 0 0 1 0 12"></path>
+              <line class="slash" x1="4" y1="4" x2="20" y2="20"></line>
+            </svg>
+          </button>
+          <button class="sound-btn" id="settingsBtn" type="button" aria-label="設定メニュー" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.72 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+        <div class="right-info">
+          <div class="speed" id="speedReadout">速度 min 0 / max 0 px/s</div>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas id="cv"></canvas>
+      </div>
+      <div class="popup hidden" id="taskPopup">
+        <div class="popup-title">タスク1</div>
+        <p class="popup-text">トラックの下半分をタッチして、奈落を1つ置いてください。</p>
+        <button class="popup-btn" id="decideBtn" type="button" disabled>決定</button>
+      </div>
+      <div class="popup hidden" id="task2Popup">
+        <div class="popup-title">タスク2</div>
+        <p class="popup-text">お題：玉の発射位置を決める。<br />トラックの下半分をタッチして、緑と赤の玉の発射位置を決めてください。</p>
+        <button class="popup-btn" id="decide2Btn" type="button">決定</button>
+      </div>
+      <div class="settings-panel hidden" id="settingsPanel">
+        <div class="settings-head">
+          <span class="settings-title">設定</span>
+          <button class="settings-close" id="settingsClose" type="button" aria-label="設定を閉じる">×</button>
+        </div>
+        <div class="settings-row">
+          <label for="seVolume">SE 音量</label>
+          <span class="settings-val" id="seVolumeVal">15%</span>
+        </div>
+        <input type="range" id="seVolume" min="0" max="100" step="1" value="15" />
+        <div class="settings-box">
+          <div class="settings-box-title">タスク</div>
+          <button class="task-btn" id="task1Btn" type="button">タスク1</button>
+          <button class="task-btn" id="task2Btn" type="button">タスク2</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      // ===== コース寸法（論理座標） =====
+      // 中心線（spine）は縦の線分。外周・島はどちらもこの線分からの距離で決まる。
+      // 通路幅 = R_OUT - R_IN = 150 - 38 = 112px（球の直径16pxの7倍）
+      var W = 360, H = 580;
+      var CX = W / 2, CY = H / 2;
+      var HALF = 115;              // 中心線の半分の長さ（線分は CY-HALF 〜 CY+HALF）
+      var R_OUT = 150;             // 中心線から外周までの距離
+      var R_IN  = 38;              // 中心線から島の縁までの距離
+      var BALL_R = 8;              // 球の半径（ver.3 基本 17 の半分 8.5 を切り捨て）
+      var D_MIN = R_IN + BALL_R;   // 球の中心が島側に入れる限界
+      var D_MAX = R_OUT - BALL_R;  // 球の中心が外周側に出られる限界
+
+      var TOP_Y = CY - HALF;       // 中心線の上端点の高さ
+      var BOT_Y = CY + HALF;       // 中心線の下端点の高さ
+
+      // ===== 物理定数（ver.3 の基礎） =====
+      var RETENTION = 0.87;        // 速度100以上750以下は1秒で87%（保持率0.87）
+      var RETENTION_LOW = 0.97;    // 速度100未満は1秒で97%（保持率0.97）。下限なしで減衰し続ける
+      var RETENTION_HIGH = 0.5;    // 速度750を超えたら1秒で50%（保持率0.5）
+      var SPEED_BORDER = 100;      // 減衰率が切り替わる境界 px/s
+      var SPEED_HIGH = 750;        // 高速側の減衰率が切り替わる境界 px/s
+      var STOP_SPEED = 10;         // この速度以下になったら完全停止（速度0）
+      var REST = 0.86;             // 反発係数（壁・弁・球同士）
+      var LAUNCH_SPEED = 350;      // 初速 px/s
+      var ZONE_EXTRA_STRAIGHT = 0.75; // 自色の直線区間では追加で25%減（1秒あたり0.75倍）
+      var ZONE_EXTRA_CURVE = 0.85;    // 自色の曲線区間では追加で15%減（1秒あたり0.85倍）
+
+      var ZONE = { LEFT: "left", RIGHT: "right", TOP: "top", BOTTOM: "bottom" };
+
+      // 中心線への最近点と距離、放射方向・正方向接線を返す
+      function spineInfo(x, y) {
+        var cy = Math.max(TOP_Y, Math.min(BOT_Y, y));
+        var dx = x - CX, dy = y - cy;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var rx, ry;
+        if (d < 1e-9) { rx = 1; ry = 0; d = 0; }
+        else { rx = dx / d; ry = dy / d; }
+        return {
+          cx: CX, cy: cy, d: d, rx: rx, ry: ry,
+          // 反時計回り（右直線は上、左直線は下、下曲線は右、上曲線は左）の接線
+          tx: ry, ty: -rx,
+          cap: (cy === TOP_Y && y < TOP_Y) ? "top" : (cy === BOT_Y && y > BOT_Y) ? "bottom" : null
+        };
+      }
+
+      // 球が今いる区画（将来の計測用に構造として保持する）
+      function zoneOf(x, y) {
+        var info = spineInfo(x, y);
+        if (info.cap === "top") return ZONE.TOP;
+        if (info.cap === "bottom") return ZONE.BOTTOM;
+        return x < CX ? ZONE.LEFT : ZONE.RIGHT;
+      }
+
+      // ===== 区切り線＝一方向の弁 =====
+      // 直線と曲線の接続（中心線の端点の高さ）で通路を横切る4本。
+      // forward: 正方向（反時計回り）に横切る時の y の増減符号。
+      //   左直線→下曲線：下向き(+1) / 下曲線→右直線：上向き(-1)
+      //   右直線→上曲線：上向き(-1) / 上曲線→左直線：下向き(+1)
+      // valve: 弁が有効かどうか。4本全てに逆走防止弁が付いている。
+      // 区切り線の描画は valve の有無によらず4本とも行う。
+      var VALVES = [
+        { y: BOT_Y, x1: CX - R_OUT, x2: CX - R_IN, forward: +1, valve: true }, // 左・下（弁あり）
+        { y: BOT_Y, x1: CX + R_IN,  x2: CX + R_OUT, forward: -1, valve: true }, // 右・下（弁あり）
+        { y: TOP_Y, x1: CX + R_IN,  x2: CX + R_OUT, forward: -1, valve: true }, // 右・上（弁あり）
+        { y: TOP_Y, x1: CX - R_OUT, x2: CX - R_IN, forward: +1, valve: true }  // 左・上（弁あり）
+      ];
+
+      // ===== スタート位置（4本の区切り線） =====
+      // スタート位置は4本の区切り線そのもの。各線に2球ずつ、合計8球（緑4・赤4）。
+      // 各球の中心は、その区切り線から手前（周回方向＝反時計回りの上流側）へ
+      // 垂直に14pxずらした位置。レーンは中心線からの距離で
+      // インコース（島に近い側）＝70px、アウトコース（外周に近い側）＝118px。
+      // 右側の2線（右上・右下）は手前が線の下側で、イン＝赤、アウト＝緑。
+      // 左側の2線（左上・左下）は手前が線の上側で、イン＝緑、アウト＝赤。
+      function startPositions() {
+        return [
+          { x: CX + 70,  y: TOP_Y + 14, team: "red"   }, // 右上・イン
+          { x: CX + 118, y: TOP_Y + 14, team: "green" }, // 右上・アウト
+          { x: CX + 70,  y: BOT_Y + 14, team: "red"   }, // 右下・イン
+          { x: CX + 118, y: BOT_Y + 14, team: "green" }, // 右下・アウト
+          { x: CX - 70,  y: BOT_Y - 14, team: "green" }, // 左下・イン
+          { x: CX - 118, y: BOT_Y - 14, team: "red"   }, // 左下・アウト
+          { x: CX - 70,  y: TOP_Y - 14, team: "green" }, // 左上・イン
+          { x: CX - 118, y: TOP_Y - 14, team: "red"   }  // 左上・アウト
+        ];
+      }
+
+      // ===== バンパー =====
+      // 各直線に1個ずつ＋各曲線に1個ずつ、合計4個。全て区画の出口（次の区切り線）の手前。
+      // 加えて島の中央（盤面中心）に1個。サブ色は置かれる場所＝島の色の黄色で、
+      // 玉は島に入れないため、発動するのは球だけになる。
+      // 通路幅方向はアウトコース寄りで中心線から116px（曲線も同じ116px）。
+      // 外周との隙間は 150 - 116 - 17 = 17px で、球（直径16px）が
+      // 外側をかろうじて通れる。大きさは ver.3 と同じ半径17px。固定物で動かない。
+      // 直線は中央（CY）から進行方向（反時計回り）へ70px前進した位置で、
+      // 次の区切り線まで残り45px。左直線＝緑（下向きに進むので CY+70）、
+      // 右直線＝赤（上向きに進むので CY-70）。
+      // 曲線は中心線端点を中心とする半径116の円弧に沿って、出口の区切り線まで
+      // 弧長45px手前の位置（角度は 45/116 rad ≈ 22.23°）。
+      // 上曲線＝緑：出口は左上。(180 - 116cosθ, 175 - 116sinθ) ≈ (72.6, 131.1)
+      // 下曲線＝赤：出口は右下。(180 + 116cosθ, 405 + 116sinθ) ≈ (287.4, 448.9)
+      // 玉が触れられるのは相手の色のバンパーだけ（自軍色はすり抜ける）。
+      // 球は色の制限なしに当たって発動する（collideBigBumpers）。
+      var BUMPER_R = 17;
+      var BUMPERS = [
+        { x: CX - 116, y: CY + 70, team: "green"  }, // 左直線 (64, 360)
+        { x: CX + 116, y: CY - 70, team: "red"    }, // 右直線 (296, 220)
+        { x: 72.6,  y: 131.1, team: "green" },       // 上曲線・出口手前
+        { x: 287.4, y: 448.9, team: "red"   },       // 下曲線・出口手前
+        { x: CX, y: CY, team: "yellow", island: true } // 島の中央（盤面中心 180, 290）
+      ];
+
+      // ===== 球 =====
+      // トラックを回る素の8個（半径8px）は「玉」、こちらは ver.3 の様な「球」。
+      // 各区画のコース経路の中央に1つずつ、その区画の色で置く。合計4個。
+      // 能力はなし。普段は静止しているが、玉や他の球に叩かれると動き出す。
+      // オープニングへのリスタートでは動かず、初期位置へも戻らない
+      // （叩かれて移った先に残る）。オープニングから初めて place へ入る時は
+      // 玉も球も止めず、位置も戻さず、走り続ける盤面の上で配置する。
+      // タスク1へのリスタートで place へ戻る時と「決定」の時は初期位置へ
+      // 戻って静止する（resetBigBalls）。
+      // 球側の減衰は玉の仕様とは無関係に ver.3 の球のものを使う：
+      // 指数減衰率 FRICTION = 0.55（速度に exp(-0.55*dt) を掛ける形）。
+      var BALL_FRICTION = 0.55; // ver.3 の FRICTION
+      var BIG_BALL_R = 17;      // 球の半径（ver.3 の基本サイズ）
+      var BIG_STOP_SPEED = 10;  // 球の完全停止閾値：これ未満になったら球は完全停止する（玉の STOP_SPEED と同じ10px/s）
+      // 衝突の質量は玉が64（半径8の2乗）、球は見た目の大きさとは別に75とする
+      var MASS_SMALL = BALL_R * BALL_R;
+      var MASS_BIG = 75;
+      var BIG_BALL_INIT = [
+        { x: 70,  y: 290, team: "green" }, // 左直線の中央
+        { x: 290, y: 290, team: "red"   }, // 右直線の中央
+        { x: 180, y: 65,  team: "green" }, // 上曲線の中央
+        { x: 180, y: 515, team: "red"   }  // 下曲線の中央
+      ];
+      var BIG_BALLS = BIG_BALL_INIT.map(function (p) {
+        return { x: p.x, y: p.y, px: p.x, py: p.y, vx: 0, vy: 0, team: p.team, lastHitSe: 0 };
+      });
+      // 球を初期配置（各区画中央）へ戻して静止させる
+      function resetBigBalls() {
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var g = BIG_BALLS[i], p = BIG_BALL_INIT[i];
+          g.x = p.x; g.y = p.y; g.px = p.x; g.py = p.y;
+          g.vx = 0; g.vy = 0;
+        }
+      }
+
+      // ===== SE（ver.3 の仕組みを流用） =====
+      // 全て WebAudio 合成で、音声ファイルは使わない。デフォルトはミュート中。
+      // SE 音量は初期値 0.15（15%）で、歯車メニューのスライダーで調整できる。BGM は無い。
+      var audioCtx = null, muted = true;
+      var seGain = null;
+      var seVolume = 0.15;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          if (audioCtx) {
+            try {
+              seGain = audioCtx.createGain();
+              seGain.connect(audioCtx.destination);
+            } catch (e) { seGain = null; }
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function blip(freq, dur, gain) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(seGain || audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      }
+
+      // 声は2つ：tone（オシレータ＋指数減衰）と noiseHit（ノイズ＋フィルタ）
+      var noiseBuf = null;
+      function getNoiseBuf() {
+        if (!noiseBuf && audioCtx) {
+          noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+          var d = noiseBuf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        return noiseBuf;
+      }
+      function noiseSrc() {
+        var s = audioCtx.createBufferSource();
+        s.buffer = getNoiseBuf();
+        s.loop = true;
+        return s;
+      }
+      function tone(freqA, freqB, dur, gain, type, delay) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(Math.max(freqA, 1), t);
+        if (freqB && freqB !== freqA) {
+          o.frequency.exponentialRampToValueAtTime(Math.max(freqB, 1), t + dur);
+        }
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(seGain || audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noiseHit(dur, gain, fType, fA, fB, delay) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var s = noiseSrc();
+        var f = audioCtx.createBiquadFilter();
+        f.type = fType;
+        f.frequency.setValueAtTime(fA, t);
+        if (fB) f.frequency.exponentialRampToValueAtTime(Math.max(fB, 10), t + dur);
+        f.Q.value = 1.1;
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        s.connect(f); f.connect(g); g.connect(seGain || audioCtx.destination);
+        s.start(t); s.stop(t + dur + 0.02);
+      }
+      // 衝突音は物理処理中にキューへ集め、フレーム末尾に最も速い最大4件だけ鳴らす。
+      // 同じ球は 0.06 秒以内は再び鳴らさず、衝突速度 175px/s 未満は無音。
+      // 例外：球同士の衝突で 150px/s 以下のものは、澄んだ鈴の音（playBellSound）を鳴らす。
+      var collQueue = [];
+      function noteCollision(speed, kind, b1, b2) {
+        var bell = kind === "ball" && speed <= 150;
+        if (!bell && speed < 175) return;
+        var nowMs = performance.now();
+        if (b1 && nowMs - (b1.lastHitSe || 0) < 60) return;
+        if (b2 && nowMs - (b2.lastHitSe || 0) < 60) return;
+        if (b1) b1.lastHitSe = nowMs;
+        if (b2) b2.lastHitSe = nowMs;
+        collQueue.push({ speed: speed, kind: kind, bell: bell });
+      }
+      // 低速の球同士の衝突音：澄んだガラス／鈴の音。
+      // 高い純音（サイン波）を基音に、かすかな倍音を添え、約1秒の柔らかい余韻にする。
+      // ノイズ成分は入れない。音程は当たるたびに数種類から選び、風鈴のような揺らぎを持たせる。
+      var BELL_FREQS = [1568, 1760, 2093];
+      function playBellSound() {
+        var f = BELL_FREQS[Math.floor(Math.random() * BELL_FREQS.length)];
+        tone(f, f, 1.0, 0.07, "sine");
+        tone(f * 2, f * 2, 0.55, 0.022, "sine");
+        tone(f * 3, f * 3, 0.3, 0.008, "sine");
+      }
+      function flushCollisions() {
+        if (!collQueue.length) return;
+        collQueue.sort(function (a, b) { return b.speed - a.speed; });
+        var n = Math.min(collQueue.length, 4);
+        for (var i = 0; i < n; i++) {
+          var c = collQueue[i];
+          if (c.bell) { playBellSound(); continue; }
+          var k = Math.min(1, Math.max(0, (c.speed - 175) / (3000 - 175)));
+          var vol = 0.02 + Math.sqrt(k) * 0.15;
+          var base = c.kind === "wall" ? 250 : c.kind === "ball" ? 330 : c.kind === "valve" ? 210 : 290;
+          var fr = base * (0.9 + k * 0.5) * (0.94 + Math.random() * 0.12);
+          tone(fr, fr * 0.8, 0.06, vol, "triangle");
+        }
+        collQueue.length = 0;
+      }
+      function playLaunchSound() {
+        // ver.3 そのまま：lowpass ノイズの小さな噴き出し＋ 470→340Hz のサイン
+        noiseHit(0.09, 0.10, "lowpass", 900, 300);
+        tone(470, 340, 0.07, 0.05, "sine");
+      }
+      function playFallSound() {
+        // 奈落への落下音：沈み込む低いサインの下降＋低域ノイズ
+        tone(340, 65, 0.28, 0.20, "sine");
+        tone(170, 50, 0.32, 0.10, "triangle", 0.03);
+        noiseHit(0.20, 0.07, "lowpass", 800, 140);
+      }
+      function playClearSound() {
+        tone(660, 660, 0.12, 0.12, "triangle");
+        tone(880, 880, 0.14, 0.12, "triangle", 0.10);
+        tone(1320, 1320, 0.20, 0.08, "sine", 0.20);
+      }
+      var lastBumperSeMs = 0;
+      function playBumperSound() {
+        // ver.3 そのまま。ただし同時多発で重なり過ぎないよう約50msの間引きを付ける
+        var nowMs = performance.now();
+        if (nowMs - lastBumperSeMs < 50) return;
+        lastBumperSeMs = nowMs;
+        tone(740, 740, 0.13, 0.20, "triangle");
+        tone(1480, 1480, 0.09, 0.10, "sine");
+      }
+
+      var balls = [];
+      function resetBalls() {
+        balls = startPositions().map(function (p) {
+          return { x: p.x, y: p.y, px: p.x, py: p.y, vx: 0, vy: 0, team: p.team, zone: zoneOf(p.x, p.y), lastHitSe: 0 };
+        });
+      }
+      resetBalls();
+
+      // ===== タスク1の状態 =====
+      // phase: "idle"（起動直後の待機：玉は初期配置で静止したまま、盤面は始まらない。
+      //   最初のスタートだけ、どこを押してもオープニングが始まる）
+      //   ／"opening"（オープニング：ポップアップも配置もなく盤面が走り、
+      //   5つのバンパーの発動合計を内部で数える。画面タップは無反応で、
+      //   リスタートボタンだけが効く）
+      //   ／"place"（配置フェイズ：タスク1のポップアップが出て、奈落を置く。
+      //   オープニングから初めて入る時は玉も球も止めず、位置も戻さず、
+      //   走り続ける盤面の上で配置する。タスク1へのリスタートで戻る時は
+      //   玉も球も初期位置に戻って静止し、止まった盤面の上で配置する）
+      //   ／"free"（決定後：奈落が有効になり、盤面が走る。画面タッチは
+      //   無反応で、タスク1へのリスタートはリスタートボタンからだけ行う）
+      //   ／"task2place"（タスク2の配置：タスク1クリアで進む。お題は
+      //   「玉の発射位置を決める」。盤の玉は緑2個・赤2個の4個だけになり
+      //   （タスク1で残っていた玉は消える）、2×2の形に並んだ組（左の列に
+      //   緑2個、右の列に赤2個、隣り合う玉同士の隙間は縁と縁で2px）として
+      //   止まって並ぶ。下半分（島を除く）をタッチすると組ごとその場所へ
+      //   移り、組全体が通路内に収まるよう位置が調整される。あわせて、
+      //   玉が球に接触する位置には置けず、触れる場合は触れない最も近い
+      //   位置へずらして置く（組の初期位置も同じ）。球はタスク1クリアから
+      //   進んだ場合はタスク1終了時の位置を引き継ぎ、メニューから直行した
+      //   場合とタスク2のリスタート時は各区画中央の初期位置に戻って静止
+      //   する。配置の間も物理は止まらない（止まって待つのは玉の組だけ）。
+      //   「決定」は最初から押せる）
+      //   ／"task2free"（タスク2の決定後：4個の玉が選んだ位置から発射され、
+      //   自由に走る。クリア条件はまだ無い。走行中の画面タッチ、または
+      //   リスタートボタンで task2place へ戻る＝タスク2のリスタートで、
+      //   その時は球も初期位置に戻る）
+      //   タスク2の間（task2place／task2free）の盤面条件：クリアした時点で
+      //   奈落は機能を停止するが、場所は変わらず盤上に残る。島の中央の
+      //   バンパーは発動を止めて半透明になり（当たり＝跳ね返りだけは
+      //   残る）、島は抜け出せない一方向になる（球は自色側から入れるが、
+      //   中からはどの縁からも出られない）。タスク1の間の島の出入りと
+      //   バンパーの発動は従来通り）
+      // 物理を回すのは opening と free の間と、初めて入った place
+      // （placeLive が真の間）だけ。idle と、リスタートで戻った place では
+      // 玉も球も静止したままにする。
+      // 初回の配置の間、奈落は位置決めの途中で、玉を落とす働きはまだ
+      // 有効にならない（checkAbyssFall は free の時だけ働く）。
+      // リスタートボタンは段階で働きが違う：idle／opening ではオープニングの
+      // 最初へ戻し、place／free（タスク1に入った後）ではタスク1への
+      // リスタート（place へ戻る）になる。オープニングは最初の一回だけの区間で、
+      // タスク1に入った後のリスタートは全てタスク1の中で回る。
+      var phase = "idle";
+      // placeLive：place へ初めて（オープニングの150回完了で）入った時だけ真。
+      // 真の間は place でも物理を回し続け、玉も球も止めない・戻さない。
+      // タスク1へのリスタートで place へ戻る時は偽になり、盤面は静止する。
+      var placeLive = false;
+      var ABYSS_R = 17; // バンパーと同じ半径
+      // 玉（r=8）と奈落（R=17）の重なり面積が玉の面積の70%になる中心間距離。
+      // 重なり面積 A(d) = r^2*acos((d^2+r^2-R^2)/(2dr)) + R^2*acos((d^2+R^2-r^2)/(2dR))
+      //   - 0.5*sqrt((-d+r+R)(d+r-R)(d-r+R)(d+r+R)) を A(d)=0.7*pi*r^2 で解くと d≒13.83px。
+      // 中心間距離がこれ以下なら重なりが7割以上なので、その時点で玉が落ちる。
+      var ABYSS_FALL_DIST = 13.83;
+      var abyss = { placed: false, x: 0, y: 0 };
+      var bumperTotal = 0; // 内部カウントのみ（画面には表示しない）
+      var CLEAR_TARGET = 150;
+      var fallenCount = 0; // タスク1の走行中（free）に奈落へ落ちた玉の数
+      var TASK1_FALL_TARGET = 7; // クリア条件の下限：7個（条件の詳細は checkTask1Clear）
+
+      function refreshPopups() {
+        var tp = document.getElementById("taskPopup");
+        var t2 = document.getElementById("task2Popup");
+        var db = document.getElementById("decideBtn");
+        if (tp) tp.classList.toggle("hidden", phase !== "place");
+        if (t2) t2.classList.toggle("hidden", phase !== "task2place");
+        if (db) db.disabled = !abyss.placed;
+      }
+      // タスク2の盤面条件（島の一方向・島バンパーの発動停止）が効く間
+      function inTask2() {
+        return phase === "task2place" || phase === "task2free";
+      }
+      // 残っている玉がちょうど1個で、その玉が止まっているか
+      function remainingBallStopped() {
+        if (balls.length !== 1) return false;
+        return balls[0].vx === 0 && balls[0].vy === 0;
+      }
+      // 動いている球の数
+      function movingBigCount() {
+        var n = 0;
+        for (var j = 0; j < BIG_BALLS.length; j++) {
+          if (BIG_BALLS[j].vx !== 0 || BIG_BALLS[j].vy !== 0) n++;
+        }
+        return n;
+      }
+      // ===== タスク2：玉の発射位置を決める =====
+      // 玉は緑2個・赤2個の4個だけ。4個は組として扱い、2×2の形に並ぶ：
+      // 左の列に緑2個、右の列に赤2個。隣り合う玉同士の隙間は縁と縁で
+      // 2px（中心間距離は 8 + 2 + 8 = 18px）で、組の中心からの
+      // オフセットは x・y とも ±9px。
+      var PAIR_OFFSETS = [
+        { dx: -9, dy: -9 }, { dx: -9, dy: 9 },
+        { dx: 9, dy: -9 }, { dx: 9, dy: 9 }
+      ];
+      var PAIR_TEAMS = ["green", "green", "red", "red"];
+      var TASK2_PAIR_HOME = { x: CX, y: 505 }; // 組の初期位置（下曲線の中央付近）
+      // 組を (ax, ay) を中心に置く。玉は止まった状態で待つ。
+      function setPairAt(ax, ay) {
+        balls = PAIR_OFFSETS.map(function (off, idx) {
+          var bx = ax + off.dx, by = ay + off.dy;
+          return { x: bx, y: by, px: bx, py: by, vx: 0, vy: 0, team: PAIR_TEAMS[idx], zone: zoneOf(bx, by), lastHitSe: 0 };
+        });
+      }
+      // 玉1個分の中心を「下半分の通路内」へ収める（中心線距離が
+      // D_MIN〜D_MAX の範囲、かつ y >= CY になる最も近い位置へ寄せる）
+      function clampBallToLowerCorridor(x, y) {
+        var px = x, py = y;
+        for (var i = 0; i < 5; i++) {
+          if (py < CY) py = CY;
+          var info = spineInfo(px, py);
+          if (info.d < D_MIN) {
+            if (info.d < 1e-9) { px = info.cx + D_MIN; py = info.cy; }
+            else { px = info.cx + info.rx * D_MIN; py = info.cy + info.ry * D_MIN; }
+          } else if (info.d > D_MAX) {
+            px = info.cx + info.rx * D_MAX; py = info.cy + info.ry * D_MAX;
+          }
+        }
+        if (py < CY) py = CY;
+        return { x: px, y: py };
+      }
+      // 組を中心 (ax, ay) に置けるか：全玉が下半分の通路内に収まり
+      // （寄せが要らない）、かつどの玉もどの球にも触れていない
+      // （中心間距離が半径の和 8 + 17 = 25px を超えている）こと。
+      function pairFitsAt(ax, ay) {
+        var need = BALL_R + BIG_BALL_R + 0.5; // 触れないための中心間距離の下限
+        for (var k = 0; k < PAIR_OFFSETS.length; k++) {
+          var bx = ax + PAIR_OFFSETS[k].dx;
+          var by = ay + PAIR_OFFSETS[k].dy;
+          var c = clampBallToLowerCorridor(bx, by);
+          if (Math.abs(c.x - bx) > 0.6 || Math.abs(c.y - by) > 0.6) return false;
+          for (var j = 0; j < BIG_BALLS.length; j++) {
+            var g = BIG_BALLS[j];
+            var dx = bx - g.x, dy = by - g.y;
+            if (dx * dx + dy * dy < need * need) return false;
+          }
+        }
+        return true;
+      }
+      // 組全体が通路内に収まる位置へ寄せる：各玉の寄せ量の平均だけ
+      // 組の中心を動かすことを繰り返し、全玉が収まる場所へ収束させる。
+      // あわせて、玉が球に接触する位置には置けない：寄せた位置で
+      // いずれかの玉が球に触れる場合は、その位置を中心に同心円状へ
+      // 探索し、触れずに置ける最も近い位置へずらして置く。
+      function placePairAt(tx, ty) {
+        var ax = tx, ay = ty;
+        for (var i = 0; i < 40; i++) {
+          var sumX = 0, sumY = 0;
+          for (var k = 0; k < PAIR_OFFSETS.length; k++) {
+            var bx = ax + PAIR_OFFSETS[k].dx;
+            var by = ay + PAIR_OFFSETS[k].dy;
+            var c = clampBallToLowerCorridor(bx, by);
+            sumX += c.x - bx;
+            sumY += c.y - by;
+          }
+          var mx = sumX / PAIR_OFFSETS.length;
+          var my = sumY / PAIR_OFFSETS.length;
+          if (Math.abs(mx) < 0.01 && Math.abs(my) < 0.01) break;
+          ax += mx; ay += my;
+        }
+        if (!pairFitsAt(ax, ay)) {
+          var found = false;
+          for (var r = 2; r <= 280 && !found; r += 2) {
+            for (var a = 0; a < 24 && !found; a++) {
+              var th = a * Math.PI / 12;
+              var cx2 = ax + Math.cos(th) * r;
+              var cy2 = ay + Math.sin(th) * r;
+              if (pairFitsAt(cx2, cy2)) { ax = cx2; ay = cy2; found = true; }
+            }
+          }
+        }
+        setPairAt(ax, ay);
+      }
+      // タスク2の配置（task2place）へ入る。入る経路は3つで、球の扱いが違う：
+      // ・タスク1クリア時（enterTask2 から）：球はタスク1終了時の位置と
+      //   動きをそのまま引き継ぐ（配置の間も物理は止まらない）。
+      // ・設定メニューからタスク2を選んだ時（enterTask2Standard から）：
+      //   球は各区画中央の初期位置に戻って静止する。奈落は盤上に無い。
+      // ・タスク2のリスタート時（走行中の画面タッチ／リスタートボタン）：
+      //   球は引き継がず、各区画中央の初期位置に戻って静止する。
+      // どの経路でも、玉は4個の組だけになり、初期位置に止まって並ぶ
+      // （タスク1で残っていた玉はここで消える）。組の初期位置は
+      // placePairAt が置くので、球に触れる場合は触れない位置へ
+      // ずれて置かれる。盤面条件（奈落の無効化と半透明、一方向の島、
+      // 島バンパーの停止）はタスク2の条件として全経路で維持する。
+      function enterTask2Place(fromClear, resetBallsFlag) {
+        phase = "task2place";
+        placeLive = false;
+        if (resetBallsFlag) resetBigBalls();
+        placePairAt(TASK2_PAIR_HOME.x, TASK2_PAIR_HOME.y);
+        refreshPopups();
+        if (fromClear) playClearSound();
+      }
+      function enterTask2() {
+        enterTask2Place(true, false);
+      }
+      // 設定メニューからタスク2を選んだ時の標準の開始状態で task2place へ入る：
+      // 球は各区画中央の初期位置に戻って静止し（enterTask2Place の
+      // resetBallsFlag）、奈落は置かれていないので盤上には無い。
+      // 島のバンパーの発動停止（半透明）と島の一方向は、タスク2の間
+      // （inTask2）で自動的に効く。玉の組は enterTask2Place が初期の
+      // 並びに置く。タスク1クリアからの引き継ぎとは違い、盤面は
+      // 標準の状態から始める。
+      function enterTask2Standard() {
+        abyss.placed = false;
+        abyss.x = 0; abyss.y = 0;
+        enterTask2Place(false, true);
+      }
+      // タスク2の「決定」：4個の玉が選んだ位置から発射される（初速350、
+      // 全方向ランダム）。球や盤面条件はそのまま引き継ぐ。
+      function confirmTask2() {
+        if (phase !== "task2place") return;
+        noteFirstInteraction();
+        for (var i = 0; i < balls.length; i++) {
+          var a = Math.random() * Math.PI * 2;
+          balls[i].vx = Math.cos(a) * LAUNCH_SPEED;
+          balls[i].vy = Math.sin(a) * LAUNCH_SPEED;
+        }
+        phase = "task2free";
+        refreshPopups();
+        playLaunchSound();
+      }
+      // タスク1のクリア判定：次の2つの場合だけタスク2へ進む。
+      // それ以外ではタスク2も案内も出さない。
+      // ・玉が8個落ちた時：その時点でクリア（球が動いていても待たない）
+      // ・玉が7個落ちた時：残りの玉1個が止まっていて、かつ動いている球が
+      //   1つ以下（1つか0）になった時点でクリア
+      function checkTask1Clear() {
+        if (phase !== "free") return;
+        if (fallenCount >= 8) { enterTask2(); return; }
+        if (fallenCount === TASK1_FALL_TARGET && remainingBallStopped() && movingBigCount() <= 1) {
+          enterTask2();
+        }
+      }
+      // オープニング開始（idle での画面タップ、または idle／opening での
+      // リスタートボタン）：ポップアップも配置もなく、
+      // 直ちに玉を発射して盤面を走らせ、バンパー発動合計の計測を0から始める。
+      // 奈落は未配置で、盤上にも無い状態に戻す。
+      // 起動直後は呼ばない：盤面は待機（idle）のまま静止する。
+      function startOpening() {
+        phase = "opening";
+        placeLive = false;
+        bumperTotal = 0;
+        fallenCount = 0;
+        abyss.placed = false;
+        abyss.x = 0; abyss.y = 0;
+        resetBalls();
+        for (var i = 0; i < balls.length; i++) {
+          var a = Math.random() * Math.PI * 2; // 全方向ランダム（逆走は弁が止める）
+          balls[i].vx = Math.cos(a) * LAUNCH_SPEED;
+          balls[i].vy = Math.sin(a) * LAUNCH_SPEED;
+        }
+        refreshPopups();
+        playLaunchSound();
+      }
+      // 配置フェイズ（place）へ入る。入る経路は2つで、扱いは異なる：
+      // ・オープニングの発動合計が150回に達した時（enterPlacePhaseFromOpening）：
+      //   初めてタスク1へ変わる時だけの扱い。玉も球も止めない。位置も
+      //   リセットせず、盤面は走り続けたまま、ポップアップと配置が重なる。
+      //   この間（placeLive）も物理は回り続ける。奈落は位置決めの途中で、
+      //   玉を落とす働きはまだ有効にならない（有効になるのは「決定」から）。
+      // ・タスク1へのリスタート（place／free でのリスタートボタン）の
+      //   時（enterPlacePhase）：
+      //   玉も球も初期位置に戻って静止する（従来通り）。
+      // どちらの経路でも奈落は未配置に戻る。リスタート経路では配置の間は
+      // そのまま静止し、初期化（玉は初期配置から発射、球は初期位置）は
+      // 「決定」の時だけ行う。
+      function enterPlacePhaseFromOpening() {
+        phase = "place";
+        placeLive = true;
+        fallenCount = 0;
+        abyss.placed = false;
+        abyss.x = 0; abyss.y = 0;
+        refreshPopups();
+        playClearSound();
+      }
+      function enterPlacePhase() {
+        phase = "place";
+        placeLive = false;
+        fallenCount = 0;
+        abyss.placed = false;
+        abyss.x = 0; abyss.y = 0;
+        resetBalls();
+        resetBigBalls();
+        refreshPopups();
+        playClearSound();
+      }
+      function noteBumperActivation() {
+        if (phase !== "opening") return;
+        bumperTotal++;
+        if (bumperTotal >= CLEAR_TARGET) enterPlacePhaseFromOpening();
+      }
+      // タッチ位置を「下半分の通路内」へ収める：中心が通路内（中心線距離が
+      // R_IN〜R_OUT の範囲）かつ盤面の下半分（y >= CY）に来る最も近い位置へ寄せる。
+      function clampToLowerCorridor(x, y) {
+        var px = x, py = y;
+        for (var i = 0; i < 5; i++) {
+          if (py < CY) py = CY;
+          var info = spineInfo(px, py);
+          if (info.d < R_IN) {
+            if (info.d < 1e-9) { px = info.cx + R_IN; py = info.cy; }
+            else { px = info.cx + info.rx * R_IN; py = info.cy + info.ry * R_IN; }
+          } else if (info.d > R_OUT) {
+            px = info.cx + info.rx * R_OUT; py = info.cy + info.ry * R_OUT;
+          }
+        }
+        if (py < CY) py = CY;
+        return { x: px, y: py };
+      }
+      function checkAbyssFall() {
+        if (!abyss.placed) return;
+        if (phase !== "free") return; // 奈落が有効になるのは「決定」の後だけ
+        for (var i = balls.length - 1; i >= 0; i--) {
+          var b = balls[i];
+          var dx = b.x - abyss.x, dy = b.y - abyss.y;
+          if (dx * dx + dy * dy <= ABYSS_FALL_DIST * ABYSS_FALL_DIST) {
+            balls.splice(i, 1); // 落ちた玉はこの局では戻らない
+            fallenCount++;
+            playFallSound();
+            // 8個目の落下はその場でクリアにする（止まるのを待たない）。
+            // クリアになると phase が変わり、以降の落下判定は働かない。
+            checkTask1Clear();
+            if (phase !== "free") return;
+          }
+        }
+      }
+
+      // 初回の操作（ユーザージェスチャ）の時にだけ、ミュートを自動で解除する。
+      // 起動直後は盤面を始めないため、音の初期化は最初の操作に委ねる。
+      var hasInteracted = false;
+      function noteFirstInteraction() {
+        ensureAudio();
+        if (!hasInteracted) {
+          hasInteracted = true;
+          if (muted) {
+            muted = false;
+            var sb = document.getElementById("soundBtn");
+            if (sb) sb.classList.remove("muted");
+          }
+        }
+      }
+      // 「決定」：押すと「開始」と同じになる。玉は初期配置に戻って初速で発射され、
+      // 球は初期位置（各区画中央）に戻って静止する。
+      // 開始と違うのは、奈落だけが配置した位置のまま盤上に残り、
+      // ここから有効になる点だけ。
+      function confirmPlacement() {
+        if (phase !== "place" || !abyss.placed) return;
+        noteFirstInteraction();
+        resetBalls();
+        for (var i = 0; i < balls.length; i++) {
+          var a = Math.random() * Math.PI * 2; // 全方向ランダム（開始と同じ）
+          balls[i].vx = Math.cos(a) * LAUNCH_SPEED;
+          balls[i].vy = Math.sin(a) * LAUNCH_SPEED;
+        }
+        resetBigBalls();
+        fallenCount = 0;
+        placeLive = false;
+        phase = "free";
+        refreshPopups();
+        playLaunchSound();
+      }
+
+      // ===== 物理ステップ =====
+      function stepBall(b, dt) {
+        b.px = b.x; b.py = b.y;
+
+        // 摩擦（3段減衰：750超は保持率0.50、100以上は保持率0.87、100未満は保持率0.97）
+        // 自色の区間では追加減速が重なる（直線は25%減＝0.75倍、曲線は15%減＝0.85倍）
+        var sp0 = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        var f = Math.pow(sp0 > SPEED_HIGH ? RETENTION_HIGH : sp0 < SPEED_BORDER ? RETENTION_LOW : RETENTION, dt);
+        var zone = zoneOf(b.x, b.y);
+        var zoneExtra = null;
+        if (b.team === "red") {
+          if (zone === ZONE.RIGHT) zoneExtra = ZONE_EXTRA_STRAIGHT;
+          else if (zone === ZONE.BOTTOM) zoneExtra = ZONE_EXTRA_CURVE;
+        } else if (b.team === "green") {
+          if (zone === ZONE.LEFT) zoneExtra = ZONE_EXTRA_STRAIGHT;
+          else if (zone === ZONE.TOP) zoneExtra = ZONE_EXTRA_CURVE;
+        }
+        if (zoneExtra !== null) f *= Math.pow(zoneExtra, dt);
+        b.vx *= f; b.vy *= f;
+
+        // 停止判定：速度が STOP_SPEED 以下になったら完全に止める（リスタートまで止まったまま）
+        var sp1 = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        if (sp1 <= STOP_SPEED) { b.vx = 0; b.vy = 0; }
+
+        // 移動
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // 外周と島（中心線からの距離で判定し、放射方向で反射）
+        var info = spineInfo(b.x, b.y);
+        if (info.d > D_MAX) {
+          var push = D_MAX - info.d;
+          b.x += info.rx * push; b.y += info.ry * push;
+          var vr = b.vx * info.rx + b.vy * info.ry;
+          if (vr > 0) {
+            noteCollision(Math.abs(vr), "wall", b);
+            b.vx -= (1 + REST) * vr * info.rx; b.vy -= (1 + REST) * vr * info.ry;
+          }
+        } else if (info.d < D_MIN) {
+          var push2 = D_MIN - info.d;
+          b.x += info.rx * push2; b.y += info.ry * push2;
+          var vr2 = b.vx * info.rx + b.vy * info.ry;
+          if (vr2 < 0) {
+            noteCollision(Math.abs(vr2), "wall", b);
+            b.vx -= (1 + REST) * vr2 * info.rx; b.vy -= (1 + REST) * vr2 * info.ry;
+          }
+        }
+
+        // 区切り線の一方向弁（中心の前フレーム比較で横切り判定）
+        // valve: false の線は弁なしで、両方向に素通りする。
+        for (var i = 0; i < VALVES.length; i++) {
+          var v = VALVES[i];
+          if (!v.valve) continue;
+          var wasAbove = b.py < v.y, isAbove = b.y < v.y;
+          if (wasAbove === isAbove) continue;
+          var denom = (b.y - b.py);
+          var t = denom !== 0 ? (v.y - b.py) / denom : 0;
+          var crossX = b.px + (b.x - b.px) * t;
+          if (crossX < v.x1 - BALL_R || crossX > v.x2 + BALL_R) continue;
+          var dir = b.y > b.py ? +1 : -1; // 横切った向き（下向き +1）
+          if (dir !== v.forward) {
+            // 逆方向の横切りは自分の区画側へ戻し、線に垂直な成分（y成分）を反射
+            noteCollision(Math.abs(b.vy), "valve", b);
+            b.y = b.py;
+            b.vy = -b.vy * REST;
+          }
+        }
+      }
+
+      function collideBalls() {
+        for (var i = 0; i < balls.length; i++) {
+          for (var j = i + 1; j < balls.length; j++) {
+            var a = balls[i], b = balls[j];
+            var dx = b.x - a.x, dy = b.y - a.y;
+            var d2 = dx * dx + dy * dy, minD = BALL_R * 2;
+            if (d2 >= minD * minD || d2 === 0) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var overlap = (minD - d) / 2;
+            a.x -= nx * overlap; a.y -= ny * overlap;
+            b.x += nx * overlap; b.y += ny * overlap;
+            // 等質量の衝突：法線成分を反発係数つきで交換
+            var van = a.vx * nx + a.vy * ny;
+            var vbn = b.vx * nx + b.vy * ny;
+            var rel = van - vbn;
+            if (rel > 0) {
+              var imp = rel * (1 + REST) / 2;
+              a.vx -= imp * nx; a.vy -= imp * ny;
+              b.vx += imp * nx; b.vy += imp * ny;
+              noteCollision(rel, "ball", a, b);
+            }
+          }
+        }
+      }
+
+      // 玉とバンパーの衝突（ver.3 の発動処理と同じ。クールタイムなし）
+      // 玉は相手の色のバンパーだけに当たる。自軍の色は分離も反射もせずすり抜ける。
+      // 球とバンパーの衝突は collideBigBumpers（色の制限なし）で別に扱う。
+      // 中心間距離が両半径の和（25px）未満になったら法線方向へ25pxに押し出し、
+      // バンパーへ向かう法線成分（vn < 0）があれば完全反射し、速さを +400px/s する。
+      function collideBumpers() {
+        var minD = BALL_R + BUMPER_R;
+        for (var i = 0; i < balls.length; i++) {
+          var b = balls[i];
+          for (var j = 0; j < BUMPERS.length; j++) {
+            var bp = BUMPERS[j];
+            if (b.team === bp.team) continue; // 自軍の色はすり抜ける
+            var dx = b.x - bp.x, dy = b.y - bp.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; d = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            b.x = bp.x + nx * minD;
+            b.y = bp.y + ny * minD;
+            var vn = b.vx * nx + b.vy * ny;
+            if (vn < 0) {
+              b.vx -= 2 * vn * nx;
+              b.vy -= 2 * vn * ny;
+              var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+              if (sp > 1e-9) {
+                var k = (sp + 400) / sp;
+                b.vx *= k; b.vy *= k;
+              }
+              playBumperSound();
+              noteBumperActivation();
+            }
+          }
+        }
+      }
+
+      // ===== 球の物理（ver.3 由来） =====
+      // 球の活動範囲は「島＋自色区間」だけ（緑＝左直線・上曲線＋島、赤＝右直線・下曲線＋島）。
+      function ownZone(team, zone) {
+        return team === "green"
+          ? (zone === ZONE.LEFT || zone === ZONE.TOP)
+          : (zone === ZONE.RIGHT || zone === ZONE.BOTTOM);
+      }
+
+      // 球用の区切り線（玉の一方向弁とは別物。above/below は線の両側の区画）。
+      // 両側とも自色区間の線（緑なら左・上、赤なら右・下）だけ自由に通れて、
+      // それ以外の線は壁として跳ね返る。右上・左下は両色とも壁になる。
+      // seg: true の線（右上・左下＝緑区間と赤区間が接する線）は、中心と線分の
+      // 最短距離による位置ベースの縁基準で判定する（collideSegWall）。
+      var BIG_WALLS = [
+        { y: BOT_Y, x1: CX - R_OUT, x2: CX - R_IN, above: ZONE.LEFT,  below: ZONE.BOTTOM, seg: true }, // 左・下
+        { y: BOT_Y, x1: CX + R_IN,  x2: CX + R_OUT, above: ZONE.RIGHT, below: ZONE.BOTTOM }, // 右・下
+        { y: TOP_Y, x1: CX + R_IN,  x2: CX + R_OUT, above: ZONE.TOP,   below: ZONE.RIGHT,  seg: true }, // 右・上
+        { y: TOP_Y, x1: CX - R_OUT, x2: CX - R_IN, above: ZONE.TOP,   below: ZONE.LEFT   }  // 左・上
+      ];
+
+      // 壁になる区切り線との衝突（位置ベース・縁基準）。
+      // 横切りイベントではなく、中心と線分の最短距離で判定する：距離が球の半径
+      // BIG_BALL_R 未満なら、最接近点から中心への向きに距離 BIG_BALL_R ちょうど
+      // まで押し出し、その法線方向の速度成分が接近向きなら反発係数 REST で反射する。
+      // 線の途中だけでなく端（島側・外周側）でも縁で当たる。
+      // 中心が島の内側（中心線距離が R_IN 未満）にある時は対象外とし、
+      // 島内の自由な動きと島への出入りを妨げない。
+      function collideSegWall(g, w) {
+        var info = spineInfo(g.x, g.y);
+        if (info.d < R_IN) return;
+        var cxp = Math.max(w.x1, Math.min(w.x2, g.x));
+        var dx = g.x - cxp, dy = g.y - w.y;
+        var d2 = dx * dx + dy * dy;
+        if (d2 >= BIG_BALL_R * BIG_BALL_R) return;
+        var d = Math.sqrt(d2);
+        var nx, ny;
+        if (d < 1e-9) { nx = 0; ny = g.py <= w.y ? -1 : 1; }
+        else { nx = dx / d; ny = dy / d; }
+        g.x = cxp + nx * BIG_BALL_R;
+        g.y = w.y + ny * BIG_BALL_R;
+        var vn = g.vx * nx + g.vy * ny;
+        if (vn < 0) {
+          noteCollision(Math.abs(vn), "wall", g);
+          g.vx -= (1 + REST) * vn * nx;
+          g.vy -= (1 + REST) * vn * ny;
+        }
+      }
+
+      // 停止した球の隙間調整：停止が確定した時に一度だけ、止まった球自身をずらす。
+      // 対象は外周（中心線距離の上限側）、島の縁（外側の球は外へ、内側の球は内側へ）、
+      // 壁になる区切り線（線分との距離。中心が島の内側にある時は対象外）、
+      // 全てのバンパー（中心間距離で半径の和＋2px）、他の球（中心間距離で直径＋2px）。
+      // いずれも隙間が2px未満なら2pxちょうどになる位置までずらす。玉は対象にしない。
+      // 複数の条件が競合する場合は数回繰り返して収束させる。速度は0のまま。
+      function settleStoppedBall(g) {
+        var GAP = 2;
+        // 盤の境界（外周・島の縁・壁になる区切り線）への押し出し
+        function pushBoundaries() {
+          var info = spineInfo(g.x, g.y);
+          // 外周
+          var dOuter = R_OUT - BIG_BALL_R - GAP;
+          if (info.d > dOuter) {
+            g.x = info.cx + info.rx * dOuter;
+            g.y = info.cy + info.ry * dOuter;
+            info = spineInfo(g.x, g.y);
+          }
+          // 島の縁
+          if (info.d >= R_IN) {
+            var dIslOut = R_IN + BIG_BALL_R + GAP;
+            if (info.d < dIslOut) {
+              g.x = info.cx + info.rx * dIslOut;
+              g.y = info.cy + info.ry * dIslOut;
+              info = spineInfo(g.x, g.y);
+            }
+          } else {
+            var dIslIn = R_IN - BIG_BALL_R - GAP;
+            if (info.d > dIslIn) {
+              g.x = info.cx + info.rx * dIslIn;
+              g.y = info.cy + info.ry * dIslIn;
+              info = spineInfo(g.x, g.y);
+            }
+          }
+          // 壁になる区切り線
+          if (info.d >= R_IN) {
+            for (var i = 0; i < BIG_WALLS.length; i++) {
+              var w = BIG_WALLS[i];
+              if (!w.seg) continue;
+              var cxp = Math.max(w.x1, Math.min(w.x2, g.x));
+              var dx = g.x - cxp, dy = g.y - w.y;
+              var dd = Math.sqrt(dx * dx + dy * dy);
+              var need = BIG_BALL_R + GAP;
+              if (dd >= need) continue;
+              var nx, ny;
+              if (dd < 1e-9) { nx = 0; ny = g.y >= w.y ? 1 : -1; }
+              else { nx = dx / dd; ny = dy / dd; }
+              g.x = cxp + nx * need;
+              g.y = w.y + ny * need;
+            }
+          }
+        }
+        for (var iter = 0; iter < 8; iter++) {
+          pushBoundaries();
+          // 全バンパー（既存4つ＋島中央）
+          for (var j = 0; j < BUMPERS.length; j++) {
+            var bp = BUMPERS[j];
+            var bx = g.x - bp.x, by = g.y - bp.y;
+            var bd = Math.sqrt(bx * bx + by * by);
+            var bNeed = BIG_BALL_R + BUMPER_R + GAP;
+            if (bd >= bNeed) continue;
+            var bnx, bny;
+            if (bd < 1e-9) { bnx = 1; bny = 0; }
+            else { bnx = bx / bd; bny = by / bd; }
+            g.x = bp.x + bnx * bNeed;
+            g.y = bp.y + bny * bNeed;
+          }
+          // 他の球
+          for (var k = 0; k < BIG_BALLS.length; k++) {
+            var o = BIG_BALLS[k];
+            if (o === g) continue;
+            var ox = g.x - o.x, oy = g.y - o.y;
+            var od = Math.sqrt(ox * ox + oy * oy);
+            var oNeed = BIG_BALL_R * 2 + GAP;
+            if (od >= oNeed) continue;
+            var onx, ony;
+            if (od < 1e-9) { onx = 1; ony = 0; }
+            else { onx = ox / od; ony = oy / od; }
+            g.x = o.x + onx * oNeed;
+            g.y = o.y + ony * oNeed;
+          }
+        }
+        // 締めに盤の境界だけもう一度通し、壁際の隙間をちょうど2pxにそろえる
+        pushBoundaries();
+        g.vx = 0; g.vy = 0;
+      }
+
+      function stepBigBall(g, dt) {
+        g.px = g.x; g.py = g.y;
+
+        // 減衰（ver.3 の指数減衰 exp(-0.55*dt)）と停止判定
+        // （速度が BIG_STOP_SPEED＝10px/s 未満になったら完全停止する）
+        var stoppedNow = false;
+        var sp0 = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
+        if (sp0 > 0) {
+          var f = Math.exp(-BALL_FRICTION * dt);
+          g.vx *= f; g.vy *= f;
+          if (sp0 * f < BIG_STOP_SPEED) { g.vx = 0; g.vy = 0; stoppedNow = true; }
+        }
+
+        // 移動
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+
+        var prevInfo = spineInfo(g.px, g.py);
+        var info = spineInfo(g.x, g.y);
+
+        // 外周は球にとっても壁
+        var dMaxB = R_OUT - BIG_BALL_R;
+        if (info.d > dMaxB) {
+          var push = dMaxB - info.d;
+          g.x += info.rx * push; g.y += info.ry * push;
+          var vr = g.vx * info.rx + g.vy * info.ry;
+          if (vr > 0) {
+            noteCollision(Math.abs(vr), "wall", g);
+            g.vx -= (1 + REST) * vr * info.rx; g.vy -= (1 + REST) * vr * info.ry;
+          }
+          info = spineInfo(g.x, g.y);
+        }
+
+        // 島の縁の出入り：自色側（緑＝左辺・上辺、赤＝右辺・下辺）からのみ通れる。
+        // 相手色側の縁は壁として、球の縁が触れた時点で跳ね返す（縁基準）。
+        // 中心が縁を越えてからではなく、中心と縁の距離が球の半径 BIG_BALL_R に
+        // 達した時点で判定する：外側からなら中心距離 R_IN + BIG_BALL_R、
+        // 島の中からなら中心距離 R_IN - BIG_BALL_R が跳ね返し位置になる。
+        // タスク2（task2place／task2free）の間は島が一方向になる：外からは
+        // 従来通り自色側からだけ入れるが、島の中からはどの縁も壁になり、
+        // 自色側の縁からも出られない（内側からの跳ね返しが全ての縁に効く）。
+        if (Math.abs(info.d - R_IN) < BIG_BALL_R) {
+          var side = info.cap ? (info.cap === "top" ? ZONE.TOP : ZONE.BOTTOM)
+                              : (info.rx < 0 ? ZONE.LEFT : ZONE.RIGHT);
+          var fromInside = prevInfo.d < R_IN;
+          if (!ownZone(g.team, side) || (inTask2() && fromInside)) {
+            var fromOutside = prevInfo.d >= R_IN;
+            var targetD = fromOutside ? R_IN + BIG_BALL_R : R_IN - BIG_BALL_R;
+            g.x = info.cx + info.rx * targetD;
+            g.y = info.cy + info.ry * targetD;
+            var vr2 = g.vx * info.rx + g.vy * info.ry;
+            var approaching = fromOutside ? vr2 < 0 : vr2 > 0;
+            if (approaching) {
+              noteCollision(Math.abs(vr2), "wall", g);
+              g.vx -= (1 + REST) * vr2 * info.rx; g.vy -= (1 + REST) * vr2 * info.ry;
+            }
+            info = spineInfo(g.x, g.y);
+          }
+        }
+
+        // 区切り線：両側とも自色区間の線だけ通れる。それ以外は壁として跳ね返す。
+        // 両色とも壁になる線（右上・左下）は collideSegWall の位置ベース判定で、
+        // 線の端（島側・外周側）でも球の縁で当たる。同色同士の線（左上・右下）は
+        // 従来通り、通れる色の球は自由に通れる。
+        for (var i = 0; i < BIG_WALLS.length; i++) {
+          var w = BIG_WALLS[i];
+          if (ownZone(g.team, w.above) && ownZone(g.team, w.below)) continue;
+          if (w.seg) { collideSegWall(g, w); continue; }
+          if (prevInfo.d < R_IN + BIG_BALL_R) continue;
+          if (g.x < w.x1 - BIG_BALL_R || g.x > w.x2 + BIG_BALL_R) continue;
+          var edgeY = g.py < w.y ? w.y - BIG_BALL_R : w.y + BIG_BALL_R;
+          var crossedEdge = g.py < w.y ? (g.py <= edgeY && g.y > edgeY)
+                                       : (g.py >= edgeY && g.y < edgeY);
+          if (!crossedEdge) continue;
+          noteCollision(Math.abs(g.vy), "wall", g);
+          g.y = edgeY;
+          g.vy = -g.vy * REST;
+        }
+
+        // 安全策：衝突の分離などで相手色区間へはみ出していたら、前位置へ戻して跳ね返す。
+        // 中心が島の内側にある間は対象外（島は両色の共用で、自由に出入りできる）。
+        info = spineInfo(g.x, g.y);
+        if (info.d >= R_IN && !ownZone(g.team, zoneOf(g.x, g.y))) {
+          g.x = g.px; g.y = g.py;
+          g.vx = -g.vx * REST; g.vy = -g.vy * REST;
+        }
+
+        // 停止が確定した球は、壁・バンパー・他の球から2pxの隙間を取る（この一度だけ）
+        if (stoppedNow) settleStoppedBall(g);
+      }
+
+      // 玉と球の衝突（弾性衝突。質量は玉64 対 球75）
+      function collideSmallBig() {
+        var minD = BALL_R + BIG_BALL_R;
+        var invA = 1 / MASS_SMALL, invC = 1 / MASS_BIG, invSum = invA + invC;
+        for (var i = 0; i < balls.length; i++) {
+          var a = balls[i];
+          for (var j = 0; j < BIG_BALLS.length; j++) {
+            var c = BIG_BALLS[j];
+            var dx = c.x - a.x, dy = c.y - a.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD || d2 === 0) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var overlap = minD - d;
+            a.x -= nx * overlap * (invA / invSum); a.y -= ny * overlap * (invA / invSum);
+            c.x += nx * overlap * (invC / invSum); c.y += ny * overlap * (invC / invSum);
+            var rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
+            if (rel > 0) {
+              var imp = rel * (1 + REST) / invSum;
+              a.vx -= imp * invA * nx; a.vy -= imp * invA * ny;
+              c.vx += imp * invC * nx; c.vy += imp * invC * ny;
+              noteCollision(rel, "ball", a, c);
+            }
+          }
+        }
+      }
+
+      // 球同士の衝突（同じ仕組み。質量はどちらも75で等しい）
+      function collideBigBalls() {
+        var minD = BIG_BALL_R * 2;
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          for (var j = i + 1; j < BIG_BALLS.length; j++) {
+            var a = BIG_BALLS[i], b = BIG_BALLS[j];
+            var dx = b.x - a.x, dy = b.y - a.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD || d2 === 0) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var overlap = (minD - d) / 2;
+            a.x -= nx * overlap; a.y -= ny * overlap;
+            b.x += nx * overlap; b.y += ny * overlap;
+            var rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+            if (rel > 0) {
+              var imp = rel * (1 + REST) / 2;
+              a.vx -= imp * nx; a.vy -= imp * ny;
+              b.vx += imp * nx; b.vy += imp * ny;
+              noteCollision(rel, "ball", a, b);
+            }
+          }
+        }
+      }
+
+      // 球とバンパー：球には色の制限を付けない（到達できる自色バンパーでも発動する）。
+      // 玉と同じく完全反射＋速さを +400px/s する。島中央のバンパーも対象に含む。
+      // ただしタスク2（task2place／task2free）の間だけ、島中央のバンパーは
+      // 発動を止める：押し出しと完全反射（障害物としての当たり）は従来通り
+      // 残るが、+400 の加速も発動音も付かない。
+      function collideBigBumpers() {
+        var minD = BIG_BALL_R + BUMPER_R;
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var g = BIG_BALLS[i];
+          for (var j = 0; j < BUMPERS.length; j++) {
+            var bp = BUMPERS[j];
+            var dx = g.x - bp.x, dy = g.y - bp.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            g.x = bp.x + nx * minD;
+            g.y = bp.y + ny * minD;
+            var vn = g.vx * nx + g.vy * ny;
+            if (vn < 0) {
+              g.vx -= 2 * vn * nx;
+              g.vy -= 2 * vn * ny;
+              if (bp.island && inTask2()) continue; // 発動停止：反射だけで、+400も音も付けない
+              var sp = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
+              if (sp > 1e-9) {
+                var k = (sp + 400) / sp;
+                g.vx *= k; g.vy *= k;
+              }
+              playBumperSound();
+              noteBumperActivation();
+            }
+          }
+        }
+      }
+
+      function physics(dt) {
+        // 初速 3000px/s でも壁・弁をすり抜けないよう、移動量でサブステップ分割
+        var maxSp = 0;
+        for (var i = 0; i < balls.length; i++) {
+          var s = Math.sqrt(balls[i].vx * balls[i].vx + balls[i].vy * balls[i].vy);
+          if (s > maxSp) maxSp = s;
+        }
+        for (var i2 = 0; i2 < BIG_BALLS.length; i2++) {
+          var s2 = Math.sqrt(BIG_BALLS[i2].vx * BIG_BALLS[i2].vx + BIG_BALLS[i2].vy * BIG_BALLS[i2].vy);
+          if (s2 > maxSp) maxSp = s2;
+        }
+        var n = Math.max(1, Math.min(64, Math.ceil(maxSp * dt / 4)));
+        var sdt = dt / n;
+        for (var k = 0; k < n; k++) {
+          for (var m = 0; m < balls.length; m++) stepBall(balls[m], sdt);
+          for (var m2 = 0; m2 < BIG_BALLS.length; m2++) stepBigBall(BIG_BALLS[m2], sdt);
+          collideBalls();
+          collideSmallBig();
+          collideBigBalls();
+          collideBumpers();
+          collideBigBumpers();
+          checkAbyssFall();
+          if (phase === "task2place") break; // クリアした時点でこのフレームの物理も止める
+        }
+        for (var q = 0; q < balls.length; q++) {
+          balls[q].zone = zoneOf(balls[q].x, balls[q].y);
+        }
+      }
+
+      // ===== タスク2配置中の物理 =====
+      // 配置の間も盤面は止めない：球はそのまま動き続ける。玉の組だけが
+      // 決定までその場所で止まって待つので、玉は動かさず、球にとっては
+      // 動かない障害物としてだけ当たる（押し出しと反射のみで、玉は
+      // 位置も速度も変えない）。
+      function collideBigWithWaitingPair() {
+        var minD = BALL_R + BIG_BALL_R;
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var g = BIG_BALLS[i];
+          for (var j = 0; j < balls.length; j++) {
+            var a = balls[j];
+            var dx = g.x - a.x, dy = g.y - a.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            g.x = a.x + nx * minD;
+            g.y = a.y + ny * minD;
+            var vn = g.vx * nx + g.vy * ny;
+            if (vn < 0) {
+              noteCollision(Math.abs(vn), "ball", g, a);
+              g.vx -= (1 + REST) * vn * nx;
+              g.vy -= (1 + REST) * vn * ny;
+            }
+          }
+        }
+      }
+      function physicsTask2Place(dt) {
+        var maxSp = 0;
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var s = Math.sqrt(BIG_BALLS[i].vx * BIG_BALLS[i].vx + BIG_BALLS[i].vy * BIG_BALLS[i].vy);
+          if (s > maxSp) maxSp = s;
+        }
+        var n = Math.max(1, Math.min(64, Math.ceil(maxSp * dt / 4)));
+        var sdt = dt / n;
+        for (var k = 0; k < n; k++) {
+          for (var m = 0; m < BIG_BALLS.length; m++) stepBigBall(BIG_BALLS[m], sdt);
+          collideBigBalls();
+          collideBigBumpers();
+          collideBigWithWaitingPair();
+        }
+      }
+
+      // ===== 描画 =====
+      var cv = document.getElementById("cv");
+      var ctx = cv.getContext("2d");
+      var scale = 1;
+
+      function palette() {
+        // 盤面の色は画面のカラーモード（ライト／ダーク）に依存させない固定パレット。
+        // 採用するのは澄んだパステルの一組で、ダークモードで開いても
+        // ライトモードで開いても盤面は同じ色で表示される。
+        // （盤面の外のUIの色は CSS 変数側で従来通りテーマに追随する。）
+        return {
+          // zones の並びは [左直線, 右直線, 上曲線, 下曲線]。
+          // 左直線と上曲線はパステル緑、右直線と下曲線はパステル赤
+          zones: ["#c1ebd1", "#f5c7c2", "#cdefd9", "#f7d3cf"],
+          // 島は赤と緑の共用なので、茶やオリーブに寄せない澄んだ明るい黄色
+          island: "#fff0a3", islandEdge: "#ddb92c",
+          edge: "#6e777e", divider: "rgba(40,48,54,0.35)",
+          bumperGold: "#e8b400", bumperInner: "#ffffff",
+          bumperRed: "#e2483d", bumperGreen: "#1fa855", bumperYellow: "#ddb92c"
+        };
+      }
+
+      function capsulePath(rad) {
+        ctx.beginPath();
+        ctx.moveTo(CX - rad, TOP_Y);
+        ctx.lineTo(CX - rad, BOT_Y);
+        ctx.arc(CX, BOT_Y, rad, Math.PI, 0, true);
+        ctx.lineTo(CX + rad, TOP_Y);
+        ctx.arc(CX, TOP_Y, rad, 0, Math.PI, true);
+        ctx.closePath();
+      }
+
+      function draw() {
+        var pal = palette();
+        ctx.clearRect(0, 0, W, H);
+
+        // 区画ごとの舗装色（クリップして外周キャプセルを塗る）
+        var zoneRects = [
+          { z: 0, x: 0,     y: TOP_Y, w: CX,      h: BOT_Y - TOP_Y }, // 左直線
+          { z: 1, x: CX,    y: TOP_Y, w: W - CX,  h: BOT_Y - TOP_Y }, // 右直線
+          { z: 2, x: 0,     y: 0,     w: W,       h: TOP_Y },         // 上曲線
+          { z: 3, x: 0,     y: BOT_Y, w: W,       h: H - BOT_Y }      // 下曲線
+        ];
+        for (var i = 0; i < zoneRects.length; i++) {
+          var r = zoneRects[i];
+          ctx.save();
+          ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+          capsulePath(R_OUT);
+          ctx.fillStyle = pal.zones[r.z];
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 配置フェイズ：下半分の通路を強調する（外周カプセルの下半分に明るい膜＋縁）
+        if (phase === "place" || phase === "task2place") {
+          ctx.save();
+          capsulePath(R_OUT);
+          ctx.clip();
+          ctx.fillStyle = "rgba(255,255,255,0.38)";
+          ctx.fillRect(0, CY, W, H - CY);
+          ctx.strokeStyle = "rgba(35,120,60,0.75)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, CY); ctx.lineTo(W, CY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 島
+        capsulePath(R_IN);
+        ctx.fillStyle = pal.island;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = pal.islandEdge;
+        ctx.stroke();
+        // 配置フェイズ：島には置けないので暗くする
+        if (phase === "place" || phase === "task2place") {
+          capsulePath(R_IN);
+          ctx.fillStyle = "rgba(28,30,38,0.52)";
+          ctx.fill();
+        }
+
+        // 外周の縁
+        capsulePath(R_OUT);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.edge;
+        ctx.stroke();
+
+        // 区切り線（＝弁の位置）
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = pal.divider;
+        for (var vi = 0; vi < VALVES.length; vi++) {
+          var v = VALVES[vi];
+          ctx.beginPath();
+          ctx.moveTo(v.x1, v.y);
+          ctx.lineTo(v.x2, v.y);
+          ctx.stroke();
+        }
+
+        // バンパー（ver.3 の円盤の作り：外円＋内円0.68＋星＋ハイライト。
+        // 主色は金、縁＝サブ色（右・赤／左・緑）、中心の星は両方とも金の塗り＋サブ色の輪郭）
+        for (var pi = 0; pi < BUMPERS.length; pi++) {
+          var bp2 = BUMPERS[pi];
+          var sub = bp2.team === "green" ? pal.bumperGreen : bp2.team === "red" ? pal.bumperRed : pal.bumperYellow;
+          var fr = BUMPER_R;
+          // タスク2の間、島中央のバンパーは発動を止めた姿として半透明にする
+          // （機能を止めた奈落と同じく薄くする作法）。他のバンパーは従来通り。
+          var faded = bp2.island && inTask2();
+          ctx.save();
+          if (faded) ctx.globalAlpha = 0.35;
+          // 外円：地は金、縁（リング）はサブ色
+          ctx.beginPath();
+          ctx.arc(bp2.x, bp2.y, fr, 0, Math.PI * 2);
+          ctx.fillStyle = pal.bumperGold;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          // 内側の円：半径 0.68 倍、地は ver.3 の arena-fill、縁はサブ色
+          ctx.beginPath();
+          ctx.arc(bp2.x, bp2.y, fr * 0.68, 0, Math.PI * 2);
+          ctx.fillStyle = pal.bumperInner;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          // 中心の星（ver.3 の形・比率そのまま：5本、外0.44／内0.19、塗りは金、輪郭はサブ色）
+          ctx.beginPath();
+          var spikes = 5, starOuter = fr * 0.44, starInner = fr * 0.19;
+          for (var si = 0; si < spikes * 2; si++) {
+            var sr = si % 2 === 0 ? starOuter : starInner;
+            var sa = -Math.PI / 2 + si * Math.PI / spikes;
+            var sx = bp2.x + Math.cos(sa) * sr;
+            var sy = bp2.y + Math.sin(sa) * sr;
+            if (si === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = pal.bumperGold;
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          // ハイライト（ver.3 と同じ位置・大きさ・透明度）
+          ctx.beginPath();
+          ctx.arc(bp2.x - fr * 0.34, bp2.y - fr * 0.38, fr * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,.5)";
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 奈落：半径はバンパーと同じ17。玉だけが落ち、球は落ちない。
+        // タスク1の間（配置・走行とも）は透明度を出さず、不透明な元の姿で描く。
+        // タスク2へ切り替わった時だけ透明にして薄くし、機能も停止する
+        // （落下判定 checkAbyssFall は free の時だけ働くため、タスク2では
+        // 既に無効。場所は変わらず盤上に残る）。
+        if (abyss.placed) {
+          var abyssFaded = inTask2();
+          ctx.save();
+          if (abyssFaded) ctx.globalAlpha = 0.35;
+          ctx.beginPath();
+          ctx.arc(abyss.x, abyss.y, ABYSS_R, 0, Math.PI * 2);
+          ctx.fillStyle = abyssFaded ? "rgba(23,24,29,0.30)" : "#17181d";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = abyssFaded ? "rgba(58,63,70,0.42)" : "#3a3f46";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(abyss.x, abyss.y, ABYSS_R * 0.68, 0, Math.PI * 2);
+          ctx.fillStyle = abyssFaded ? "rgba(5,6,8,0.26)" : "#050608";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(abyss.x - ABYSS_R * 0.34, abyss.y - ABYSS_R * 0.38, ABYSS_R * 0.18, 0, Math.PI * 2);
+          ctx.fillStyle = abyssFaded ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.22)";
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 球：本体は陣営色、縁取りは灰色の太い輪（固定パステルの盤面上で読める中間の灰色）。
+        // 描画順はバンパーの後、玉の前。
+        for (var gi = 0; gi < BIG_BALLS.length; gi++) {
+          var gb = BIG_BALLS[gi];
+          ctx.beginPath();
+          ctx.arc(gb.x, gb.y, BIG_BALL_R, 0, Math.PI * 2);
+          ctx.fillStyle = gb.team === "green" ? "#2fa84f" : "#e0483e";
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#7d838a";
+          ctx.stroke();
+          // ハイライト（玉・バンパーと同じ左上）
+          ctx.beginPath();
+          ctx.arc(gb.x - BIG_BALL_R * 0.34, gb.y - BIG_BALL_R * 0.38, BIG_BALL_R * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.5)";
+          ctx.fill();
+        }
+
+        // 玉
+        for (var bi = 0; bi < balls.length; bi++) {
+          var b = balls[bi];
+          // タスク2の配置中、発射を待つ組の玉には目印の輪を付ける
+          if (phase === "task2place") {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, BALL_R + 3.5, 0, Math.PI * 2);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "rgba(35,40,44,0.55)";
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+          ctx.fillStyle = b.team === "green" ? "#2fa84f" : "#e0483e";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = b.team === "green" ? "#1c6b32" : "#9c2b23";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(b.x - 2.5, b.y - 2.5, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.55)";
+          ctx.fill();
+          // 陣営の印（色に頼らず見分けるため）：緑＝中心に白い丸点、赤＝中心に白い三角
+          ctx.fillStyle = "#ffffff";
+          if (b.team === "green") {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y - 3.8);
+            ctx.lineTo(b.x + 3.4, b.y + 2.4);
+            ctx.lineTo(b.x - 3.4, b.y + 2.4);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // ===== 画面フィット =====
+      function fit() {
+        var stage = cv.parentElement;
+        var availW = stage.clientWidth, availH = stage.clientHeight;
+        var s = Math.min(availW / W, availH / H);
+        var dpr = window.devicePixelRatio || 1;
+        scale = s;
+        cv.style.width = (W * s) + "px";
+        cv.style.height = (H * s) + "px";
+        cv.width = Math.round(W * s * dpr);
+        cv.height = Math.round(H * s * dpr);
+        ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+      }
+      window.addEventListener("resize", fit);
+
+      // ===== メインループ =====
+      var readout = document.getElementById("speedReadout");
+      var last = null, readTimer = 0;
+      function frame(ts) {
+        if (last === null) last = ts;
+        var dt = Math.min(0.033, (ts - last) / 1000);
+        last = ts;
+        // 物理を回すのは opening と free の間と、初めて入った place
+        // （placeLive）の間だけ。idle と、リスタートで戻った place では
+        // 玉も球も静止したままにする。
+        // タスク2は配置中（task2place）も球だけを動かし続け（玉の組は
+        // 止まって待つ）、決定後（task2free）は通常の物理で全てが走る。
+        if (dt > 0 && (phase === "opening" || phase === "free" || phase === "task2free" || (phase === "place" && placeLive))) { physics(dt); flushCollisions(); checkTask1Clear(); }
+        else if (dt > 0 && phase === "task2place") { physicsTask2Place(dt); flushCollisions(); }
+        draw();
+        readTimer += dt;
+        if (readTimer > 0.12) {
+          readTimer = 0;
+          var mn = Infinity, mx = 0;
+          for (var i = 0; i < balls.length; i++) {
+            var sp = Math.sqrt(balls[i].vx * balls[i].vx + balls[i].vy * balls[i].vy);
+            if (sp < mn) mn = sp;
+            if (sp > mx) mx = sp;
+          }
+          if (!balls.length) { mn = 0; mx = 0; }
+          readout.textContent = "速度 min " + Math.round(mn) + " / max " + Math.round(mx) + " px/s";
+        }
+        requestAnimationFrame(frame);
+      }
+
+      // リスタートボタン：働きは段階で違う。
+      // idle／opening の間はオープニングの最初へ戻す（玉が発射され、
+      // 発動カウント0から計測が始まる。奈落は未配置で盤上に無い）。
+      // place／free（タスク1に入った後）の間はタスク1へのリスタートになり、
+      // place へ戻る（玉と球は初期位置で静止、奈落は未配置）。オープニングには戻らない。
+      // task2place／task2free（タスク2に入った後）の間はタスク2への
+      // リスタートになり、task2place へ戻る（玉の組は初期位置へ、球は
+      // 引き継がず各区画中央の初期位置に戻って静止する）。タスク1や
+      // オープニングには戻らない。
+      document.getElementById("startBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        noteFirstInteraction();
+        if (phase === "task2place" || phase === "task2free") enterTask2Place(false, true);
+        else if (phase === "place" || phase === "free") enterPlacePhase();
+        else startOpening();
+      });
+      // 画面タップの働きも段階で違う。ボタン上は各ボタンの処理に任せる。
+      // ・idle：最初のスタートのみ、どこを押してもオープニングが始まる。
+      // ・opening：無反応（効くのはリスタートボタンだけ）。
+      // ・place：奈落の配置に使う（盤面側の処理）。
+      // ・free：無反応。タスク1でのリスタートはリスタートボタンからだけ。
+      // ・task2place：玉の組の配置に使う（盤面側の処理）。
+      // ・task2free：タスク2だけの作法として、画面タッチでもタスク2への
+      //   リスタートになる（task2place へ戻る）。
+      document.addEventListener("pointerdown", function (e) {
+        if (e.target && e.target.closest && e.target.closest("button")) return;
+        // 設定メニューが開いている間は、メニュー内の操作はゲームに触れず、
+        // メニュー外のタップはメニューを閉じるだけで、ゲームは開始・再開しない。
+        if (!settingsPanel.classList.contains("hidden")) {
+          if (e.target && e.target.closest && e.target.closest("#settingsPanel")) return;
+          setSettingsOpen(false);
+          return;
+        }
+        if (phase === "idle") {
+          noteFirstInteraction();
+          startOpening();
+        } else if (phase === "task2free") {
+          enterTask2Place(false, true);
+        }
+      });
+      // ミュートボタン：デフォルトはミュート中
+      var soundBtn = document.getElementById("soundBtn");
+      soundBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        hasInteracted = true; // 手動で切り替えたら自動解除の対象から外す
+        muted = !muted;
+        soundBtn.classList.toggle("muted", muted);
+        if (!muted) blip(660, 0.08, 0.08);
+      });
+      // 設定メニュー（歯車）：ミュートボタンと同じ扱いで、どのフェイズでも
+      // 押せて、押してもゲームは開始しない。開いている間も物理は止めない
+      // （メインループはメニューの有無に触れない）。
+      // 項目は SE 音量だけ（BGM はまだ無い）。スライダーを動かすと即座に
+      // seVolume へ反映され、閉じた後もその値が残る（セッション内のみ）。
+      var settingsPanel = document.getElementById("settingsPanel");
+      var settingsBtn = document.getElementById("settingsBtn");
+      var seSlider = document.getElementById("seVolume");
+      var seVolumeVal = document.getElementById("seVolumeVal");
+      function setSettingsOpen(open) {
+        settingsPanel.classList.toggle("hidden", !open);
+        settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      settingsBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        setSettingsOpen(settingsPanel.classList.contains("hidden"));
+      });
+      document.getElementById("settingsClose").addEventListener("click", function (e) {
+        e.stopPropagation();
+        setSettingsOpen(false);
+      });
+      seSlider.addEventListener("input", function () {
+        seVolume = seSlider.value / 100;
+        seVolumeVal.textContent = seSlider.value + "%";
+        // 調整が即座に聞き取れるよう、ミュートでなければ確認音を鳴らす
+        if (!muted) { ensureAudio(); blip(660, 0.08, 0.10); }
+      });
+      // タスクのボックス：項目を押すとメニューが閉じて、そのタスクの
+      // 提示（配置フェイズ）から始まる。どの段階から選んでも移れる。
+      // タスク1は標準の開始状態（玉と球は初期位置に静止、奈落は未配置）
+      // ＝ enterPlacePhase。タスク2も標準の開始状態（球は各区画中央の
+      // 初期位置に静止、奈落は盤上に無し、玉の組は初期の並び）
+      // ＝ enterTask2Standard。
+      document.getElementById("task1Btn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        noteFirstInteraction();
+        setSettingsOpen(false);
+        enterPlacePhase();
+      });
+      document.getElementById("task2Btn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        noteFirstInteraction();
+        setSettingsOpen(false);
+        enterTask2Standard();
+      });
+      // 決定ボタン：奈落を確定し、開始と同じ初期化と発射を行う
+      document.getElementById("decideBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        confirmPlacement();
+      });
+      // タスク2の決定ボタン：玉の組を選んだ位置から発射する
+      document.getElementById("decide2Btn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        confirmTask2();
+      });
+      // 盤面のタッチ：配置フェイズでは奈落の移動にだけ使う。
+      // free でのタッチは無反応（この処理は phase が place の時だけ働く）。
+      function placeAbyssFromEvent(e) {
+        if (phase !== "place") return;
+        var rect = cv.getBoundingClientRect();
+        if (!rect.width) return;
+        var lx = (e.clientX - rect.left) / scale;
+        var ly = (e.clientY - rect.top) / scale;
+        var c = clampToLowerCorridor(lx, ly);
+        abyss.x = c.x; abyss.y = c.y; abyss.placed = true;
+        refreshPopups();
+      }
+      // タスク2の盤面タッチ：タッチした場所へ玉の組ごと移す。
+      // 組全体が下半分の通路内に収まるよう、位置は placePairAt が調整する。
+      function placePairFromEvent(e) {
+        if (phase !== "task2place") return;
+        var rect = cv.getBoundingClientRect();
+        if (!rect.width) return;
+        var lx = (e.clientX - rect.left) / scale;
+        var ly = (e.clientY - rect.top) / scale;
+        placePairAt(lx, ly);
+      }
+      cv.addEventListener("pointerdown", function (e) { placeAbyssFromEvent(e); placePairFromEvent(e); });
+      cv.addEventListener("pointermove", function (e) {
+        if (e.buttons && e.buttons > 0) { placeAbyssFromEvent(e); placePairFromEvent(e); }
+      });
+      // 起動直後はオープニングを始めない：待機（idle）のまま、
+      // 玉は初期配置（resetBalls 済み・速度0）で静止させる。
+      // ポップアップは出さず、バンパー発動の計測も始まらない。
+      phase = "idle";
+      bumperTotal = 0;
+      fallenCount = 0;
+      abyss.placed = false;
+      abyss.x = 0; abyss.y = 0;
+      refreshPopups();
+      fit();
+      draw();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

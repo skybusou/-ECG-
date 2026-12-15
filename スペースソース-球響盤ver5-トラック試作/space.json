@@ -1,0 +1,8 @@
+{
+  "description": "『球響盤』ver.5の最初の試作。ver.4の縦長の環状レーストラック（外周と島の間の通路）を素の玉8個が巡る物理シミュレーションに、島の青紫色への変更と、各区画の中央に静止した大きな球4個を加えた盤面。",
+  "entry": "index.html",
+  "name": "球響盤 ver.5",
+  "platformVersion": 15,
+  "runtime": "static",
+  "slug": "qiu-xiang-pan-ver-5-toratukushi-zuo"
+}
