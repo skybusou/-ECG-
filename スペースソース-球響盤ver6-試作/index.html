@@ -1,0 +1,1607 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>球響盤 ver.6 試作</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #f0f3ee;
+        --panel: #ffffff;
+        --ink: #23282a;
+        --ink-dim: #6a7276;
+        --line: #d4d9d4;
+        --btn-bg: #2e7d46;
+        --btn-ink: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16191b;
+          --panel: #1d2126;
+          --ink: #e8ebee;
+          --ink-dim: #98a1a8;
+          --line: #333a40;
+          --btn-bg: #35a05a;
+          --btn-ink: #0c130e;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        overflow: hidden;
+      }
+      .wrap {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px 10px calc(56px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        gap: 8px;
+      }
+      .bar {
+        width: 100%;
+        max-width: 430px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      #startBtn {
+        appearance: none;
+        border: none;
+        border-radius: 10px;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 10px 30px;
+        width: 154px;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      #startBtn:active { filter: brightness(1.15); }
+      .left-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sound-btn {
+        flex: 0 0 auto;
+        width: 40px; height: 40px;
+        min-height: 40px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-dim);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      .sound-btn svg { width: 20px; height: 20px; display: block; }
+      .sound-btn .slash { display: none; }
+      .sound-btn.muted .slash { display: block; }
+      .sound-btn.muted .waves { display: none; }
+      .sound-btn.muted { opacity: 0.55; }
+      .settings-panel {
+        position: absolute;
+        top: 58px;
+        left: 10px;
+        width: min(78%, 300px);
+        background: var(--panel);
+        color: var(--ink);
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 10px 28px rgba(20, 30, 25, 0.28);
+        padding: 12px 14px 14px;
+        z-index: 30;
+      }
+      .settings-panel.hidden { display: none; }
+      .settings-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .settings-title {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+      .settings-close {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--ink-dim);
+        font-size: 18px;
+        line-height: 1;
+        width: 32px; height: 32px;
+        min-height: 32px;
+        border-radius: 8px;
+        cursor: pointer;
+        padding: 0;
+      }
+      .settings-close:active { background: var(--line); }
+      .settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--ink-dim);
+        margin-bottom: 2px;
+      }
+      .settings-val {
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        font-weight: 700;
+      }
+      #seVolume {
+        width: 100%;
+        min-height: 28px;
+        accent-color: var(--btn-bg);
+        margin: 0;
+        cursor: pointer;
+      }
+      .status {
+        width: 100%;
+        max-width: 430px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .stage {
+        flex: 1 1 auto;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+      canvas { display: block; touch-action: none; }
+      .board-wrap {
+        position: relative;
+        flex: 0 0 auto;
+      }
+      #confirmBtn {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        appearance: none;
+        border: 2px solid rgba(255, 255, 255, 0.85);
+        border-radius: 14px;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        padding: 12px 26px;
+        min-height: 52px;
+        min-width: 104px;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(15, 25, 18, 0.35);
+        z-index: 5;
+      }
+      #confirmBtn:active { filter: brightness(1.15); }
+      #confirmBtn:disabled {
+        opacity: 0.38;
+        filter: grayscale(0.5);
+        cursor: default;
+        box-shadow: none;
+      }
+      .wrap { position: relative; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="bar">
+        <div class="left-group">
+          <button id="startBtn" type="button">リスタート</button>
+          <button class="sound-btn muted" id="soundBtn" type="button" aria-label="音のオン・オフ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+              <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path class="waves" d="M18.2 6a9 9 0 0 1 0 12"></path>
+              <line class="slash" x1="4" y1="4" x2="20" y2="20"></line>
+            </svg>
+          </button>
+          <button class="sound-btn" id="settingsBtn" type="button" aria-label="設定メニュー" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.72 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="status" id="statusLine">画面を押すと始まります</div>
+      <div class="stage">
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="cv"></canvas>
+          <button id="confirmBtn" type="button" disabled>決定</button>
+        </div>
+      </div>
+      <div class="settings-panel hidden" id="settingsPanel">
+        <div class="settings-head">
+          <span class="settings-title">設定</span>
+          <button class="settings-close" id="settingsClose" type="button" aria-label="設定を閉じる">×</button>
+        </div>
+        <div class="settings-row">
+          <label for="seVolume">SE 音量</label>
+          <span class="settings-val" id="seVolumeVal">15%</span>
+        </div>
+        <input type="range" id="seVolume" min="0" max="100" step="1" value="15" />
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+
+      // ===== コース寸法（論理座標） =====
+      // ver.5 の盤面をそのまま土台にする。中心線（spine）は縦の線分。
+      // 外周・島はどちらもこの線分からの距離で決まる。
+      // 通路幅 = R_OUT - R_IN = 150 - 38 = 112px。
+      var W = 360, H = 580;
+      var CX = W / 2, CY = H / 2;
+      var HALF = 115;              // 中心線の半分の長さ（線分は CY-HALF 〜 CY+HALF）
+      var R_OUT = 150;             // 中心線から外周までの距離
+      var R_IN  = 38;              // 中心線から島の縁までの距離
+      var BALL_R = 8;              // 玉の半径
+      var D_MIN = R_IN + BALL_R;   // 玉の中心が島側に入れる限界
+      var D_MAX = R_OUT - BALL_R;  // 玉の中心が外周側に出られる限界
+
+      var TOP_Y = CY - HALF;       // 中心線の上端点の高さ
+      var BOT_Y = CY + HALF;       // 中心線の下端点の高さ
+
+      // ===== 物理定数（ver.3 の基礎、ver.5 から継承） =====
+      var RETENTION = 0.87;        // 玉：速度100以上750以下は1秒で87%
+      var RETENTION_LOW = 0.97;    // 玉：速度100未満は1秒で97%
+      var RETENTION_HIGH = 0.5;    // 玉：速度750超は1秒で50%
+      var SPEED_BORDER = 100;
+      var SPEED_HIGH = 750;
+      var STOP_SPEED = 10;         // 玉の完全停止閾値
+      var REST = 0.86;             // 反発係数（壁・弁・球同士）
+      var LAUNCH_SPEED = 350;      // 初速 px/s
+      var ZONE_EXTRA_STRAIGHT = 0.75; // 玉：自色の直線区間では追加で25%減
+      var ZONE_EXTRA_CURVE = 0.85;    // 玉：自色の曲線区間では追加で15%減
+
+      var ZONE = { LEFT: "left", RIGHT: "right", TOP: "top", BOTTOM: "bottom" };
+
+      // 中心線への最近点と距離、放射方向・正方向接線を返す（ver.5 のまま）
+      function spineInfo(x, y) {
+        var cy = Math.max(TOP_Y, Math.min(BOT_Y, y));
+        var dx = x - CX, dy = y - cy;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var rx, ry;
+        if (d < 1e-9) { rx = 1; ry = 0; d = 0; }
+        else { rx = dx / d; ry = dy / d; }
+        return {
+          cx: CX, cy: cy, d: d, rx: rx, ry: ry,
+          // 反時計回り（右直線は上、左直線は下、下曲線は右、上曲線は左）の接線
+          tx: ry, ty: -rx,
+          cap: (cy === TOP_Y && y < TOP_Y) ? "top" : (cy === BOT_Y && y > BOT_Y) ? "bottom" : null
+        };
+      }
+
+      function zoneOf(x, y) {
+        var info = spineInfo(x, y);
+        if (info.cap === "top") return ZONE.TOP;
+        if (info.cap === "bottom") return ZONE.BOTTOM;
+        return x < CX ? ZONE.LEFT : ZONE.RIGHT;
+      }
+
+      // ===== 区切り線＝一方向の弁（玉専用。ver.5 のまま） =====
+      var VALVES = [
+        { y: BOT_Y, x1: CX - R_OUT, x2: CX - R_IN, forward: +1, valve: true }, // 左・下
+        { y: BOT_Y, x1: CX + R_IN,  x2: CX + R_OUT, forward: -1, valve: true }, // 右・下
+        { y: TOP_Y, x1: CX + R_IN,  x2: CX + R_OUT, forward: -1, valve: true }, // 右・上
+        { y: TOP_Y, x1: CX - R_OUT, x2: CX - R_IN, forward: +1, valve: true }  // 左・上
+      ];
+
+      // ===== 玉のスタート位置（4本の区切り線に1個ずつ、緑2・赤2の計4個） =====
+      function startPositions() {
+        return [
+          { x: CX + 70,  y: TOP_Y + 14, team: "red"   },
+          { x: CX + 118, y: BOT_Y + 14, team: "green" },
+          { x: CX - 70,  y: BOT_Y - 14, team: "green" },
+          { x: CX - 118, y: TOP_Y - 14, team: "red"   }
+        ];
+      }
+
+      // ===== バンパー（ver.6：色ごとに共有する HP を持つ） =====
+      // 位置は ver.5 のトラック4個をそのまま使う（各区画の出口手前、中心線から116px）。
+      // ver.5 にあった島中央のバンパーは、ver.6 では奈落に置き換える（下の ABYSS）。
+      // HP はバンパーごとではなく色ごとに共有する：同色のバンパー同士で
+      // HP 100 を共有し、どちらに当たっても同じ共有 HP が減る。
+      // HP が0になってもバンパーは壊れない（0のまま残り、反射も続く）。
+      // 当たった時の反射と +400px/s の加速は ver.5 の発動のまま残す。
+      var BUMPER_R = 17;
+      var BUMPER_HP_MAX = 100;
+      var BUMPER_HP = { green: BUMPER_HP_MAX, red: BUMPER_HP_MAX };
+      var BUMPERS = [
+        { x: CX - 116, y: CY + 70, team: "green", alive: true }, // 左直線
+        { x: CX + 116, y: CY - 70, team: "red",   alive: true }, // 右直線
+        { x: 72.6,  y: 131.1, team: "green", alive: true },     // 上曲線・出口手前
+        { x: 287.4, y: 448.9, team: "red",   alive: true }      // 下曲線・出口手前
+      ];
+
+      // ===== 奈落（島の中央、ver.6） =====
+      // 島の中央（盤面中心）に置く。落とす対象は玉ではなく球。
+      // 落下判定は「球の面積の4割が奈落に重なった時」：球 r=17・奈落 R=17 の
+      // 重なり面積が球の面積の40%になる中心間距離は約16.72px（数値計算で求めた）。
+      var ABYSS_R = 17;
+      var ABYSS_FALL_DIST = 16.72;
+      // 落下アニメーションの長さ（秒）：球は奈落の中心へ吸い寄せられながら
+      // 縮んで沈み、この時間が過ぎたら消える。
+      var FALL_DUR = 0.45;
+
+      // ===== 球の物理定数（ver.3 由来、ver.5 から継承） =====
+      var BALL_FRICTION = 0.55; // 球の指数減衰率
+      var BIG_BALL_R = 17;      // 球の半径
+      var BIG_STOP_SPEED = 10;  // 球の完全停止閾値
+      var MASS_SMALL = BALL_R * BALL_R; // 玉の質量 64
+      var MASS_BIG = 75;                // 球の質量
+
+      // ===== 球種（ver.6） =====
+      // dmg は相手バンパーへのダメージ。summary はステータス行に出す効果の要約。
+      var BALL_TYPES = {
+        attack:  { name: "攻撃", glyph: "攻", dmg: 2, summary: "バンパーを削る基本の球" },
+        defense: { name: "防御", glyph: "防", dmg: 1, summary: "発射した場所に柱が残り、相手の球を奈落へ2回反射すると自壊する" },
+        armor:   { name: "重鎧", glyph: "鎧", dmg: 1, summary: "発射した場所に柱が残り、相手の球を奈落へ2回反射すると自壊する" },
+        charge:  { name: "溜撃", glyph: "溜", dmg: 1, summary: "置いた直後と5秒毎に周囲の相手の球を外側へ弾く" },
+        counter: { name: "対策", glyph: "対", dmg: 0, summary: "置いた直後と5秒毎に奈落を挟んだ相手の球を引き寄せる" },
+        corrode: { name: "腐蝕", glyph: "腐", dmg: 0, summary: "当たった相手の球の向きを奈落へ変えて速さを半分にする" }
+      };
+      var TYPE_KEYS = ["attack", "defense", "armor", "charge", "counter", "corrode"];
+      // 溜撃：直径の2.5倍＝85px の範囲の相手球を、外側へ +500px/s で弾く
+      var CHARGE_RANGE = BIG_BALL_R * 2 * 2.5;
+      var CHARGE_POWER = 500;
+      // 対策：奈落中心から見た角度 110°〜180° の相手球を、自分へ 250px/s で引く（仮置き）
+      var COUNTER_ANGLE_MIN = 110;
+      var COUNTER_PULL = 250;
+      // 効果の発動間隔（溜撃・対策とも、置いた直後と5秒毎）
+      var EFFECT_INTERVAL = 5;
+      // 防御・重鎧の柱：発射後に発射前の場所（置いた位置）へ作られる、
+      // 玉と同じ大きさ（半径 BALL_R）の柱。相手の球を奈落（穴）へ向けて
+      // 反射するたびに数え、2回反射したら自壊する。
+      var PILLAR_R = BALL_R;
+      var PILLAR_MAX_REFLECTS = 2;
+
+      // 球の実体はここに発射のたびに追加される（ver.5 の固定4個とは違う）。
+      var BIG_BALLS = [];
+      // 柱の実体（防御・重鎧を発射するたびに、発射位置へ1本追加される）
+      var PILLARS = [];
+
+      // ===== SE（ver.3 の仕組みを流用、ver.5 から継承） =====
+      // 全て WebAudio 合成で、音声ファイルは使わない。デフォルトはミュート中。
+      // SE 音量は初期値 0.15（15%）で、歯車メニューのスライダーで調整できる。BGM は無い。
+      var audioCtx = null, muted = true;
+      var seGain = null;
+      var seVolume = 0.15;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          if (audioCtx) {
+            try {
+              seGain = audioCtx.createGain();
+              seGain.connect(audioCtx.destination);
+            } catch (e) { seGain = null; }
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function blip(freq, dur, gain) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(seGain || audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      }
+      var noiseBuf = null;
+      function getNoiseBuf() {
+        if (!noiseBuf && audioCtx) {
+          noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+          var d = noiseBuf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        return noiseBuf;
+      }
+      function noiseSrc() {
+        var s = audioCtx.createBufferSource();
+        s.buffer = getNoiseBuf();
+        s.loop = true;
+        return s;
+      }
+      function tone(freqA, freqB, dur, gain, type, delay) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = type || "sine";
+        o.frequency.setValueAtTime(Math.max(freqA, 1), t);
+        if (freqB && freqB !== freqA) {
+          o.frequency.exponentialRampToValueAtTime(Math.max(freqB, 1), t + dur);
+        }
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(seGain || audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      function noiseHit(dur, gain, fType, fA, fB, delay) {
+        if (muted || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var s = noiseSrc();
+        var f = audioCtx.createBiquadFilter();
+        f.type = fType;
+        f.frequency.setValueAtTime(fA, t);
+        if (fB) f.frequency.exponentialRampToValueAtTime(Math.max(fB, 10), t + dur);
+        f.Q.value = 1.1;
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(gain * seVolume, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        s.connect(f); f.connect(g); g.connect(seGain || audioCtx.destination);
+        s.start(t); s.stop(t + dur + 0.02);
+      }
+      // 衝突音は物理処理中にキューへ集め、フレーム末尾に最も速い最大4件だけ鳴らす。
+      var collQueue = [];
+      function noteCollision(speed, kind, b1, b2) {
+        var bell = kind === "ball" && speed <= 150;
+        if (!bell && speed < 175) return;
+        var nowMs = performance.now();
+        if (b1 && nowMs - (b1.lastHitSe || 0) < 60) return;
+        if (b2 && nowMs - (b2.lastHitSe || 0) < 60) return;
+        if (b1) b1.lastHitSe = nowMs;
+        if (b2) b2.lastHitSe = nowMs;
+        collQueue.push({ speed: speed, kind: kind, bell: bell });
+      }
+      var BELL_FREQS = [1568, 1760, 2093];
+      function playBellSound() {
+        var f = BELL_FREQS[Math.floor(Math.random() * BELL_FREQS.length)];
+        tone(f, f, 1.0, 0.07, "sine");
+        tone(f * 2, f * 2, 0.55, 0.022, "sine");
+        tone(f * 3, f * 3, 0.3, 0.008, "sine");
+      }
+      function flushCollisions() {
+        if (!collQueue.length) return;
+        collQueue.sort(function (a, b) { return b.speed - a.speed; });
+        var n = Math.min(collQueue.length, 4);
+        for (var i = 0; i < n; i++) {
+          var c = collQueue[i];
+          if (c.bell) { playBellSound(); continue; }
+          var k = Math.min(1, Math.max(0, (c.speed - 175) / (3000 - 175)));
+          var vol = 0.02 + Math.sqrt(k) * 0.15;
+          var base = c.kind === "wall" ? 250 : c.kind === "ball" ? 330 : c.kind === "valve" ? 210 : 290;
+          var fr = base * (0.9 + k * 0.5) * (0.94 + Math.random() * 0.12);
+          tone(fr, fr * 0.8, 0.06, vol, "triangle");
+        }
+        collQueue.length = 0;
+      }
+      function playLaunchSound() {
+        noiseHit(0.09, 0.10, "lowpass", 900, 300);
+        tone(470, 340, 0.07, 0.05, "sine");
+      }
+      function playFallSound() {
+        // 奈落へ吸い込まれる落下音：下向きの掃引を落下アニメーションの
+        // 長さ（FALL_DUR）に合わせて沈めていく。
+        tone(340, 55, 0.45, 0.20, "sine");
+        tone(170, 42, 0.48, 0.10, "triangle", 0.03);
+        noiseHit(0.38, 0.07, "lowpass", 800, 120);
+      }
+      function playClearSound() {
+        tone(660, 660, 0.12, 0.12, "triangle");
+        tone(880, 880, 0.14, 0.12, "triangle", 0.10);
+        tone(1320, 1320, 0.20, 0.08, "sine", 0.20);
+      }
+      var lastBumperSeMs = 0;
+      function playBumperSound() {
+        var nowMs = performance.now();
+        if (nowMs - lastBumperSeMs < 50) return;
+        lastBumperSeMs = nowMs;
+        tone(740, 740, 0.13, 0.20, "triangle");
+        tone(1480, 1480, 0.09, 0.10, "sine");
+      }
+
+      // ===== 玉（ver.5 のまま：トラックを巡り、球に運動を与え続ける） =====
+      var balls = [];
+      function resetBalls() {
+        balls = startPositions().map(function (p) {
+          return { x: p.x, y: p.y, px: p.x, py: p.y, vx: 0, vy: 0, team: p.team, zone: zoneOf(p.x, p.y), lastHitSe: 0 };
+        });
+      }
+      resetBalls();
+
+      // ===== ver.6 の進行状態 =====
+      // phase: "idle"（起動直後の待機。どこを押しても対局開始）
+      //      ／"play"（対局中。物理は止まらず回り続ける）
+      // turn（play の中の手番）:
+      //   "player"（プレイヤーの発射待ち：自分の直線レーン＝左レーンをタッチする）
+      //   ／"cpuWait"（プレイヤーの発射から1秒間。相手の予告はまだ出ない）
+      //   ／"cpuGhost"（予告＝非接触のゴーストを相手レーンに出してから1秒間。
+      //     その後に相手が発射し、"player" へ戻る）
+      var phase = "idle";
+      var turn = "player";
+      var turnT = 0;          // 現在の手番状態に入ってからの経過秒
+      var ghost = null;       // 相手の配置予告 {x, y, type}（物理には一切触れない）
+      var deck = [];          // 山札（球種キーの並び。シャッフル済み）
+      var deckPos = 0;        // 次に引く位置
+      var placedCount = 0;    // この対局で発射した球の総数（開幕は6個まで）
+      var pendingPlace = null; // 選択中の置き場 {x, y}（決定ボタンで発射するまで物理には触れない）
+
+      function shuffleTypes() {
+        var a = TYPE_KEYS.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      // 次の球を覗く（山札が尽きていたら6種をシャッフルし直す）
+      function peekType() {
+        if (deckPos >= deck.length) { deck = shuffleTypes(); deckPos = 0; }
+        return deck[deckPos];
+      }
+      function drawType() {
+        var t = peekType();
+        deckPos++;
+        return t;
+      }
+      function teamName(team) { return team === "green" ? "緑" : "赤"; }
+
+      function refreshStatus() {
+        var el = document.getElementById("statusLine");
+        if (!el) return;
+        if (phase === "idle") { el.textContent = "画面を押すと始まります"; return; }
+        // 次の球は「球種名：効果の要約」の1行だけを表示する
+        var nt = BALL_TYPES[peekType()];
+        el.textContent = nt.name + "：" + nt.summary;
+        var cb = document.getElementById("confirmBtn");
+        if (cb) cb.disabled = !(phase === "play" && turn === "player" && pendingPlace);
+      }
+
+      // ===== 球の発射 =====
+      // 置いた位置から、トラックの周回方向（反時計回り）の接線へ初速で発射する。
+      // 溜撃と対策は、置いた直後にも効果が発動する。
+      function launchBigBall(team, type, x, y) {
+        var info = spineInfo(x, y);
+        var g = {
+          x: x, y: y, px: x, py: y,
+          vx: info.tx * LAUNCH_SPEED, vy: info.ty * LAUNCH_SPEED,
+          team: team, type: type,
+          effectT: 0, lastHitSe: 0, dead: false,
+          falling: false, fallT: 0
+        };
+        BIG_BALLS.push(g);
+        // 防御・重鎧：発射後、発射前の場所（置いた位置）に柱が作られる
+        if (type === "defense" || type === "armor") {
+          PILLARS.push({ x: x, y: y, team: team, type: type, reflects: 0, dead: false, lastHitSe: 0 });
+        }
+        placedCount++;
+        playLaunchSound();
+        if (type === "charge") fireCharge(g);
+        else if (type === "counter") fireCounter(g);
+        refreshStatus();
+        return g;
+      }
+
+      // ===== 球種の効果 =====
+      // 効果の範囲表示（短く残る輪）。描画だけに使い、物理には触れない。
+      var effectRings = [];
+      // 溜撃：自分の直径の2.5倍の範囲にある相手球を、外側へ +500px/s で弾く
+      function fireCharge(g) {
+        effectRings.push({ x: g.x, y: g.y, r: CHARGE_RANGE, t: 0.35, max: 0.35, color: "242,169,60" });
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var o = BIG_BALLS[i];
+          if (o === g || o.dead || o.falling || o.team === g.team) continue;
+          var dx = o.x - g.x, dy = o.y - g.y;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          if (d > CHARGE_RANGE || d < 1e-9) continue;
+          o.vx += dx / d * CHARGE_POWER;
+          o.vy += dy / d * CHARGE_POWER;
+        }
+      }
+      // 対策：奈落を挟んで（奈落中心から見た角度が 110°〜180°）いる相手球を、
+      // 自分の方へ 250px/s で引き寄せる
+      function fireCounter(g) {
+        effectRings.push({ x: g.x, y: g.y, r: 56, t: 0.35, max: 0.35, color: "64,160,90" });
+        var ax = g.x - CX, ay = g.y - CY;
+        var la = Math.sqrt(ax * ax + ay * ay);
+        if (la < 1e-9) return;
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var o = BIG_BALLS[i];
+          if (o === g || o.dead || o.falling || o.team === g.team) continue;
+          var bx = o.x - CX, by = o.y - CY;
+          var lb = Math.sqrt(bx * bx + by * by);
+          if (lb < 1e-9) continue;
+          var cos = (ax * bx + ay * by) / (la * lb);
+          cos = Math.max(-1, Math.min(1, cos));
+          var ang = Math.acos(cos) * 180 / Math.PI;
+          if (ang < COUNTER_ANGLE_MIN || ang > 180) continue;
+          var dx = g.x - o.x, dy = g.y - o.y;
+          var d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 1e-9) continue;
+          o.vx += dx / d * COUNTER_PULL;
+          o.vy += dy / d * COUNTER_PULL;
+        }
+      }
+      // 腐蝕（＝強打、ver.3 仕様）：当たった相手球の向きを奈落へまっ直ぐに変え、
+      // 速さを半分にする。collideBigBalls の中から呼ぶ。
+      function applyCorrode(src, tgt) {
+        if (src.type !== "corrode") return;
+        if (tgt.dead || tgt.falling || tgt.team === src.team) return;
+        var sp = Math.sqrt(tgt.vx * tgt.vx + tgt.vy * tgt.vy);
+        if (sp <= 0) return;
+        var dx = CX - tgt.x, dy = CY - tgt.y;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 1e-9) return;
+        tgt.vx = dx / d * sp * 0.5;
+        tgt.vy = dy / d * sp * 0.5;
+      }
+      // 防御・重鎧の柱と相手の球：当たった相手球を、速さを保ったまま
+      // 奈落（穴）の中心へまっ直ぐ向けて反射する。反射を数え、
+      // 2回反射した柱は自壊する（消える）。自軍の球は柱に触れない。
+      function collideBigPillars() {
+        var minD = BIG_BALL_R + PILLAR_R;
+        for (var i = 0; i < PILLARS.length; i++) {
+          var p = PILLARS[i];
+          if (p.dead) continue;
+          for (var j = 0; j < BIG_BALLS.length; j++) {
+            var g = BIG_BALLS[j];
+            if (g.dead || g.falling || g.team === p.team) continue;
+            var dx = g.x - p.x, dy = g.y - p.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            // 柱は動かないので、球だけを重なりが解ける位置へ押し戻す
+            g.x = p.x + nx * minD;
+            g.y = p.y + ny * minD;
+            var vn = g.vx * nx + g.vy * ny;
+            if (vn < 0) {
+              // 奈落へ向けて反射：向きを奈落中心へ変え、速さはそのまま保つ
+              var sp = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
+              var ax = CX - g.x, ay = CY - g.y;
+              var ad = Math.sqrt(ax * ax + ay * ay);
+              if (ad > 1e-9 && sp > 1e-9) {
+                g.vx = ax / ad * sp;
+                g.vy = ay / ad * sp;
+              }
+              noteCollision(sp, "ball", g, p);
+              playBumperSound();
+              effectRings.push({ x: p.x, y: p.y, r: PILLAR_R + 10, t: 0.3, max: 0.3, color: p.team === "green" ? "47,168,79" : "224,72,62" });
+              p.reflects++;
+              if (p.reflects >= PILLAR_MAX_REFLECTS) p.dead = true;
+            }
+          }
+        }
+      }
+      // 玉と柱：玉は柱に当たって普通に跳ね返る（反射回数には数えない）
+      function collideSmallPillars() {
+        var minD = BALL_R + PILLAR_R;
+        for (var i = 0; i < balls.length; i++) {
+          var b = balls[i];
+          for (var j = 0; j < PILLARS.length; j++) {
+            var p = PILLARS[j];
+            if (p.dead) continue;
+            var dx = b.x - p.x, dy = b.y - p.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            b.x = p.x + nx * minD;
+            b.y = p.y + ny * minD;
+            var vn = b.vx * nx + b.vy * ny;
+            if (vn < 0) {
+              noteCollision(Math.abs(vn), "ball", b, p);
+              b.vx -= (1 + REST) * vn * nx;
+              b.vy -= (1 + REST) * vn * ny;
+            }
+          }
+        }
+      }
+
+      // ===== 対局の開始（リスタート兼用） =====
+      function startMatch() {
+        phase = "play";
+        turn = "player";
+        turnT = 0;
+        ghost = null;
+        pendingPlace = null;
+        BIG_BALLS = [];
+        PILLARS = [];
+        effectRings = [];
+        BUMPER_HP.green = BUMPER_HP_MAX;
+        BUMPER_HP.red = BUMPER_HP_MAX;
+        for (var i = 0; i < BUMPERS.length; i++) {
+          BUMPERS[i].alive = true;
+        }
+        deck = shuffleTypes();
+        deckPos = 0;
+        placedCount = 0;
+        resetBalls();
+        for (var j = 0; j < balls.length; j++) {
+          var a = Math.random() * Math.PI * 2; // 玉は全方向ランダム（逆走は弁が止める）
+          balls[j].vx = Math.cos(a) * LAUNCH_SPEED;
+          balls[j].vy = Math.sin(a) * LAUNCH_SPEED;
+        }
+        playLaunchSound();
+        refreshStatus();
+      }
+
+      // ===== 物理ステップ：玉（ver.5 のまま） =====
+      function stepBall(b, dt) {
+        b.px = b.x; b.py = b.y;
+
+        // 摩擦（3段減衰）と自色区間の追加減速
+        var sp0 = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        var f = Math.pow(sp0 > SPEED_HIGH ? RETENTION_HIGH : sp0 < SPEED_BORDER ? RETENTION_LOW : RETENTION, dt);
+        var zone = zoneOf(b.x, b.y);
+        var zoneExtra = null;
+        if (b.team === "red") {
+          if (zone === ZONE.RIGHT) zoneExtra = ZONE_EXTRA_STRAIGHT;
+          else if (zone === ZONE.BOTTOM) zoneExtra = ZONE_EXTRA_CURVE;
+        } else if (b.team === "green") {
+          if (zone === ZONE.LEFT) zoneExtra = ZONE_EXTRA_STRAIGHT;
+          else if (zone === ZONE.TOP) zoneExtra = ZONE_EXTRA_CURVE;
+        }
+        if (zoneExtra !== null) f *= Math.pow(zoneExtra, dt);
+        b.vx *= f; b.vy *= f;
+
+        var sp1 = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+        if (sp1 <= STOP_SPEED) { b.vx = 0; b.vy = 0; }
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // 外周と島（中心線からの距離で判定し、放射方向で反射）
+        var info = spineInfo(b.x, b.y);
+        if (info.d > D_MAX) {
+          var push = D_MAX - info.d;
+          b.x += info.rx * push; b.y += info.ry * push;
+          var vr = b.vx * info.rx + b.vy * info.ry;
+          if (vr > 0) {
+            noteCollision(Math.abs(vr), "wall", b);
+            b.vx -= (1 + REST) * vr * info.rx; b.vy -= (1 + REST) * vr * info.ry;
+          }
+        } else if (info.d < D_MIN) {
+          var push2 = D_MIN - info.d;
+          b.x += info.rx * push2; b.y += info.ry * push2;
+          var vr2 = b.vx * info.rx + b.vy * info.ry;
+          if (vr2 < 0) {
+            noteCollision(Math.abs(vr2), "wall", b);
+            b.vx -= (1 + REST) * vr2 * info.rx; b.vy -= (1 + REST) * vr2 * info.ry;
+          }
+        }
+
+        // 区切り線の一方向弁（玉専用）
+        for (var i = 0; i < VALVES.length; i++) {
+          var v = VALVES[i];
+          if (!v.valve) continue;
+          var wasAbove = b.py < v.y, isAbove = b.y < v.y;
+          if (wasAbove === isAbove) continue;
+          var denom = (b.y - b.py);
+          var t = denom !== 0 ? (v.y - b.py) / denom : 0;
+          var crossX = b.px + (b.x - b.px) * t;
+          if (crossX < v.x1 - BALL_R || crossX > v.x2 + BALL_R) continue;
+          var dir = b.y > b.py ? +1 : -1;
+          if (dir !== v.forward) {
+            noteCollision(Math.abs(b.vy), "valve", b);
+            b.y = b.py;
+            b.vy = -b.vy * REST;
+          }
+        }
+      }
+
+      function collideBalls() {
+        for (var i = 0; i < balls.length; i++) {
+          for (var j = i + 1; j < balls.length; j++) {
+            var a = balls[i], b = balls[j];
+            var dx = b.x - a.x, dy = b.y - a.y;
+            var d2 = dx * dx + dy * dy, minD = BALL_R * 2;
+            if (d2 >= minD * minD || d2 === 0) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var overlap = (minD - d) / 2;
+            a.x -= nx * overlap; a.y -= ny * overlap;
+            b.x += nx * overlap; b.y += ny * overlap;
+            var van = a.vx * nx + a.vy * ny;
+            var vbn = b.vx * nx + b.vy * ny;
+            var rel = van - vbn;
+            if (rel > 0) {
+              var imp = rel * (1 + REST) / 2;
+              a.vx -= imp * nx; a.vy -= imp * ny;
+              b.vx += imp * nx; b.vy += imp * ny;
+              noteCollision(rel, "ball", a, b);
+            }
+          }
+        }
+      }
+
+      // 玉とバンパー（ver.5 のまま：玉は相手の色のバンパーだけに当たり、
+      // 完全反射＋速さ +400px/s。玉はバンパーの HP を削らない）
+      function collideBumpers() {
+        var minD = BALL_R + BUMPER_R;
+        for (var i = 0; i < balls.length; i++) {
+          var b = balls[i];
+          for (var j = 0; j < BUMPERS.length; j++) {
+            var bp = BUMPERS[j];
+            if (!bp.alive) continue;
+            if (b.team === bp.team) continue; // 自軍の色はすり抜ける
+            var dx = b.x - bp.x, dy = b.y - bp.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; d = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            b.x = bp.x + nx * minD;
+            b.y = bp.y + ny * minD;
+            var vn = b.vx * nx + b.vy * ny;
+            if (vn < 0) {
+              b.vx -= 2 * vn * nx;
+              b.vy -= 2 * vn * ny;
+              var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+              if (sp > 1e-9) {
+                var k = (sp + 400) / sp;
+                b.vx *= k; b.vy *= k;
+              }
+              playBumperSound();
+            }
+          }
+        }
+      }
+
+      // ===== 物理ステップ：球（ver.6） =====
+      // ver.5 との違い：球は自色区間に閉じない。全ての画面を移動する。
+      // 区切り線も島の縁も、球にとっては壁ではない。壁は外周だけ。
+      // 島の中（中心線距離が R_IN 未満）では全体に90%減速が重なる
+      // （追加減衰で1秒あたり速さが10%になるまで落ちる）。
+      // 減衰は ver.3 由来の指数減衰 exp(-0.55*dt)、停止は10px/s未満。
+      // 防御・重鎧の球自体は普通の球として動き続け、柱は発射時に別に作られる。
+      // 落下中の球は物理から外れ、奈落の中心へ吸い寄せられて沈むだけ。
+      function stepBigBall(g, dt) {
+        if (g.dead) { g.px = g.x; g.py = g.y; return; }
+        if (g.falling) {
+          g.px = g.x; g.py = g.y;
+          g.fallT += dt;
+          var fk = Math.min(1, dt * 9); // 中心への吸い寄せ（指数的に寄る）
+          g.x += (CX - g.x) * fk;
+          g.y += (CY - g.y) * fk;
+          g.vx = 0; g.vy = 0;
+          if (g.fallT >= FALL_DUR) g.dead = true;
+          return;
+        }
+        g.px = g.x; g.py = g.y;
+
+        var stoppedNow = false;
+        var sp0 = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
+        if (sp0 > 0) {
+          var f = Math.exp(-BALL_FRICTION * dt);
+          if (spineInfo(g.x, g.y).d < R_IN) f *= Math.pow(0.1, dt); // 島の90%減速
+          g.vx *= f; g.vy *= f;
+          if (sp0 * f < BIG_STOP_SPEED) { g.vx = 0; g.vy = 0; stoppedNow = true; }
+        }
+
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+
+        // 外周は球にとっても壁
+        var info = spineInfo(g.x, g.y);
+        var dMaxB = R_OUT - BIG_BALL_R;
+        if (info.d > dMaxB) {
+          var push = dMaxB - info.d;
+          g.x += info.rx * push; g.y += info.ry * push;
+          var vr = g.vx * info.rx + g.vy * info.ry;
+          if (vr > 0) {
+            noteCollision(Math.abs(vr), "wall", g);
+            g.vx -= (1 + REST) * vr * info.rx; g.vy -= (1 + REST) * vr * info.ry;
+          }
+        }
+
+      }
+
+      // 玉と球の衝突（弾性衝突。質量は玉64 対 球75）
+      function collideSmallBig() {
+        var minD = BALL_R + BIG_BALL_R;
+        for (var i = 0; i < balls.length; i++) {
+          var a = balls[i];
+          for (var j = 0; j < BIG_BALLS.length; j++) {
+            var c = BIG_BALLS[j];
+            if (c.dead || c.falling) continue;
+            var invA = 1 / MASS_SMALL;
+            var invC = 1 / MASS_BIG;
+            var invSum = invA + invC;
+            var dx = c.x - a.x, dy = c.y - a.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD || d2 === 0) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var overlap = minD - d;
+            a.x -= nx * overlap * (invA / invSum); a.y -= ny * overlap * (invA / invSum);
+            c.x += nx * overlap * (invC / invSum); c.y += ny * overlap * (invC / invSum);
+            var rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
+            if (rel > 0) {
+              var imp = rel * (1 + REST) / invSum;
+              a.vx -= imp * invA * nx; a.vy -= imp * invA * ny;
+              c.vx += imp * invC * nx; c.vy += imp * invC * ny;
+              noteCollision(rel, "ball", a, c);
+            }
+          }
+        }
+      }
+
+      // 球同士の衝突（質量はどちらも75）
+      // あわせて腐蝕（強打）を処理する。
+      function collideBigBalls() {
+        var minD = BIG_BALL_R * 2;
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          for (var j = i + 1; j < BIG_BALLS.length; j++) {
+            var a = BIG_BALLS[i], b = BIG_BALLS[j];
+            if (a.dead || b.dead || a.falling || b.falling) continue;
+            var dx = b.x - a.x, dy = b.y - a.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD || d2 === 0) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var invA = 1 / MASS_BIG;
+            var invB = 1 / MASS_BIG;
+            var invSum = invA + invB;
+            var overlap = minD - d;
+            a.x -= nx * overlap * (invA / invSum); a.y -= ny * overlap * (invA / invSum);
+            b.x += nx * overlap * (invB / invSum); b.y += ny * overlap * (invB / invSum);
+            var rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+            if (rel > 0) {
+              var imp = rel * (1 + REST) / invSum;
+              a.vx -= imp * invA * nx; a.vy -= imp * invA * ny;
+              b.vx += imp * invB * nx; b.vy += imp * invB * ny;
+              noteCollision(rel, "ball", a, b);
+              applyCorrode(a, b);
+              applyCorrode(b, a);
+            }
+          }
+        }
+      }
+
+      // 球とバンパー：反射と +400px/s の加速は ver.5 の発動のまま。
+      // 相手のバンパーなら、球種のダメージ分だけ、その色の共有 HP が減るが、
+      // 共有 HP は0より下がらず、0になってもバンパーは壊れない。
+      function collideBigBumpers() {
+        var minD = BIG_BALL_R + BUMPER_R;
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var g = BIG_BALLS[i];
+          if (g.dead || g.falling) continue;
+          for (var j = 0; j < BUMPERS.length; j++) {
+            var bp = BUMPERS[j];
+            if (!bp.alive) continue;
+            var dx = g.x - bp.x, dy = g.y - bp.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD) continue;
+            var d = Math.sqrt(d2);
+            var nx, ny;
+            if (d < 1e-9) { nx = 1; ny = 0; }
+            else { nx = dx / d; ny = dy / d; }
+            g.x = bp.x + nx * minD;
+            g.y = bp.y + ny * minD;
+            var vn = g.vx * nx + g.vy * ny;
+            if (vn < 0) {
+              g.vx -= 2 * vn * nx;
+              g.vy -= 2 * vn * ny;
+              var sp = Math.sqrt(g.vx * g.vx + g.vy * g.vy);
+              if (sp > 1e-9) {
+                var k = (sp + 400) / sp;
+                g.vx *= k; g.vy *= k;
+              }
+              playBumperSound();
+              if (bp.team !== g.team) {
+                var dmg = BALL_TYPES[g.type].dmg;
+                if (dmg > 0 && BUMPER_HP[bp.team] > 0) {
+                  BUMPER_HP[bp.team] = Math.max(0, BUMPER_HP[bp.team] - dmg); // 同色で共有し、0で止まり、壊れない
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 奈落への落下（対象は球だけ）：即消去はせず、落下アニメーション
+      // （中心へ吸い込まれながら縮んで沈む）を始める。落下SEは開始時に鳴らす。
+      function checkAbyssFall() {
+        for (var i = 0; i < BIG_BALLS.length; i++) {
+          var g = BIG_BALLS[i];
+          if (g.dead || g.falling) continue;
+          var dx = g.x - CX, dy = g.y - CY;
+          if (dx * dx + dy * dy <= ABYSS_FALL_DIST * ABYSS_FALL_DIST) {
+            g.falling = true;
+            g.fallT = 0;
+            g.vx = 0; g.vy = 0;
+            playFallSound();
+          }
+        }
+      }
+
+      function physics(dt) {
+        // 高速でも壁をすり抜けないよう、移動量でサブステップ分割（ver.5 のまま）
+        var maxSp = 0;
+        for (var i = 0; i < balls.length; i++) {
+          var s = Math.sqrt(balls[i].vx * balls[i].vx + balls[i].vy * balls[i].vy);
+          if (s > maxSp) maxSp = s;
+        }
+        for (var i2 = 0; i2 < BIG_BALLS.length; i2++) {
+          var g2 = BIG_BALLS[i2];
+          if (g2.falling) continue;
+          var s2 = Math.sqrt(g2.vx * g2.vx + g2.vy * g2.vy);
+          if (s2 > maxSp) maxSp = s2;
+        }
+        var n = Math.max(1, Math.min(64, Math.ceil(maxSp * dt / 4)));
+        var sdt = dt / n;
+        for (var k = 0; k < n; k++) {
+          for (var m = 0; m < balls.length; m++) stepBall(balls[m], sdt);
+          for (var m2 = 0; m2 < BIG_BALLS.length; m2++) stepBigBall(BIG_BALLS[m2], sdt);
+          collideBalls();
+          collideSmallBig();
+          collideBigBalls();
+          collideBumpers();
+          collideBigBumpers();
+          collideBigPillars();
+          collideSmallPillars();
+          checkAbyssFall();
+        }
+        BIG_BALLS = BIG_BALLS.filter(function (g) { return !g.dead; });
+        PILLARS = PILLARS.filter(function (p) { return !p.dead; });
+        for (var q = 0; q < balls.length; q++) {
+          balls[q].zone = zoneOf(balls[q].x, balls[q].y);
+        }
+      }
+
+      // ===== 描画 =====
+      var cv = document.getElementById("cv");
+      var ctx = cv.getContext("2d");
+      var scale = 1;
+
+      function palette() {
+        // 盤面の色は固定パレット（澄んだパステル。ver.5 のまま）
+        return {
+          zones: ["#c1ebd1", "#f5c7c2", "#cdefd9", "#f7d3cf"],
+          island: "#fff0a3", islandEdge: "#ddb92c",
+          edge: "#6e777e", divider: "rgba(40,48,54,0.35)",
+          bumperGold: "#e8b400", bumperInner: "#ffffff",
+          bumperRed: "#e2483d", bumperGreen: "#1fa855", bumperYellow: "#ddb92c"
+        };
+      }
+
+      function capsulePath(rad) {
+        ctx.beginPath();
+        ctx.moveTo(CX - rad, TOP_Y);
+        ctx.lineTo(CX - rad, BOT_Y);
+        ctx.arc(CX, BOT_Y, rad, Math.PI, 0, true);
+        ctx.lineTo(CX + rad, TOP_Y);
+        ctx.arc(CX, TOP_Y, rad, 0, Math.PI, true);
+        ctx.closePath();
+      }
+
+      function draw() {
+        var pal = palette();
+        ctx.clearRect(0, 0, W, H);
+
+        // 区画ごとの舗装色
+        var zoneRects = [
+          { z: 0, x: 0,     y: TOP_Y, w: CX,      h: BOT_Y - TOP_Y }, // 左直線
+          { z: 1, x: CX,    y: TOP_Y, w: W - CX,  h: BOT_Y - TOP_Y }, // 右直線
+          { z: 2, x: 0,     y: 0,     w: W,       h: TOP_Y },         // 上曲線
+          { z: 3, x: 0,     y: BOT_Y, w: W,       h: H - BOT_Y }      // 下曲線
+        ];
+        for (var i = 0; i < zoneRects.length; i++) {
+          var r = zoneRects[i];
+          ctx.save();
+          ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+          capsulePath(R_OUT);
+          ctx.fillStyle = pal.zones[r.z];
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // プレイヤーの手番：自分の直線レーン（左レーン）を薄く光らせる
+        if (phase === "play" && turn === "player") {
+          ctx.save();
+          capsulePath(R_OUT);
+          ctx.clip();
+          ctx.fillStyle = "rgba(255,255,255,0.30)";
+          ctx.fillRect(CX - R_OUT, TOP_Y, R_OUT - R_IN, BOT_Y - TOP_Y);
+          ctx.restore();
+        }
+
+        // 島
+        capsulePath(R_IN);
+        ctx.fillStyle = pal.island;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = pal.islandEdge;
+        ctx.stroke();
+
+        // 外周の縁
+        capsulePath(R_OUT);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.edge;
+        ctx.stroke();
+
+        // 区切り線（＝弁の位置。玉だけに効く）
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = pal.divider;
+        for (var vi = 0; vi < VALVES.length; vi++) {
+          var v = VALVES[vi];
+          ctx.beginPath();
+          ctx.moveTo(v.x1, v.y);
+          ctx.lineTo(v.x2, v.y);
+          ctx.stroke();
+        }
+
+        // 奈落（島の中央）：底の見えない深淵として描く。
+        // 外側に闇の滲み、中にゆっくり渦巻く螺旋、中心は完全な黒。
+        (function drawAbyss() {
+          var t = performance.now() / 1000;
+          ctx.save();
+          // 闇の滲み（周囲へ広がる影）
+          var halo = ctx.createRadialGradient(CX, CY, ABYSS_R * 0.6, CX, CY, ABYSS_R + 13);
+          halo.addColorStop(0, "rgba(5,6,12,0.55)");
+          halo.addColorStop(0.75, "rgba(5,6,12,0.28)");
+          halo.addColorStop(1, "rgba(5,6,12,0)");
+          ctx.beginPath();
+          ctx.arc(CX, CY, ABYSS_R + 13, 0, Math.PI * 2);
+          ctx.fillStyle = halo;
+          ctx.fill();
+          // 本体：中心ほど暗い放射グラデーション
+          ctx.beginPath();
+          ctx.arc(CX, CY, ABYSS_R, 0, Math.PI * 2);
+          ctx.clip();
+          var body = ctx.createRadialGradient(CX, CY, 0, CX, CY, ABYSS_R);
+          body.addColorStop(0, "#000000");
+          body.addColorStop(0.5, "#020308");
+          body.addColorStop(0.82, "#0d1220");
+          body.addColorStop(1, "#26314a");
+          ctx.fillStyle = body;
+          ctx.fillRect(CX - ABYSS_R, CY - ABYSS_R, ABYSS_R * 2, ABYSS_R * 2);
+          // 渦巻く螺旋（ゆっくり回転し、中心へ吸い込まれる流れを示す）
+          ctx.lineCap = "round";
+          for (var si2 = 0; si2 < 3; si2++) {
+            ctx.beginPath();
+            ctx.arc(CX, CY, ABYSS_R * 0.66, t * 0.7 + si2 * (Math.PI * 2 / 3), t * 0.7 + si2 * (Math.PI * 2 / 3) + 1.45);
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = "rgba(148,170,214,0.38)";
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(CX, CY, ABYSS_R * 0.38, -t * 1.1 + si2 * (Math.PI * 2 / 3), -t * 1.1 + si2 * (Math.PI * 2 / 3) + 1.7);
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = "rgba(120,140,190,0.30)";
+            ctx.stroke();
+          }
+          // 中心の完全な黒（底なしの核）
+          ctx.beginPath();
+          ctx.arc(CX, CY, ABYSS_R * 0.30, 0, Math.PI * 2);
+          ctx.fillStyle = "#000000";
+          ctx.fill();
+          ctx.restore();
+          // 縁：外側は鋭い黒い輪、左上にだけ細い rim light
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(CX, CY, ABYSS_R, 0, Math.PI * 2);
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#04050a";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(CX, CY, ABYSS_R + 1.5, Math.PI * 1.05, Math.PI * 1.55);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(230,238,255,0.35)";
+          ctx.stroke();
+          ctx.restore();
+        })();
+
+        // バンパー（ver.3 の円盤の作り：外円＋内円0.68＋星＋ハイライト。壊れた物は描かない）
+        for (var pi = 0; pi < BUMPERS.length; pi++) {
+          var bp2 = BUMPERS[pi];
+          if (!bp2.alive) continue;
+          var sub = bp2.team === "green" ? pal.bumperGreen : pal.bumperRed;
+          var fr = BUMPER_R;
+          ctx.beginPath();
+          ctx.arc(bp2.x, bp2.y, fr, 0, Math.PI * 2);
+          ctx.fillStyle = pal.bumperGold;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(bp2.x, bp2.y, fr * 0.68, 0, Math.PI * 2);
+          ctx.fillStyle = pal.bumperInner;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          ctx.beginPath();
+          var spikes = 5, starOuter = fr * 0.44, starInner = fr * 0.19;
+          for (var si = 0; si < spikes * 2; si++) {
+            var sr = si % 2 === 0 ? starOuter : starInner;
+            var sa = -Math.PI / 2 + si * Math.PI / spikes;
+            var sx = bp2.x + Math.cos(sa) * sr;
+            var sy = bp2.y + Math.sin(sa) * sr;
+            if (si === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = pal.bumperGold;
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = sub;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(bp2.x - fr * 0.34, bp2.y - fr * 0.38, fr * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,.5)";
+          ctx.fill();
+          // 共有 HP の数字（バンパーの下に小さく。同色のバンパーは同じ値を示す）
+          ctx.fillStyle = "rgba(23,24,29,0.85)";
+          ctx.font = "700 10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(String(BUMPER_HP[bp2.team]), bp2.x, bp2.y + fr + 11);
+        }
+
+        // 相手の配置予告（ゴースト：非接触。半透明＋破線の輪）
+        if (ghost) {
+          ctx.save();
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.arc(ghost.x, ghost.y, BIG_BALL_R, 0, Math.PI * 2);
+          ctx.fillStyle = "#e0483e";
+          ctx.fill();
+          ctx.restore();
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(156,43,35,0.9)";
+          ctx.beginPath();
+          ctx.arc(ghost.x, ghost.y, BIG_BALL_R + 3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(BALL_TYPES[ghost.type].glyph, ghost.x, ghost.y + 4.5);
+        }
+
+        // 選択中の置き場（決定で発射されるまで、半透明＋破線の輪で示す）
+        if (pendingPlace && phase === "play" && turn === "player") {
+          var pulse = 3 + Math.sin(performance.now() / 280) * 1.5;
+          ctx.save();
+          ctx.globalAlpha = 0.5;
+          ctx.beginPath();
+          ctx.arc(pendingPlace.x, pendingPlace.y, BIG_BALL_R, 0, Math.PI * 2);
+          ctx.fillStyle = "#2fa84f";
+          ctx.fill();
+          ctx.restore();
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(22,101,45,0.95)";
+          ctx.beginPath();
+          ctx.arc(pendingPlace.x, pendingPlace.y, BIG_BALL_R + pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(BALL_TYPES[peekType()].glyph, pendingPlace.x, pendingPlace.y + 4.5);
+        }
+
+        // 効果の範囲表示
+        for (var ei = 0; ei < effectRings.length; ei++) {
+          var er = effectRings[ei];
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, er.t / er.max) * 0.55;
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "rgba(" + er.color + ",1)";
+          ctx.beginPath();
+          ctx.arc(er.x, er.y, er.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 柱（防御・重鎧が発射位置に残す）：玉と同じ大きさの円柱として描く。
+        // 中の数字は自壊までの残り反射回数（2→1）。
+        for (var qi = 0; qi < PILLARS.length; qi++) {
+          var pl = PILLARS[qi];
+          ctx.beginPath();
+          ctx.ellipse(pl.x, pl.y + PILLAR_R * 0.75, PILLAR_R * 1.05, PILLAR_R * 0.38, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(20,24,28,0.30)";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(pl.x, pl.y, PILLAR_R, 0, Math.PI * 2);
+          ctx.fillStyle = pl.team === "green" ? "#2fa84f" : "#e0483e";
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#565d63";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(pl.x, pl.y, PILLAR_R * 0.58, 0, Math.PI * 2);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = "rgba(255,255,255,0.8)";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(pl.x - PILLAR_R * 0.32, pl.y - PILLAR_R * 0.36, PILLAR_R * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.55)";
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(String(PILLAR_MAX_REFLECTS - pl.reflects), pl.x, pl.y + 3);
+        }
+
+        // 球：本体は陣営色、縁取りは灰色の太い輪。球種の字を中心に描く。
+        // 落下中の球は、奈落へ吸い込まれるように縮みながら暗く沈む。
+        for (var gi = 0; gi < BIG_BALLS.length; gi++) {
+          var gb = BIG_BALLS[gi];
+          var gr = BIG_BALL_R;
+          var gAlpha = 1;
+          var sink = 0;
+          if (gb.falling) {
+            var fp = Math.max(0, Math.min(1, gb.fallT / FALL_DUR));
+            gr = BIG_BALL_R * (1 - fp * fp);
+            gAlpha = 1 - fp * 0.5;
+            sink = fp;
+            if (gr < 0.5) continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = gAlpha;
+          ctx.beginPath();
+          ctx.arc(gb.x, gb.y, gr, 0, Math.PI * 2);
+          ctx.fillStyle = gb.team === "green" ? "#2fa84f" : "#e0483e";
+          ctx.fill();
+          ctx.lineWidth = Math.max(1.5, 4 * (gr / BIG_BALL_R));
+          ctx.strokeStyle = "#7d838a";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(gb.x - gr * 0.34, gb.y - gr * 0.38, gr * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.5)";
+          ctx.fill();
+          if (sink > 0) {
+            // 沈むにつれて闇に呑まれる
+            ctx.beginPath();
+            ctx.arc(gb.x, gb.y, gr, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(2,3,8," + (sink * 0.6).toFixed(3) + ")";
+            ctx.fill();
+          }
+          if (gr > 6) {
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.font = "700 " + Math.round(13 * (gr / BIG_BALL_R)) + "px sans-serif";
+            ctx.fillText(BALL_TYPES[gb.type].glyph, gb.x, gb.y + 4.5 * (gr / BIG_BALL_R));
+          }
+          ctx.restore();
+        }
+
+        // 玉（ver.5 のまま）
+        for (var bi = 0; bi < balls.length; bi++) {
+          var b = balls[bi];
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+          ctx.fillStyle = b.team === "green" ? "#2fa84f" : "#e0483e";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = b.team === "green" ? "#1c6b32" : "#9c2b23";
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(b.x - 2.5, b.y - 2.5, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.55)";
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          if (b.team === "green") {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y - 3.8);
+            ctx.lineTo(b.x + 3.4, b.y + 2.4);
+            ctx.lineTo(b.x - 3.4, b.y + 2.4);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // ===== 画面フィット（ver.5 のまま） =====
+      function fit() {
+        // 測るのは .board-wrap の親（.stage）。board-wrap 自身は中身の
+        // canvas の大きさで決まるため、ここを測ると縮小が循環してしまう。
+        var bw = document.getElementById("boardWrap");
+        var stage = (bw && bw.parentElement) || cv.parentElement;
+        var availW = stage.clientWidth, availH = stage.clientHeight;
+        var s = Math.min(availW / W, availH / H);
+        var dpr = window.devicePixelRatio || 1;
+        scale = s;
+        cv.style.width = (W * s) + "px";
+        cv.style.height = (H * s) + "px";
+        if (bw) { bw.style.width = (W * s) + "px"; bw.style.height = (H * s) + "px"; }
+        cv.width = Math.round(W * s * dpr);
+        cv.height = Math.round(H * s * dpr);
+        ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+      }
+      window.addEventListener("resize", fit);
+
+      // ===== メインループ =====
+      var last = null;
+      function frame(ts) {
+        if (last === null) last = ts;
+        var dt = Math.min(0.033, (ts - last) / 1000);
+        last = ts;
+        if (dt > 0 && phase === "play") {
+          physics(dt);
+          flushCollisions();
+
+          // 溜撃・対策の定期発動（置いた直後は発射時に発動済み。ここでは5秒毎）
+          for (var i = 0; i < BIG_BALLS.length; i++) {
+            var g = BIG_BALLS[i];
+            if (g.falling || (g.type !== "charge" && g.type !== "counter")) continue;
+            g.effectT += dt;
+            if (g.effectT >= EFFECT_INTERVAL) {
+              g.effectT = 0;
+              if (g.type === "charge") fireCharge(g); else fireCounter(g);
+            }
+          }
+
+          // 手番の時計：自分の発射 → 1秒 → 相手の予告 → 1秒 → 相手の発射
+          if (turn === "cpuWait") {
+            turnT += dt;
+            if (turnT >= 1) {
+              turnT = 0;
+              turn = "cpuGhost";
+              ghost = {
+                x: CX + (R_IN + R_OUT) / 2,
+                y: TOP_Y + 30 + Math.random() * (HALF * 2 - 60),
+                type: peekType()
+              };
+              refreshStatus();
+            }
+          } else if (turn === "cpuGhost") {
+            turnT += dt;
+            if (turnT >= 1) {
+              turnT = 0;
+              var gt = drawType();
+              var gx = ghost.x, gy = ghost.y;
+              ghost = null;
+              turn = "player";
+              launchBigBall("red", gt, gx, gy);
+            }
+          }
+
+          // 効果の範囲表示を薄れさせる
+          for (var e2 = effectRings.length - 1; e2 >= 0; e2--) {
+            effectRings[e2].t -= dt;
+            if (effectRings[e2].t <= 0) effectRings.splice(e2, 1);
+          }
+        }
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      // ===== 操作 =====
+      // 初回の操作の時にだけ、ミュートを自動で解除する（ver.5 のまま）
+      var hasInteracted = false;
+      function noteFirstInteraction() {
+        ensureAudio();
+        if (!hasInteracted) {
+          hasInteracted = true;
+          if (muted) {
+            muted = false;
+            var sb = document.getElementById("soundBtn");
+            if (sb) sb.classList.remove("muted");
+          }
+        }
+      }
+      // リスタートボタン：いつでも対局を最初から始める
+      document.getElementById("startBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        noteFirstInteraction();
+        startMatch();
+      });
+      // 画面タップ：idle の間はどこを押しても対局開始（ボタン上は各ボタンへ）
+      var settingsPanel = document.getElementById("settingsPanel");
+      document.addEventListener("pointerdown", function (e) {
+        if (e.target && e.target.closest && e.target.closest("button")) return;
+        if (!settingsPanel.classList.contains("hidden")) {
+          if (e.target && e.target.closest && e.target.closest("#settingsPanel")) return;
+          setSettingsOpen(false);
+          return;
+        }
+        if (phase === "idle") {
+          noteFirstInteraction();
+          startMatch();
+        }
+      });
+      // ミュートボタン
+      var soundBtn = document.getElementById("soundBtn");
+      soundBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        hasInteracted = true;
+        muted = !muted;
+        soundBtn.classList.toggle("muted", muted);
+        if (!muted) blip(660, 0.08, 0.08);
+      });
+      // 設定メニュー（歯車）：SE 音量だけ（BGM はまだ無い）
+      var settingsBtn = document.getElementById("settingsBtn");
+      var seSlider = document.getElementById("seVolume");
+      var seVolumeVal = document.getElementById("seVolumeVal");
+      function setSettingsOpen(open) {
+        settingsPanel.classList.toggle("hidden", !open);
+        settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      settingsBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        setSettingsOpen(settingsPanel.classList.contains("hidden"));
+      });
+      document.getElementById("settingsClose").addEventListener("click", function (e) {
+        e.stopPropagation();
+        setSettingsOpen(false);
+      });
+      seSlider.addEventListener("input", function () {
+        seVolume = seSlider.value / 100;
+        seVolumeVal.textContent = seSlider.value + "%";
+        if (!muted) { ensureAudio(); blip(660, 0.08, 0.10); }
+      });
+      // 盤面のタッチ：自分の手番の間だけ、自分の直線レーン（左レーン）で
+      // 置き場を選ぶ（タッチするたびに選び直せる）。発射は決定ボタンで行う。
+      cv.addEventListener("pointerdown", function (e) {
+        if (phase !== "play" || turn !== "player") return;
+        if (!settingsPanel.classList.contains("hidden")) return;
+        var rect = cv.getBoundingClientRect();
+        if (!rect.width) return;
+        var lx = (e.clientX - rect.left) / scale;
+        var ly = (e.clientY - rect.top) / scale;
+        var info = spineInfo(lx, ly);
+        if (info.cap !== null) return;        // 直線レーンの範囲だけ（曲線部分は不可）
+        if (lx >= CX) return;                  // 自分のレーンは左だけ
+        var dClamped = Math.max(R_IN + BIG_BALL_R + 2, Math.min(R_OUT - BIG_BALL_R - 2, info.d));
+        var px = info.cx + info.rx * dClamped;
+        var py = info.cy + info.ry * dClamped;
+        pendingPlace = { x: px, y: py };
+        blip(520, 0.06, 0.06);
+        refreshStatus();
+      });
+      // 決定ボタン（トラック右下）：選択中の置き場から次の球を発射する
+      document.getElementById("confirmBtn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (phase !== "play" || turn !== "player" || !pendingPlace) return;
+        noteFirstInteraction();
+        var px = pendingPlace.x, py = pendingPlace.y;
+        pendingPlace = null;
+        launchBigBall("green", drawType(), px, py);
+        turn = "cpuWait";
+        turnT = 0;
+        refreshStatus();
+      });
+      // 起動直後は対局を始めない：待機（idle）のまま、玉は初期配置で静止。
+      phase = "idle";
+      refreshStatus();
+      fit();
+      draw();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
